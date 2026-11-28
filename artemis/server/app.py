@@ -1168,7 +1168,8 @@ def recovery_login(body: LostLoginIn, request: Request):
 # ------------------------------------------------------------------ 0.13.0: uso das telas (só contadores)
 TRACK_PAGES = {"home", "loot", "stack", "boss", "hunts", "rank", "ach", "chars", "news", "settings",
                "download", "subs", "parties", "gear",  # 0.21.0; 0.23.0: 🤝 Substituições; 0.24.0: 🛡️ parties; 0.32.0: ⚔️
-               "reports", "vip", "tnews", "cms", "cal", "myhunts", "mybosses"}  # 0.33.2: telas do menu que ficavam fora da contagem
+               "reports", "vip", "tnews", "cms", "cal", "myhunts", "mybosses",  # 0.33.2: telas do menu que ficavam fora da contagem
+               "stamina"}  # 0.35.0: 🔋 Stamina Recover
 
 
 class TrackIn(BaseModel):

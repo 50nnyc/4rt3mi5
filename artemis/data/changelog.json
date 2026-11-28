@@ -1,6 +1,23 @@
 {
   "releases": [
     {
+      "version": "0.35.0",
+      "date": "2026-11-28",
+      "title": "Stamina Recover",
+      "changes": [
+        "🔋 Ferramenta nova no menu: Stamina Recover. Escolha a stamina atual e a stamina alvo e veja na hora quanto tempo falta offline (já com os 10 minutos iniciais) e em safe zone."
+      ],
+      "tr": {
+        "en": { "title": "Stamina Recover", "changes": ["🔋 New tool in the menu: Stamina Recover. Pick your current stamina and your target stamina and instantly see how long it takes offline (including the first 10 minutes) and in a safe zone."] },
+        "es": { "title": "Stamina Recover", "changes": ["🔋 Herramienta nueva en el menú: Stamina Recover. Elige tu stamina actual y la stamina objetivo y mira al instante cuánto tiempo falta offline (ya con los 10 minutos iniciales) y en safe zone."] },
+        "ja": { "title": "Stamina Recover", "changes": ["🔋 メニューに新しいツール「Stamina Recover」が追加されました。現在のスタミナと目標のスタミナを選ぶと、オフライン（最初の10分を含む）とセーフゾーンで必要な時間がすぐに表示されます。"] },
+        "de": { "title": "Stamina Recover", "changes": ["🔋 Neues Werkzeug im Menü: Stamina Recover. Wähle deine aktuelle Stamina und deine Ziel-Stamina und sieh sofort, wie lange es offline (inklusive der ersten 10 Minuten) und in der Safe Zone dauert."] },
+        "pl": { "title": "Stamina Recover", "changes": ["🔋 Nowe narzędzie w menu: Stamina Recover. Wybierz obecną i docelową staminę i od razu zobacz, ile czasu potrzeba offline (razem z pierwszymi 10 minutami) oraz w safe zone."] },
+        "fr": { "title": "Stamina Recover", "changes": ["🔋 Nouvel outil dans le menu : Stamina Recover. Choisissez votre stamina actuelle et la stamina visée et voyez aussitôt le temps nécessaire hors ligne (avec les 10 premières minutes) et en safe zone."] },
+        "ru": { "title": "Stamina Recover", "changes": ["🔋 Новый инструмент в меню: Stamina Recover. Выберите текущую и целевую стамину и сразу увидите, сколько времени нужно офлайн (с учётом первых 10 минут) и в безопасной зоне."] }
+      }
+    },
+    {
       "version": "0.34.3",
       "date": "2026-11-28",
       "title": "Convite para qualquer país",

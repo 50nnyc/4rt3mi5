@@ -1194,6 +1194,8 @@ function go(page, opts = {}) {
   $("#pageBoss").classList.toggle("hidden", page !== "boss");
   $("#pageLoot").classList.toggle("hidden", page !== "loot");
   $("#pageStack").classList.toggle("hidden", page !== "stack");
+  $("#pageStamina").classList.toggle("hidden", page !== "stamina");
+  if (page === "stamina") paintStamina();  // 0.35.0: redesenha ao voltar (o idioma pode ter mudado)
   $("#pageGear").classList.toggle("hidden", page !== "gear");
   $("#gearItem").classList.toggle("hidden", !isHardcore());
   $("#reportsItem").classList.toggle("hidden", !isHardcore());
@@ -1240,6 +1242,66 @@ function updateDrawerFoot() {
   $("#drawerFoot").innerHTML = `${S.me && S.me.main_char ? "Main: <b>" + esc(S.me.main_char) + "</b><br>" : ""}`
     + `${exp ? "Código válido até " + esc(new Date(exp).toLocaleDateString("pt-BR")) + "<br>" : ""}versão ${esc(S.version || "")}`;
 }
+
+/* ---------- 0.35.0: Stamina Recover (tudo em minutos) ---------- */
+const STAM = { max: 42 * 60, green: 39 * 60, goalMin: 30 * 60, logout: 10, orangeRate: 3, greenRate: 6 };
+/** Minutos de descanso para ir de `now` até `goal`. Abaixo de 39h cada minuto custa 3; de 39h a 42h, 6.
+ *  Offline soma os 10 minutos até a contagem começar (só quando há o que recuperar). */
+function staminaRest(now, goal) {
+  const orange = Math.max(0, Math.min(goal, STAM.green) - now);
+  const green = Math.max(0, goal - Math.max(now, STAM.green));
+  const safe = orange * STAM.orangeRate + green * STAM.greenRate;
+  return { orange, green, safe, offline: safe ? safe + STAM.logout : 0 };
+}
+/** 1090 -> "18h 10min"; a partir de 24h mostra também em dias. */
+function staminaTime(min) {
+  const h = Math.floor(min / 60), m = min % 60;
+  return [h ? `${h}h` : "", m || !h ? `${m}min` : ""].filter(Boolean).join(" ");
+}
+const staminaDays = (min) => (min >= 1440 ? `${Math.floor(min / 1440)}d ${staminaTime(min % 1440)}` : "");
+/** Faixa da barra no jogo: verde a partir de 39h, laranja abaixo disso, vermelha abaixo de 14h. */
+const staminaZone = (v) => (v >= STAM.green ? "🟢 verde" : v >= 14 * 60 ? "🟠 laranja" : "🔴 vermelha");
+const stamValue = (id) => Number($(`#${id}H`).value) * 60 + Number($(`#${id}M`).value);
+function stamOptions(select, from, to, value, floor) {
+  let html = "";
+  for (let i = from; i <= to; i++) html += `<option value="${i}"${i < floor ? " disabled" : ""}>${String(i).padStart(2, "0")}</option>`;
+  select.innerHTML = html;
+  select.value = String(value);
+}
+/** Ajusta os campos aos limites: no máximo 42h00, alvo de 30h a 42h e nunca menor que a stamina atual. */
+function stamSet(now, goal) {
+  now = Math.min(Math.max(now, 0), STAM.max);
+  goal = Math.min(Math.max(goal, now, STAM.goalMin), STAM.max);
+  const lowest = Math.max(now, STAM.goalMin);
+  const nowH = Math.floor(now / 60), goalH = Math.floor(goal / 60);
+  stamOptions($("#stamNowH"), 0, 42, nowH, 0);
+  stamOptions($("#stamNowM"), 0, nowH === 42 ? 0 : 59, now % 60, 0);
+  stamOptions($("#stamGoalH"), 30, 42, goalH, Math.floor(lowest / 60));
+  stamOptions($("#stamGoalM"), 0, goalH === 42 ? 0 : 59, goal % 60, goalH * 60 >= lowest ? 0 : lowest - goalH * 60);
+}
+function paintStamina() {
+  const now = stamValue("stamNow"), goal = stamValue("stamGoal"), r = staminaRest(now, goal);
+  const show = (id, min) => {
+    const days = staminaDays(min);
+    $(id).innerHTML = esc(staminaTime(min)) + (days ? `<div class="muted">= ${esc(days)}</div>` : "");
+  };
+  show("#stamOffline", r.offline);
+  show("#stamSafe", r.safe);
+  $("#stamNowZone").textContent = I18N.t(staminaZone(now));
+  $("#stamGoalZone").textContent = I18N.t(staminaZone(goal));
+  const parts = [];
+  if (r.orange) parts.push(tf("Até 39h: {0} de stamina × 3 = {1}", staminaTime(r.orange), staminaTime(r.orange * STAM.orangeRate)));
+  if (r.green) parts.push(tf("Stamina verde: {0} × 6 = {1}", staminaTime(r.green), staminaTime(r.green * STAM.greenRate)));
+  if (!r.safe) parts.push(I18N.t("A stamina atual já chegou no alvo: não há o que recuperar."));
+  $("#stamParts").innerHTML = parts.map((p) => `<div>${esc(p)}</div>`).join("");
+}
+stamSet(39 * 60, STAM.max);  // sugestão ao abrir: 39h agora, alvo 42h
+$("#pageStamina").addEventListener("change", (e) => {
+  if (!e.target.matches("select")) return;
+  stamSet(stamValue("stamNow"), stamValue("stamGoal"));
+  paintStamina();
+});
+I18N.onChange(() => { if (S.page === "stamina") paintStamina(); });
 
 /* ---------- meus personagens ---------- */
 function renderChars() {

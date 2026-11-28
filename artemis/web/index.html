@@ -36,6 +36,21 @@
   .link { background: none; color: var(--accent); padding: 4px 0; }
   .err { color: var(--red); margin-top: 10px; min-height: 1.3em; font-size: 15px; }
   .hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  /* ---------- 0.35.0: Stamina Recover ---------- */
+  .stam-form, .stam-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .stam-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .stam-form legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
+  .stam-time { display: flex; gap: 10px; }
+  .stam-time label { display: flex; flex: 1; align-items: center; gap: 6px; color: var(--muted); }
+  .stam-time select { flex: 1; min-width: 0; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2);
+                      color: var(--text); font: inherit; font-variant-numeric: tabular-nums; }
+  .stam-time select:focus { border-color: var(--accent); }
+  .stam-zone { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .stam-results .card { margin-bottom: 0; }
+  .stam-results h2 { margin-top: 0; }
+  .stam-results .big { color: var(--gold); font-variant-numeric: tabular-nums; }
+  #stamParts { margin: 10px 2px 12px; }
+  .stam-rules { margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
   .tcbox { display: inline-block; margin: 6px 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card2); font-size: 13px; color: var(--gold); }
   .tcbar .row { flex-wrap: wrap; gap: 4px 12px; }
 
@@ -1038,6 +1053,7 @@
         <button class="item" data-page="parties" data-mode="party"><span class="ic">🛡️</span>Minhas parties e cofre</button>
       </div>
     </div>
+    <button class="item" data-page="stamina"><span class="ic">🔋</span>Stamina Recover</button>
     <!-- 0.23.0: alguém jogou no seu personagem (link de envio / jogador autorizado) -->
     <button class="item" data-page="subs"><span class="ic">🤝</span>Substituições <span class="badge hidden" id="subsBadge" title="Envios novos pelo seu link"></span></button>
     <div class="group">Histórico</div>
@@ -1106,6 +1122,52 @@
       <h1>Equipamentos e gastos invisíveis</h1>
       <p class="muted" style="margin-top:-4px">Imbuements, anéis e amuletos aparecem como gasto invisível, sem mudar o lucro das suas hunts.</p>
       <div id="gearResult"></div>
+    </div>
+
+    <!-- 0.35.0: quanto descanso falta para a stamina chegar ao alvo (conta toda feita no navegador) -->
+    <div id="pageStamina" class="hidden">
+      <h1>Stamina Recover</h1>
+      <p class="muted" style="margin-top:-4px">Veja quanto tempo de descanso falta para a sua stamina chegar aonde você quer.</p>
+      <div class="card stam-form">
+        <fieldset>
+          <legend>Stamina atual <span class="stam-zone" id="stamNowZone"></span></legend>
+          <div class="stam-time">
+            <label><select id="stamNowH" aria-label="Stamina atual: horas"></select><span>h</span></label>
+            <label><select id="stamNowM" aria-label="Stamina atual: minutos"></select><span>min</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Stamina alvo <span class="stam-zone" id="stamGoalZone"></span></legend>
+          <div class="stam-time">
+            <label><select id="stamGoalH" aria-label="Stamina alvo: horas"></select><span>h</span></label>
+            <label><select id="stamGoalM" aria-label="Stamina alvo: minutos"></select><span>min</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <div aria-live="polite">
+        <div class="stam-results">
+          <div class="card">
+            <h2>Tempo offline</h2>
+            <div class="big" id="stamOffline" data-i18n-skip></div>
+            <div class="hint">Dormindo na cama, treinando na statue offline ou só deslogado. Já inclui os 10 minutos até a contagem começar.</div>
+          </div>
+          <div class="card">
+            <h2>Tempo em safe zone</h2>
+            <div class="big" id="stamSafe" data-i18n-skip></div>
+            <div class="hint">Online, descansando em zona segura. No jogo, nem toda protection zone vale: precisa ser uma resting area com o bônus de stamina ativo (Premium e sequência da recompensa diária).</div>
+          </div>
+        </div>
+        <div class="muted" id="stamParts"></div>
+      </div>
+      <details class="card" data-k="stamina-regras">
+        <summary>Como a conta é feita</summary>
+        <ul class="stam-rules">
+          <li>A stamina vai até 42h. As 3 primeiras horas gastas (de 42h até 39h) são a stamina verde, com 50% a mais de XP.</li>
+          <li>Até 39h, cada 1 minuto de stamina pede 3 minutos inteiros de descanso.</li>
+          <li>De 39h a 42h, cada 1 minuto de stamina pede 6 minutos inteiros de descanso.</li>
+          <li>Offline, a contagem só começa 10 minutos depois de deslogar.</li>
+        </ul>
+      </details>
     </div>
 
     <div id="pageBoss" class="hidden">

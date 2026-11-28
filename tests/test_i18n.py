@@ -17,7 +17,9 @@ SAME = {"4rt3mi5", "Lootsplit", "Hunt Session Stacker", "Hunts", "Solo", "Party"
         # 0.21.0: marcas e o nick do criador (rodapé e créditos)
         "Tibia", "tibia.com", "CipSoft","CipSoft GmbH", "TibiaWiki BR", "TibiaMaps.io", "TibiaData", "Hilay", "Created by",
         # 0.28.0: nomes das vocações no filtro de hunts
-        "Knight", "Paladin", "Druid", "Sorcerer", "Monk"}
+        "Knight", "Paladin", "Druid", "Sorcerer", "Monk",
+        # 0.35.0: nome da ferramenta e a unidade de minutos
+        "Stamina Recover", "min"}
 
 
 def load(lang):
