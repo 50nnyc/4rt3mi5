@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.35.3",
+      "date": "2026-11-30",
+      "title": "Início e Lootsplit mais diretos",
+      "changes": [
+        "🏠 Início: primeiro os acertos pendentes, o boost do dia e a sua última hunt. A notícia do Tibia vem depois, mais curta.",
+        "💰 Lootsplit: a lista vem primeiro, com o que você ainda paga ou recebe no topo. Para enviar, toque em ＋ Novo lootsplit. Cada hunt segue a ordem do Lootsplit de bosses, com os ajustes no fim.",
+        "🔋 Stamina Recover: mostra a que horas a stamina fica pronta se você começar agora.",
+        "🧾 O atalho de Alterações some enquanto você rola a tela, para não cobrir os números."
+      ],
+      "tr": {
+        "en": { "title": "More direct Home and Lootsplit", "changes": ["🏠 Home: pending payments, today's boost and your last hunt come first. The Tibia news comes after, shorter.", "💰 Lootsplit: the list comes first, with what you still pay or receive at the top. To send one, tap ＋ New lootsplit. Each hunt follows the order of the boss lootsplit, with the settings at the end.", "🔋 Stamina Recover: shows what time your stamina will be ready if you start now.", "🧾 The Changes shortcut hides while you scroll, so it no longer covers the numbers."] },
+        "es": { "title": "Inicio y Lootsplit más directos", "changes": ["🏠 Inicio: primero los pagos pendientes, el boost del día y tu última hunt. La noticia de Tibia viene después, más corta.", "💰 Lootsplit: la lista va primero, con lo que aún pagas o recibes arriba. Para enviar, toca ＋ Nuevo lootsplit. Cada hunt sigue el orden del lootsplit de bosses, con los ajustes al final.", "🔋 Stamina Recover: muestra a qué hora estará lista tu stamina si empiezas ahora.", "🧾 El atajo de Cambios se oculta mientras desplazas la pantalla, para no tapar los números."] },
+        "ja": { "title": "ホームとLootsplitをより分かりやすく", "changes": ["🏠 ホーム：未精算、今日のboost、最後のhuntを先に表示します。Tibiaのニュースはその後に短く表示します。", "💰 Lootsplit：一覧が先に表示され、まだ支払う額・受け取る額が一番上に出ます。送るには「＋ 新しいlootsplit」をタップします。各huntはボスのlootsplitと同じ順番で、設定は最後にまとめました。", "🔋 Stamina Recover：今始めた場合にスタミナが何時に回復するかを表示します。", "🧾 変更履歴のショートカットは、スクロール中は数字を隠さないよう非表示になります。"] },
+        "de": { "title": "Direkterer Start und Lootsplit", "changes": ["🏠 Start: Zuerst offene Zahlungen, der Boost des Tages und deine letzte Hunt. Die Tibia-News kommen danach, kürzer.", "💰 Lootsplit: Die Liste kommt zuerst, oben steht, was du noch zahlst oder bekommst. Zum Senden tippe auf ＋ Neuer Lootsplit. Jede Hunt folgt der Reihenfolge des Boss-Lootsplits, die Einstellungen am Ende.", "🔋 Stamina Recover: zeigt, um wie viel Uhr deine Stamina fertig ist, wenn du jetzt anfängst.", "🧾 Die Verknüpfung zu den Änderungen verschwindet beim Scrollen, damit sie keine Zahlen verdeckt."] },
+        "pl": { "title": "Prostszy Start i lootsplit", "changes": ["🏠 Start: najpierw zaległe rozliczenia, boost dnia i twój ostatni hunt. Wiadomość z Tibii jest niżej i krótsza.", "💰 Lootsplit: najpierw lista, a na górze to, co jeszcze płacisz lub otrzymujesz. Aby wysłać, dotknij ＋ Nowy lootsplit. Każdy hunt ma kolejność jak lootsplit bossów, z ustawieniami na końcu.", "🔋 Stamina Recover: pokazuje, o której stamina będzie gotowa, jeśli zaczniesz teraz.", "🧾 Skrót do zmian znika podczas przewijania, żeby nie zasłaniać liczb."] },
+        "fr": { "title": "Accueil et lootsplit plus directs", "changes": ["🏠 Accueil : d'abord les règlements en attente, le boost du jour et votre dernière hunt. La news de Tibia vient ensuite, plus courte.", "💰 Lootsplit : la liste vient en premier, avec ce que vous payez ou recevez encore en haut. Pour envoyer, touchez ＋ Nouveau lootsplit. Chaque hunt suit l'ordre du lootsplit de boss, avec les réglages à la fin.", "🔋 Stamina Recover : indique à quelle heure votre stamina sera prête si vous commencez maintenant.", "🧾 Le raccourci des modifications disparaît pendant le défilement, pour ne plus cacher les chiffres."] },
+        "ru": { "title": "Главная и лутсплит стали понятнее", "changes": ["🏠 Главная: сначала незавершённые расчёты, буст дня и ваша последняя охота. Новость Tibia идёт ниже и короче.", "💰 Лутсплит: сначала список, а вверху — что вы ещё платите или получаете. Чтобы отправить, нажмите «＋ Новый лутсплит». Каждая охота устроена как лутсплит боссов, настройки — в конце.", "🔋 Stamina Recover: показывает, во сколько стамина будет готова, если начать сейчас.", "🧾 Кнопка изменений скрывается во время прокрутки, чтобы не закрывать цифры."] }
+      }
+    },
+    {
       "version": "0.35.2",
       "date": "2026-11-30",
       "title": "Lootsplit de bosses mais claro",

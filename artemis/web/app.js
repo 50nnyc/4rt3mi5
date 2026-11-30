@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.35.2";
+const APP_VERSION = "0.35.3";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -122,6 +122,13 @@ function watchVersion() {
   window.addEventListener("pageshow", (e) => { if (e.persisted) checkNewVersion(); });
 }
 $("#newVersionBtn").addEventListener("click", () => location.reload());
+/* 0.35.3: o atalho 🧾 Alterações (canto de baixo) some enquanto a tela rola e volta quando ela para */
+let scrollIdle = 0;
+window.addEventListener("scroll", () => {
+  document.body.classList.add("scrolling");
+  clearTimeout(scrollIdle);
+  scrollIdle = setTimeout(() => document.body.classList.remove("scrolling"), 900);
+}, { passive: true });
 
 /* ---------- API ---------- */
 class ApiError extends Error { constructor(msg, status, hint, reason) { super(msg); this.status = status; this.hint = hint; this.reason = reason; } }
@@ -1286,6 +1293,17 @@ function staminaTime(min) {
   const h = Math.floor(min / 60), m = min % 60;
   return [h ? `${h}h` : "", m || !h ? `${m}min` : ""].filter(Boolean).join(" ");
 }
+/** 0.35.3: "⏰ Pronta hoje às 23:40 se começar agora" (relógio deste aparelho). */
+function staminaReady(min, now = new Date()) {
+  const at = new Date(now.getTime() + min * 60000);
+  const hm = at.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((day(at) - day(now)) / 86400000);
+  return diff === 0 ? tf("⏰ Pronta hoje às {0} se começar agora", hm)
+    : diff === 1 ? tf("⏰ Pronta amanhã às {0} se começar agora", hm)
+    : tf("⏰ Pronta em {0} às {1} se começar agora", at.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), hm);
+}
+setInterval(() => { if (S.page === "stamina") paintStamina(); }, 60000);  // o horário acompanha o relógio
 const staminaDays = (min) => (min >= 1440 ? `${Math.floor(min / 1440)}d ${staminaTime(min % 1440)}` : "");
 /** Faixa da barra no jogo: verde a partir de 39h, laranja abaixo disso, vermelha abaixo de 14h. */
 const staminaZone = (v) => (v >= STAM.green ? "🟢 verde" : v >= 14 * 60 ? "🟠 laranja" : "🔴 vermelha");
@@ -1311,7 +1329,8 @@ function paintStamina() {
   const now = stamValue("stamNow"), goal = stamValue("stamGoal"), r = staminaRest(now, goal);
   const show = (id, min) => {
     const days = staminaDays(min);
-    $(id).innerHTML = esc(staminaTime(min)) + (days ? `<div class="muted">= ${esc(days)}</div>` : "");
+    $(id).innerHTML = esc(staminaTime(min)) + (days ? `<div class="muted">= ${esc(days)}</div>` : "")
+      + (min ? `<div class="stam-ready">${esc(staminaReady(min))}</div>` : "");
   };
   show("#stamOffline", r.offline);
   show("#stamSafe", r.safe);
@@ -1705,7 +1724,17 @@ function historyItem(h, name) {
       <div class="row muted"><span>${dur(h.duration_seconds)} · ${h.players_count} jogadores${h.pending ? ` · ⏳ ${h.pending} a pagar` : ""}</span>
         <span class="${h.profit_each >= 0 ? "gold" : "neg"}">${kk(h.profit_each)} cada (${kk(h.profit_each_per_hour)}/h)</span></div>
       <div class="muted hl-place">${h.place ? `📍 <span data-i18n-skip>${placeLink(h.place.name)}</span>` : `<span class="muted">📍 sem local</span>`}${dup}</div>
-    </summary>${dupBox(h)}${claimBanner(h)}${huntPlaceRow(h)}${rulesLine(h)}${actionBox(v, h)}${chartToggle(h, name)} ${shareMenuButton(h)}${partyShared(h)}<h2>Transferências</h2>${transfersBox(h)}${partyTable(h, name)}${rulesBox(h)}${tagsBox(h)}${deleteButton(h)}</details>`;
+    </summary>${dupBox(h)}${claimBanner(h)}${rulesLine(h)}${actionBox(v, h)}
+    <h2>💸 Quem paga quem</h2>${transfersBox(h)}
+    <h2>👥 Jogadores</h2>${partyTable(h, name)}
+    <div class="boss-tools">${chartToggle(h, name)} ${shareMenuButton(h)}</div>
+    ${partyShared(h)}${huntPlaceRow(h)}
+    ${lootAdjust(h)}</details>`;
+}
+/** 0.35.3: regras, substitutos e apagar ficam juntos no fim do cartão (antes vinham misturados com o acerto). */
+function lootAdjust(h) {
+  const body = `${rulesBox(h)}${tagsBox(h)}${deleteButton(h)}`;
+  return body.trim() ? `<h2>⚙️ Ajustes deste lootsplit</h2>${body}` : "";
 }
 /** 0.20.0: local do lootsplit (quem enviou define; os outros só veem). */
 function huntPlaceRow(h) {
@@ -2035,15 +2064,16 @@ async function loadHome() {
     refreshChangesFab().catch(() => {}), achievementsFor(S.nick), api("GET", "/api/tibia/boosted").catch(() => null)]);
   if (S.mode !== mode || S.page !== "home") return;
   const n = (v, suffix = "") => `<span data-count="${v}" data-suffix="${suffix}">${fmt(v)}${suffix}</span>`;
+  // 0.35.3: primeiro o que pede ação (acertos, duplicatas), depois o boost e a última hunt; a notícia vem em seguida
   el.innerHTML = `${expiryNotice(streak)}${notices}
-    ${headlineCard(news)}
     ${pendingCard}
     ${dupNotice(hunts)}
     ${boostedCard(boosted)}
-    ${achHomeCard(ach)}
-    ${tcBar()}
     <h2>👥 Última hunt em party</h2>
     ${hunts.length ? huntCard(hunts[0], S.nick, "Última hunt") : emptyState("home")}
+    ${headlineCard(news)}
+    ${achHomeCard(ach)}
+    ${tcBar()}
     ${streak ? streakTeaser(streak) : ""}
     ${hunts.length ? `<h2>Totais</h2>
     ${sparkline(hunts.map((h) => h.profit_each_per_hour).reverse(), "Gp/h por pessoa, da mais antiga para a mais recente")}
@@ -2075,13 +2105,13 @@ async function loadHomeSolo(el, headline) {
   if (d) S.prices = { ...S.prices, ...(d.prices || {}) };
   const last = d && d.sessions.length ? d.sessions[0] : null;
   el.innerHTML = `${expiryNotice(streak)}${notices}
-    ${headlineCard(news)}
     ${boostedCard(boosted)}
+    <h2>🧍 Última hunt solo</h2>
+    ${last ? soloItem(last) : emptyState("stack")}
+    <button class="btn2" data-page-link="stack" style="width:100%; margin-top:4px">📈 Abrir o Hunt Session Stacker</button>
+    ${headlineCard(news)}
     ${achHomeCard(ach)}
     ${tcBar()}
-    <h2>🧍 Última hunt solo</h2>
-    ${last ? soloItem(last).replace("<details class=\"card\"", "<details open class=\"card\"") : emptyState("stack")}
-    <button class="btn2" data-page-link="stack" style="width:100%; margin-top:4px">📈 Abrir o Hunt Session Stacker</button>
     ${d && d.sessions.length ? `<h2>Totais do dia ${d.day ? dayLabel(d.day) : ""}</h2>${sparkline(d.sessions.map((s) => s.xp || 0).reverse(), "XP de cada sessão, da mais antiga para a mais recente")}${soloStats(d.day_totals)}` : ""}
     ${d && d.sessions.length ? recapCard("solo", d.sessions.filter((s) => s.xp && s.duration_seconds).map((s) => ({ at: s.started_at, secs: s.duration_seconds, value: s.xp,
       perHour: Math.round(s.xp * 3600 / s.duration_seconds), label: new Date(s.started_at).toLocaleDateString("pt-BR") }))) : ""}
@@ -2273,6 +2303,7 @@ $("#lootBtn").addEventListener("click", async () => {
     $("#lootText").value = "";
     celebrateRewards(r.rewards);
     if (r.created) checkAchievements();
+    S.lootFormOpen = false;
     loadLootList();
     // 0.20.0: no lootsplit o que importa primeiro é quem paga quem. Nada de perguntas aqui: o local da hunt,
     // a sessão e o Input Analyser ficam como opções no próprio card, para preencher depois.
@@ -2359,6 +2390,30 @@ function paintHuntList() {
     if (first) { first.open = true; setTimeout(() => first.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" }), 150); }
   }
 }
+/** 0.35.3: topo do Lootsplit — o campo de colar só aparece direto sem hunts salvas (ou quando a pessoa pede),
+ *  e o que você ainda paga ou recebe fica acima da lista, com atalho para o filtro "A acertar". */
+function paintLootTop(hunts) {
+  const open = S.lootFormOpen || !hunts.length || !!$("#lootText").value.trim();
+  $("#lootForm").classList.toggle("hidden", !open);
+  $("#lootNew").classList.toggle("hidden", open);
+  const vs = hunts.map((h) => view(h, S.nick));
+  const pay = vs.reduce((a, v) => a + v.pendingPay, 0), get = vs.reduce((a, v) => a + v.pendingGet, 0);
+  $("#lootPending").innerHTML = pay || get ? `<div class="card"><b>💸 Acertos pendentes</b>
+      <div class="boss-pending">${pay ? `<span class="neg">${esc(tf("⏳ Você ainda paga {0} gp", fmt(pay)))}</span>` : ""}${get ? `<span class="pos">${esc(tf("⏳ Você ainda recebe {0} gp", fmt(get)))}</span>` : ""}</div>
+      <button class="btn2" style="margin-top:8px" data-loot-pend>Ver as hunts a acertar</button></div>` : "";
+}
+$("#lootNew").addEventListener("click", () => {
+  S.lootFormOpen = true;
+  $("#lootForm").classList.remove("hidden");
+  $("#lootNew").classList.add("hidden");
+  $("#lootText").focus();
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-loot-pend]")) return;
+  Object.assign(HL, { filter: "pend", q: "", shown: HL_STEP, pin: 0, openFirst: true });
+  const s = $("#huntSearch"); if (s) s.value = "";
+  paintHuntList();
+});
 async function loadLootList() {
   if (inHistory()) return loadHistory({ quiet: true });
   const el = $("#huntList");
@@ -2369,6 +2424,7 @@ async function loadLootList() {
   catch (err) { if (err.status !== 401) el.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
   HL.all = d.hunts;
   S.homeHunts = d.hunts;
+  paintLootTop(d.hunts);
   if (HL.filter === "dups" && !dupPairs(HL.all)) HL.filter = "all";  // acabaram as duplicadas: volta para a lista inteira
   if (!HL.all.length) { el.innerHTML = ""; return; }
   const typing = document.activeElement && document.activeElement.id === "huntSearch";
@@ -3295,7 +3351,7 @@ function bossHuntItem(h, own = []) {
     ${own.length ? `<details class="card sub" data-k="bhown:${h.id}"><summary class="row"><b>🧍 Sua sessão desta luta</b><span class="muted">▾</span></summary>
         ${own.map(bossSessionBody).join("")}</details>` : ""}
     ${h.vault ? vaultBlock(h.vault) : ""}
-    <h2>⚙️ Ajustes deste lootsplit</h2>${rulesBox(h)}${tagsBox(h)}${deleteButton(h)}</details>`;
+    ${lootAdjust(h)}</details>`;
 }
 /* ---------- 0.23.0: 👑 rotações e 🗃️ cofre da rotação ---------- */
 /** "Rotação Bastions: Cobra Bastion" -> linha com a coroa (o nome dos bosses fica como no jogo). */

@@ -56,6 +56,7 @@
   .stam-results h2 { margin-top: 0; }
   .stam-results .big { color: var(--gold); font-variant-numeric: tabular-nums; }
   #stamParts { margin: 10px 2px 12px; }
+  .stam-ready { margin-top: 4px; font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: 0; }
   .stam-rules { margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
   .tcbox { display: inline-block; margin: 6px 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card2); font-size: 13px; color: var(--gold); }
   .tcbar .row { flex-wrap: wrap; gap: 4px 12px; }
@@ -637,7 +638,10 @@
   .tn-body td, .tn-body th { border: 1px solid var(--line); padding: 4px 8px; }
   .tn-img { display: inline-block; font-size: 13px; margin: 2px 0; }
   /* 0.22.2: notícia do Tibia em destaque no Início (texto cortado com degradê; o resto em 📰 Novidades) */
-  .home-news-body { position: relative; max-height: 10.5em; overflow: hidden; }
+  .home-news-body { position: relative; max-height: 5.2em; overflow: hidden; }  /* 0.35.3: só o começo; o resto em 📰 Novidades */
+  /* 0.35.3: o atalho de Alterações some enquanto a tela rola, para não cobrir números */
+  body.scrolling .changes-fab { opacity: 0; pointer-events: none; }
+  .changes-fab { transition: opacity .2s ease; }
   .home-news-body::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3em;
                            background: linear-gradient(transparent, var(--card)); pointer-events: none; }
   .tn-row { display: flex; gap: 10px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
@@ -1098,7 +1102,10 @@
 
     <div id="pageLoot" class="hidden">
       <h1>Lootsplit</h1>
-      <div class="card">
+      <!-- 0.35.3: com hunts já salvas, o campo de colar fica atrás deste botão (o mesmo jeito do Lootsplit de bosses) -->
+      <button class="btn hidden" id="lootNew" type="button" style="margin:0 0 12px">＋ Novo lootsplit</button>
+      <div id="lootPending"></div>
+      <div class="card" id="lootForm">
         <label class="muted" for="lootText">Cole aqui o Party Hunt Analyser</label>
         <textarea id="lootText" spellcheck="false" style="margin-top:6px" placeholder="Session data: From ... to ...&#10;Session: 01:30h&#10;Loot Type: Leader&#10;..."></textarea>
         <button class="btn2 paste-btn" data-paste-into="lootText" type="button">📋 Colar da área de transferência</button>

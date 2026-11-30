@@ -2049,5 +2049,10 @@
   "🧍 Sua sessão desta luta": "🧍 Ваша сессия этого боя",
   "⚙️ Ajustes deste lootsplit": "⚙️ Настройки этого лутсплита",
   "👑 Histórico de rotações": "👑 История ротаций",
-  "Online, descansando numa resting area (depot, templo, casa…). Nem toda protection zone é resting area. Desde o Winter Update 2026, o bônus dessas áreas fica sempre ativo.": "Онлайн, отдых в resting area (депо, храм, дом…). Не каждая protection zone — это resting area. С Winter Update 2026 бонус в этих местах всегда активен."
+  "Online, descansando numa resting area (depot, templo, casa…). Nem toda protection zone é resting area. Desde o Winter Update 2026, o bônus dessas áreas fica sempre ativo.": "Онлайн, отдых в resting area (депо, храм, дом…). Не каждая protection zone — это resting area. С Winter Update 2026 бонус в этих местах всегда активен.",
+  "＋ Novo lootsplit": "＋ Новый лутсплит",
+  "Ver as hunts a acertar": "Показать охоты для расчёта",
+  "⏰ Pronta hoje às {0} se começar agora": "⏰ Будет готова сегодня в {0}, если начать сейчас",
+  "⏰ Pronta amanhã às {0} se começar agora": "⏰ Будет готова завтра в {0}, если начать сейчас",
+  "⏰ Pronta em {0} às {1} se começar agora": "⏰ Будет готова {0} в {1}, если начать сейчас"
 }

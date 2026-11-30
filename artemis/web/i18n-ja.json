@@ -2049,5 +2049,10 @@
   "🧍 Sua sessão desta luta": "🧍 この戦闘のあなたのセッション",
   "⚙️ Ajustes deste lootsplit": "⚙️ このlootsplitの設定",
   "👑 Histórico de rotações": "👑 ローテーション履歴",
-  "Online, descansando numa resting area (depot, templo, casa…). Nem toda protection zone é resting area. Desde o Winter Update 2026, o bônus dessas áreas fica sempre ativo.": "オンラインのままresting area（デポ、神殿、家など）で休む場合。すべてのprotection zoneがresting areaではありません。Winter Update 2026から、これらのエリアのボーナスは常に有効です。"
+  "Online, descansando numa resting area (depot, templo, casa…). Nem toda protection zone é resting area. Desde o Winter Update 2026, o bônus dessas áreas fica sempre ativo.": "オンラインのままresting area（デポ、神殿、家など）で休む場合。すべてのprotection zoneがresting areaではありません。Winter Update 2026から、これらのエリアのボーナスは常に有効です。",
+  "＋ Novo lootsplit": "＋ 新しいlootsplit",
+  "Ver as hunts a acertar": "精算が必要なhuntを見る",
+  "⏰ Pronta hoje às {0} se começar agora": "⏰ 今始めれば今日{0}に完了",
+  "⏰ Pronta amanhã às {0} se começar agora": "⏰ 今始めれば明日{0}に完了",
+  "⏰ Pronta em {0} às {1} se começar agora": "⏰ 今始めれば{0}の{1}に完了"
 }
