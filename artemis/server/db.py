@@ -2576,6 +2576,25 @@ class Store:
                                (name_key(name), name, vocation, level, _iso(utcnow()), world))
             self._conn.commit()
 
+    def ach_counts(self, name: str, owner_key: str | None) -> dict:
+        """0.35.4: números das conquistas que vêm direto das tabelas (pagamentos, lootsplits enviados, parties, VIP,
+        cofre e metas). `owner_key`: a chave dona do personagem (VIP List é da conta, não do personagem)."""
+        nk = name_key(name)
+        q = lambda sql, *a: self._conn.execute(sql, a).fetchone()[0] or 0
+        fast = q("SELECT COUNT(*) FROM hunt_payments p LEFT JOIN hunts h ON p.kind = 'hunt' AND h.id = p.hunt_id "
+                 "LEFT JOIN boss_hunts b ON p.kind = 'boss' AND b.id = p.hunt_id WHERE p.payer_key = ? "
+                 "AND julianday(p.paid_at) - julianday(COALESCE(h.created_at, b.created_at)) <= 1", nk)
+        return {
+            "paid": q("SELECT COUNT(*) FROM hunt_payments WHERE payer_key = ?", nk),
+            "paid_fast": fast,
+            "sent_splits": q("SELECT COUNT(*) FROM hunts WHERE lower(submitted_by) = ?", nk)
+                           + q("SELECT COUNT(*) FROM boss_hunts WHERE lower(submitted_by) = ?", nk),
+            "teams": q("SELECT COUNT(*) FROM party_members WHERE name_key = ?", nk),
+            "vips": q("SELECT COUNT(*) FROM vip_links WHERE owner_key = ?", owner_key) if owner_key else 0,
+            "vault_sold": q("SELECT COUNT(*) FROM vault_drops WHERE lower(dropped_by) = ? AND status = 'sold'", nk),
+            "goals": [dict(r) for r in self._conn.execute("SELECT period, metric, target FROM goals WHERE name_key = ?", (nk,))],
+        }
+
     def char_last(self, name: str) -> dict | None:
         """0.35.1: último dado guardado do personagem, de qualquer idade (para entrar quando o TibiaData falha)."""
         r = self._conn.execute("SELECT * FROM char_info WHERE name_key = ?", (name_key(name),)).fetchone()

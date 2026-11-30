@@ -17,6 +17,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import logging
 import os
 import secrets
 import sys
@@ -2269,13 +2270,60 @@ def streak(access: dict = Depends(require_session)):
     return {**streak_payload(access["key"]), "granted": granted}
 
 
+log = logging.getLogger("artemis.server")
+
+
+def _ach_extra(name: str, solo: list[dict]) -> dict:
+    """0.35.4: números das conquistas novas. Não depende de quem está vendo (as conquistas são públicas):
+    só contagens, nada de valores, nomes de outros jogadores ou itens."""
+    owner = store.char_owner(name)
+    out = store.ach_counts(name, owner)
+    out["goals_met"] = ach.goals_met(solo, out.pop("goals"))
+    sessions = store.boss_sessions_for(name)
+    kills, loot = store.boss_details([s["id"] for s in sessions])
+    s_kills, s_loot = store.solo_details([s["id"] for s in solo if s.get("source", "solo") == "solo"])
+    keys = {store.resolve_item(k) for rows in (*loot.values(), *s_loot.values()) for k, _ in rows}
+    prices = store.price_info(list(keys), owner or "")
+    unit = lambda k: (prices.get(k) or {}).get("unit_price") or 0
+    per_boss: dict[str, int] = {}
+    rare = 0
+    rotations: list[tuple] = []
+    for s in sessions:
+        for b in boss_core.bosses_in(kills[s["id"]]):
+            per_boss[b["key"]] = per_boss.get(b["key"], 0) + b["count"]
+        resolved = [(store.resolve_item(k), n) for k, n in loot[s["id"]]]
+        rare += len(boss_core.rare_drops(kills[s["id"]], resolved, True, unit))
+        r = rot.identify(kills[s["id"]])
+        if r:
+            rotations.append((ach.local_day(s["started_at"]), r["name"]))
+    for sid, ks in s_kills.items():  # bosses mortos em hunts comuns do Stacker também contam
+        for b in boss_core.bosses_in(ks):
+            per_boss[b["key"]] = per_boss.get(b["key"], 0) + b["count"]
+        rare += len(boss_core.rare_drops(ks, [(store.resolve_item(k), n) for k, n in s_loot[sid]], False, unit))
+    boss_hunts = store.boss_hunts_for(name)
+    crafts = 0
+    for kind, ids in (("hunt", [h["id"] for h in boss_hunts]), ("session", [s["id"] for s in sessions])):
+        crafts += sum(len(v["crafts"]) for v in store.vault(kind, ids).values())
+    out.update(boss_entries=len(sessions) + len(boss_hunts), boss_kills=sum(per_boss.values()), boss_kinds=len(per_boss),
+               rare=rare, crafts=crafts, rotation_weeks=ach.rotation_weeks(rotations),
+               boss_days=[ach.local_day(s["started_at"]) for s in sessions] + [ach.local_day(h["started_at"]) for h in boss_hunts])
+    first, last = store.xp_first(name), store.xp_latest(name)
+    out["levels"] = max(0, level_for_xp(last["xp"]) - level_for_xp(first["xp"])) if first and last else 0
+    return out
+
+
 @app.get("/api/achievements/{name}")
 def achievements(name: str, access: dict = Depends(require_session)):
     """Conquistas do personagem (qualquer um pode ver) + a sequência de dias do código de quem está vendo."""
     sessions, _ = _enriched_sessions(name, access, "solo")  # as party entram pela lista de hunts
     hunts = store.hunts_for_player(name)
     granted = grant_rewards(access["key"])
-    items = ach.evaluate(name, sessions, hunts, store.sold_count(name), store.pause_days(store.char_owner(name) or ""))
+    try:
+        extra = _ach_extra(name, sessions)
+    except Exception:  # noqa: BLE001 — conquista nova com problema não pode derrubar a tela inteira
+        log.exception("conquistas extras de %s", name)
+        extra = {}
+    items = ach.evaluate(name, sessions, hunts, store.sold_count(name), store.pause_days(store.char_owner(name) or ""), extra)
     return {"name": name, "achievements": items, "unlocked": sum(a["unlocked"] for a in items), "total": len(items),
             "streak": streak_payload(access["key"]), "granted": granted}
 

@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.35.4",
+      "date": "2026-11-30",
+      "title": "51 conquistas",
+      "changes": [
+        "🏆 Conquistas: de 13 para 51. Elas agora têm níveis 🥉 Bronze, 🥈 Prata e 🥇 Ouro e ficam separadas em Caçadas, Party, Bosses, Progresso e Especiais.",
+        "👑 Conquistas novas de bosses (primeiro boss, bosses mortos, bestiário, drop raro, cofre e rotação), de party (bom pagador, acerto rápido, líder da PT) e de progresso (levels ganhos, meta cumprida, VIP List).",
+        "🎂 Conquista especial: cace no dia 07/01/2027, aniversário de 30 anos do Tibia.",
+        "🏅 Quando várias conquistas saem de uma vez, aparece um aviso só."
+      ],
+      "tr": {
+        "en": { "title": "51 achievements", "changes": ["🏆 Achievements: from 13 to 51. They now have 🥉 Bronze, 🥈 Silver and 🥇 Gold levels and are split into Hunts, Party, Bosses, Progress and Special.", "👑 New achievements for bosses (first boss, bosses killed, bestiary, rare drop, vault and rotation), party (good payer, quick settlement, party leader) and progress (levels gained, goal reached, VIP List).", "🎂 Special achievement: hunt on 01/07/2027, Tibia's 30th anniversary.", "🏅 When several achievements unlock at once, you get a single notice."] },
+        "es": { "title": "51 logros", "changes": ["🏆 Logros: de 13 a 51. Ahora tienen niveles 🥉 Bronce, 🥈 Plata y 🥇 Oro y se dividen en Cacerías, Party, Bosses, Progreso y Especiales.", "👑 Logros nuevos de bosses (primer boss, bosses muertos, bestiario, drop raro, cofre y rotación), de party (buen pagador, ajuste rápido, líder de la PT) y de progreso (niveles ganados, meta cumplida, VIP List).", "🎂 Logro especial: caza el 07/01/2027, aniversario de 30 años de Tibia.", "🏅 Cuando salen varios logros a la vez, aparece un solo aviso."] },
+        "ja": { "title": "実績が51個に", "changes": ["🏆 実績：13個から51個に増えました。🥉 ブロンズ、🥈 シルバー、🥇 ゴールドのレベルがあり、狩り・パーティー・ボス・成長・特別に分かれています。", "👑 ボス（初めてのボス、倒したボス数、図鑑、レアドロップ、金庫、ローテーション）、パーティー（きちんと払う人、すばやい精算、パーティーリーダー）、成長（上げたレベル、目標達成、VIPリスト）の新しい実績。", "🎂 特別な実績：Tibia 30周年の2027年1月7日に狩る。", "🏅 いくつもの実績が同時に解除されたときは、お知らせを1つにまとめます。"] },
+        "de": { "title": "51 Erfolge", "changes": ["🏆 Erfolge: von 13 auf 51. Sie haben jetzt die Stufen 🥉 Bronze, 🥈 Silber und 🥇 Gold und sind in Jagden, Party, Bosse, Fortschritt und Besondere aufgeteilt.", "👑 Neue Erfolge für Bosse (erster Boss, getötete Bosse, Bestiarium, seltener Drop, Tresor und Rotation), Party (guter Zahler, schnelle Abrechnung, Party-Leiter) und Fortschritt (gewonnene Level, Ziel erreicht, VIP-Liste).", "🎂 Besonderer Erfolg: Jage am 07.01.2027, dem 30. Geburtstag von Tibia.", "🏅 Wenn mehrere Erfolge auf einmal freigeschaltet werden, erscheint nur ein Hinweis."] },
+        "pl": { "title": "51 osiągnięć", "changes": ["🏆 Osiągnięcia: z 13 do 51. Mają teraz poziomy 🥉 Brąz, 🥈 Srebro i 🥇 Złoto i są podzielone na Polowania, Party, Bossów, Postęp i Specjalne.", "👑 Nowe osiągnięcia za bossów (pierwszy boss, zabici bossowie, bestiariusz, rzadki drop, skarbiec i rotacja), party (rzetelny płatnik, szybkie rozliczenie, lider party) i postęp (zdobyte poziomy, osiągnięty cel, Lista VIP).", "🎂 Osiągnięcie specjalne: poluj 07.01.2027, w 30. rocznicę Tibii.", "🏅 Gdy kilka osiągnięć odblokuje się naraz, pojawia się jeden komunikat."] },
+        "fr": { "title": "51 succès", "changes": ["🏆 Succès : de 13 à 51. Ils ont maintenant des niveaux 🥉 Bronze, 🥈 Argent et 🥇 Or et sont répartis en Chasses, Party, Boss, Progression et Spéciaux.", "👑 Nouveaux succès pour les boss (premier boss, boss tués, bestiaire, drop rare, coffre et rotation), la party (bon payeur, règlement rapide, chef de party) et la progression (niveaux gagnés, objectif atteint, VIP List).", "🎂 Succès spécial : chassez le 07/01/2027, pour les 30 ans de Tibia.", "🏅 Quand plusieurs succès se débloquent en même temps, un seul avis apparaît."] },
+        "ru": { "title": "51 достижение", "changes": ["🏆 Достижения: было 13, стало 51. Теперь у них есть уровни 🥉 Бронза, 🥈 Серебро и 🥇 Золото, а сами они разделены на Охоту, Пати, Боссов, Прогресс и Особые.", "👑 Новые достижения за боссов (первый босс, убитые боссы, бестиарий, редкий дроп, хранилище и ротация), за пати (надёжный плательщик, быстрый расчёт, лидер пати) и за прогресс (полученные уровни, достигнутая цель, список VIP).", "🎂 Особое достижение: поохотьтесь 07.01.2027, в день 30-летия Tibia.", "🏅 Если открывается сразу несколько достижений, появляется одно уведомление."] }
+      }
+    },
+    {
       "version": "0.35.3",
       "date": "2026-11-30",
       "title": "Início e Lootsplit mais diretos",

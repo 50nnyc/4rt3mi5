@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.35.3";
+const APP_VERSION = "0.35.4";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -6815,8 +6815,12 @@ async function diffAchievements(d) {
   const seen = JSON.parse((await kv.get(store)) || "null");
   const now = d.achievements.filter((a) => a.unlocked).map((a) => a.id);
   await kv.set(store, JSON.stringify(now));
-  if (seen) for (const a of d.achievements) if (a.unlocked && !seen.includes(a.id))
-    celebrate({ emoji: a.emoji, kicker: "Conquista desbloqueada", title: a.title, sub: a.description });
+  const fresh = seen ? d.achievements.filter((a) => a.unlocked && !seen.includes(a.id)) : [];
+  // 0.35.4: muitas de uma vez (ex.: conquistas novas do site): um aviso só, em vez de uma fila de comemorações
+  if (fresh.length > 3) celebrate({ emoji: "🏅", kicker: "Conquistas desbloqueadas", title: tf("{0} conquistas novas", fresh.length),
+                                    sub: "Veja todas em 🏆 Conquistas." });
+  else fresh.forEach((a) => celebrate({ emoji: a.emoji, kicker: "Conquista desbloqueada",
+                                       title: a.tier ? `${a.title} ${ACH_TIER[a.tier][0]}` : a.title, sub: a.description }));
   celebrateRewards(d.granted);
 }
 async function checkAchievements() {
@@ -6848,8 +6852,20 @@ function streakTeaser(s) {
       <div class="muted" style="font-size:13px">Envie uma hunt ou sessão por dia para manter a sequência. ${s.active_today ? "Hoje já conta ✔" : "Falta enviar hoje."}</div></div></div>`;
 }
 function achProgress(a) {
-  const f = a.id === "marathon" ? dur : ["loot_kk", "xp_kk", "slayer"].includes(a.id) ? kk : fmt;
+  const f = a.fmt === "time" ? dur : a.fmt === "kk" ? kk : fmt;
   return `${f(a.value)} / ${f(a.target)}`;
+}
+/* 0.35.4: níveis e grupos das conquistas */
+const ACH_TIER = { bronze: ["🥉", "Bronze"], prata: ["🥈", "Prata"], ouro: ["🥇", "Ouro"] };
+const ACH_GROUPS = [["hunt", "🏹 Caçadas"], ["party", "👥 Party"], ["boss", "👑 Bosses"], ["progress", "📈 Progresso"], ["special", "🎉 Especiais"]];
+/** Uma entrada por conquista: os níveis da mesma conquista viram um cartão só, mostrando o próximo nível a buscar. */
+function achChains(list) {
+  const by = new Map();
+  list.forEach((a) => { const k = a.chain || a.id; if (!by.has(k)) by.set(k, []); by.get(k).push(a); });
+  return [...by.values()].map((tiers) => {
+    const next = tiers.find((a) => !a.unlocked);
+    return { show: next || tiers[tiers.length - 1], tiers, all: !next, some: tiers.some((a) => a.unlocked) };
+  });
 }
 /** Início: criatura e boss do dia (boosted). Sem dado, não mostra nada. */
 function boostedCard(b) {
@@ -6876,10 +6892,14 @@ function achHomeCard(d) {
       : `<p class="muted" style="margin:6px 0 0">Todas desbloqueadas 🎉</p>`}
     <button class="link" data-page-link="ach" style="margin-top:6px">Ver todas as conquistas →</button></div>`;
 }
-function achCard(a) {
-  return `<div class="ach ${a.unlocked ? "on" : "lock"}"><div class="em">${a.emoji}</div><b>${esc(a.title)}</b><p>${esc(a.description)}</p>
-    ${a.unlocked ? `<div class="done-tag">✔ Desbloqueada</div>`
-                 : `<div class="gbar"><div style="width:${a.pct}%"></div></div><div class="hint">${achProgress(a)}</div>`}</div>`;
+function achCard(c) {
+  const a = c.show, many = c.tiers.length > 1;
+  const medals = many ? `<div class="ach-tiers">${c.tiers.map((t) => `<span class="${t.unlocked ? "on" : ""}" title="${esc(T(ACH_TIER[t.tier][1]))}">${ACH_TIER[t.tier][0]}</span>`).join("")}</div>` : "";
+  return `<div class="ach ${c.all ? "on" : c.some ? "part" : "lock"}"><div class="em">${a.emoji}</div><b>${esc(a.title)}</b>
+    ${many && !c.all ? `<span class="pill" style="margin:0">${ACH_TIER[a.tier][0]} <span>${esc(T(ACH_TIER[a.tier][1]))}</span></span>` : ""}
+    <p>${esc(a.description)}</p>${medals}
+    ${c.all ? `<div class="done-tag">${many ? "✔ Todos os níveis" : "✔ Desbloqueada"}</div>`
+            : `<div class="gbar"><div style="width:${a.pct}%"></div></div><div class="hint">${achProgress(a)}</div>`}</div>`;
 }
 async function loadAch() {
   const el = $("#achBody");
@@ -6887,9 +6907,18 @@ async function loadAch() {
   let d;
   try { d = await api("GET", `/api/achievements/${encodeURIComponent(S.nick)}`); }
   catch (err) { el.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
+  const order = (c) => (c.all ? 0 : 1) * 1000 - (c.all ? 0 : c.show.pct);  // completas primeiro; depois as mais perto
+  const groups = ACH_GROUPS.map(([g, label]) => {
+    const cards = achChains(d.achievements.filter((a) => (a.group || "hunt") === g)).sort((x, y) => order(x) - order(y));
+    if (!cards.length) return "";
+    const got = d.achievements.filter((a) => (a.group || "hunt") === g && a.unlocked).length;
+    const tot = d.achievements.filter((a) => (a.group || "hunt") === g).length;
+    return `<h2 class="row"><span>${esc(T(label))}</span><span class="muted" style="text-transform:none; letter-spacing:0">${got}/${tot}</span></h2>
+      <div class="ach-grid">${cards.map(achCard).join("")}</div>`;
+  }).join("");
   el.innerHTML = `${streakCard(d.streak)}
     <h2>${esc(d.name)} · ${d.unlocked} de ${d.total} conquistas</h2>
-    <div class="ach-grid">${[...d.achievements].sort((a, b) => b.unlocked - a.unlocked || b.pct - a.pct).map(achCard).join("")}</div>
+    ${groups}
     <div class="hint" style="margin-top:10px">As conquistas são do personagem (quem tem acesso ao app pode ver). A sequência de dias é do seu código de acesso.</div>`;
   await diffAchievements(d);
 }

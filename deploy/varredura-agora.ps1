@@ -1,13 +1,15 @@
 # Dispara a varredura de highscores agora, dentro da VM (sem esperar as 09h).
-# Usa o token de admin de data\server.json deste PC e a conexão SSH "artemis-vm" (deploy\GUIA-VM.md).
-# Pode levar até ~40 minutos (são 90 mundos). Não duplica o dia: a comparação é sempre com o último valor guardado.
+# Usa a senha do painel que está na VM (lida na hora, sem mostrar nem guardar neste PC) e a conexão SSH "artemis-vm"
+# (deploy\GUIA-VM.md). Pode levar até ~40 minutos (são 90 mundos). Não duplica o dia: a comparação é sempre com o último valor.
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
-$cfg = Get-Content "data\server.json" -Raw | ConvertFrom-Json
-$tok = $cfg.admin_token
-if (-not $tok) { throw "Não achei o admin_token em data\server.json." }
+# 0.35.4: antes lia data\server.json deste PC, que não acompanha a troca da senha feita na VM
+$linha = & ssh -o BatchMode=yes artemis-vm "cd 4rt3mi5 && docker compose exec -T server python -m artemis.server admin-token" |
+    Where-Object { $_ -match '^Senha:\s+\S+' } | Select-Object -First 1
+if (-not $linha) { throw "Não consegui ler a senha do painel na VM. Confira a conexão (deploy\GUIA-VM.md)." }
+$tok = ($linha -replace '^Senha:\s+', '').Trim()
 
 Write-Host "Disparando a varredura na VM (pode levar até ~40 minutos)..." -ForegroundColor Cyan
 $remoto = "curl -fsS -m 3000 -X POST http://localhost:8000/api/admin/xp-snapshot -H 'X-Admin-Token: $tok'"
