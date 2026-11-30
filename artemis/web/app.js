@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.35.1";
+const APP_VERSION = "0.35.2";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -2449,7 +2449,7 @@ async function bossHistory(nick) {
     const own = byHunt.get(h.id);
     return { key: `bh${h.id}`, at: h.started_at, type: "party",
       text: hiText(hiDate(h.started_at), names(own), h.rotation && h.rotation.name, h.players.map((p) => p.name)),
-      html: () => `${names(own).length ? `<div class="hi-bosses" data-i18n-skip>👑 ${esc([...new Set(names(own))].join(", "))}</div>` : ""}${bossHuntItem(h)}${own.map(bossSessionItem).join("")}` };
+      html: () => bossHuntItem(h, own) };  // 0.35.2: a sua sessão e os bosses já vão dentro do cartão
   });
   const sessions = alone.map((s) => ({ key: `bs${s.id}`, at: s.started_at, type: s.mode === "party" ? "party" : "solo",
     text: hiText(hiDate(s.started_at), names([s]), s.rotation && s.rotation.name), html: () => bossSessionItem(s) }));
@@ -3213,8 +3213,21 @@ function showBossTab(tab) {
   $("#bossText").placeholder = party ? "Session data: From ... to ...\nSession: 00:25h\nLoot Type: Leader\n..."
     : "Session data: From ... to ...\nSession: 00:25h\nRaw XP Gain: ...\nKilled Monsters:\n  1x Grand Master Oberon";
   $("#bossBtn").textContent = party ? "Calcular e enviar" : "Salvar sessão de boss";
+  $("#bossNew").textContent = party ? "＋ Novo lootsplit de boss" : "＋ Nova sessão de boss";
   $("#bossAsk").innerHTML = "";
+  S.bossFormOpen = false;
 }
+/** 0.35.2: o campo de colar aparece direto só quando ainda não há nada salvo (ou quando a pessoa pediu / já digitou). */
+function paintBossForm(hasItems) {
+  const open = S.bossFormOpen || !hasItems || !!$("#bossText").value.trim();
+  $("#bossForm").classList.toggle("hidden", !open);
+  $("#bossNew").classList.toggle("hidden", open);
+}
+$("#bossNew").addEventListener("click", () => {
+  S.bossFormOpen = true;
+  paintBossForm(true);
+  $("#bossText").focus();
+});
 $("#bossTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-btab]"); if (b) showBossTab(b.dataset.btab); });
 
 const BOSS_CLASS = { Nemesis: "nemesis", Archfoe: "archfoe", Bane: "bane" };
@@ -3244,8 +3257,11 @@ function bossSessionItem(s) {
       <div class="row muted"><span>${dur(s.duration_seconds)}${s.loot_value ? " · loot ≈ " + kk(s.loot_value) : ""}</span>
         <span class="${s.balance >= 0 ? "pos" : "neg"}">balance ${kk(s.balance)}</span></div>
       ${party}
-    </summary>
-    <div style="margin-top:10px">${statGrid([
+    </summary>${bossSessionBody(s)}</details>`;
+}
+/** Números, itens e ações de uma sessão de boss (no cartão dela ou dentro do lootsplit da luta). */
+function bossSessionBody(s) {
+  return `<div style="margin-top:10px">${statGrid([
       ["XP", fmt(s.xp)], ["Balance", fmt(s.balance) + " gp"], ["Supplies", fmt(s.supplies) + " gp"],
       ["Lucro líquido real", fmt(s.net_profit) + " gp", s.net_profit >= 0 ? "pos" : "neg"],
       ["Damage", fmt(s.damage)], ["Healing", fmt(s.healing)],
@@ -3255,18 +3271,31 @@ function bossSessionItem(s) {
     ${s.vault ? vaultBlock(s.vault) : ""}
     ${gearBox(s, "boss", s.id)}
     ${playerMarkBox("boss", s)}
-    ${s.can_delete ? `<div style="margin-top:10px"><button class="danger-link" data-del-boss-session="${s.id}">🗑 Apagar esta sessão de boss</button></div>` : ""}</details>`;
+    ${s.can_delete ? `<div style="margin-top:10px"><button class="danger-link" data-del-boss-session="${s.id}">🗑 Apagar esta sessão de boss</button></div>` : ""}`;
 }
-function bossHuntItem(h) {
+/** 0.35.2: um cartão por luta, na ordem do que a pessoa faz: o seu acerto, quem paga quem, os jogadores,
+ *  a sua sessão desta luta, o cofre e, por último, os ajustes (regras, substitutos, apagar). */
+function bossHuntItem(h, own = []) {
   h.kind = "boss";
   const v = view(h, S.nick);
-  return `<details class="card" data-k="bhunt:${h.id}"><summary>
+  const bosses = [...new Set(own.flatMap((s) => (s.bosses || []).map((b) => b.name)))];
+  const others = (h.members || []).filter((m) => !isMine(m));
+  return `<details class="card boss-split" data-k="bhunt:${h.id}"><summary>
       <div class="row"><b>${when(h.started_at)}</b>${settleTag(v)}</div>
+      ${rotationLine(h.rotation)}
+      ${bosses.length ? `<div class="muted" style="font-size:13px" data-i18n-skip>👑 ${esc(bosses.join(", "))}</div>` : ""}
       <div class="row muted"><span>${dur(h.duration_seconds)} · ${h.players_count} jogadores${h.pending ? ` · ⏳ ${h.pending} a pagar` : ""}</span>
         <span class="${h.profit_each >= 0 ? "gold" : "neg"}">${kk(h.profit_each)} cada (${kk(h.profit_each_per_hour)}/h)</span></div>
-      <div class="muted" style="font-size:13px">Sessões vinculadas: ${h.members && h.members.length ? h.members.map(esc).join(", ") : "nenhuma ainda"}</div>
-      ${rotationLine(h.rotation)}
-    </summary>${claimBanner(h)}${rulesLine(h)}${actionBox(v, h)}${chartToggle(h, S.nick)} ${shareMenuButton(h)}<h2>Transferências</h2>${transfersBox(h)}${partyTable(h, S.nick)}${rulesBox(h)}${tagsBox(h)}${tcBar()}${h.vault ? vaultBlock(h.vault) : ""}${deleteButton(h)}</details>`;
+    </summary>
+    ${claimBanner(h)}${rulesLine(h)}${actionBox(v, h)}
+    <h2>💸 Quem paga quem</h2>${transfersBox(h)}
+    <h2>👥 Jogadores</h2>${partyTable(h, S.nick)}
+    <div class="boss-tools">${chartToggle(h, S.nick)} ${shareMenuButton(h)}</div>
+    ${others.length ? `<div class="hint">${esc(tf("Também juntaram a sessão desta luta: {0}", others.join(", ")))}</div>` : ""}
+    ${own.length ? `<details class="card sub" data-k="bhown:${h.id}"><summary class="row"><b>🧍 Sua sessão desta luta</b><span class="muted">▾</span></summary>
+        ${own.map(bossSessionBody).join("")}</details>` : ""}
+    ${h.vault ? vaultBlock(h.vault) : ""}
+    <h2>⚙️ Ajustes deste lootsplit</h2>${rulesBox(h)}${tagsBox(h)}${deleteButton(h)}</details>`;
 }
 /* ---------- 0.23.0: 👑 rotações e 🗃️ cofre da rotação ---------- */
 /** "Rotação Bastions: Cobra Bastion" -> linha com a coroa (o nome dos bosses fica como no jogo). */
@@ -3277,7 +3306,7 @@ function rotationLine(r) {
 function rotationsBlock(list, mode) {
   const rows = (list || []).filter((r) => r.mode === mode).slice(0, 15);
   if (!rows.length) return "";
-  return `<details class="card"><summary class="row"><b>👑 Rotações</b><span class="muted">${rows.length} ▾</span></summary>
+  return `<details class="card" data-k="rot:${mode}"><summary class="row"><b>👑 Histórico de rotações</b><span class="muted">${rows.length} ▾</span></summary>
     ${rows.map((r) => `<div class="row" style="padding:6px 0; border-bottom:1px solid var(--line)">
       <span><b>${esc(dayLabel(r.day))}</b> · <span data-i18n-skip>${esc(tf("👑 Rotação {0}", r.name.replace(/^Rotação /, "")))}</span>
         <div class="muted" style="font-size:12px">${r.groups.map((g) => esc(g.quest)).join(" · ")}</div></span>
@@ -3973,9 +4002,9 @@ async function loadBoss(opts = {}) {
     if (err.status === 401) return;
     el.innerHTML = `<div class="banner bad"><b>${esc(err.message)}</b>${err.hint ? `<div class="hint">${esc(err.hint)}</div>` : ""}</div>`;
     $("#bossForm").classList.toggle("hidden", err.status === 403);
+    $("#bossNew").classList.add("hidden");
     return;
   }
-  $("#bossForm").classList.remove("hidden");
   S.prices = { ...S.prices, ...(d.prices || {}) };
   S.boss = d;
   if (isHardcore()) { try { G.data = await api("GET", gearUrl()); } catch {} }  // sets para ligar às sessões
@@ -3989,24 +4018,36 @@ function renderBoss() {
   const t = d.totals, n = (v, suffix = "") => `<span data-count="${v}" data-suffix="${suffix}">${fmt(v)}${suffix}</span>`;
   if (S.mode === "party") {
     const sessions = d.sessions.filter((s) => s.mode === "party");
+    paintBossForm(d.hunts.length || sessions.length);
     if (!d.hunts.length && !sessions.length) {
       el.innerHTML = `<div class="card"><b>👑 Nenhum lootsplit de boss ainda</b>
         <p class="muted">Depois da luta, o líder abre o Party Hunt Analyser no Tibia, copia e cola aqui. O lootsplit aparece para todos da PT,
           e as sessões que cada um juntar no mesmo horário se ligam sozinhas.</p></div>`;
       return;
     }
+    // 0.35.2: a sua sessão de uma luta fica dentro do lootsplit dela (antes eram duas listas com a mesma luta)
+    const own = new Map(d.hunts.map((h) => [h.id, []]));
+    const loose = [];
+    sessions.forEach((s) => (own.has(s.boss_hunt_id) ? own.get(s.boss_hunt_id) : loose).push(s));
+    const views = d.hunts.map((h) => view(h, S.nick));
+    const pay = views.reduce((a, v) => a + v.pendingPay, 0), get = views.reduce((a, v) => a + v.pendingGet, 0);
     el.innerHTML = `<div class="card">
         <div class="muted">Sua parte nos lootsplits de boss · ${fmt(t.parties)} ${t.parties === 1 ? "lootsplit" : "lootsplits"}</div>
-        <div class="big ${t.party_profit >= 0 ? "gold" : "neg"}">${n(t.party_profit, " gp")}</div></div>
-      ${rotationsBlock(d.rotations, "party")}
-      ${d.hunts.length ? `<h2>Lootsplits de bosses (${d.hunts.length})</h2>${d.hunts.map(bossHuntItem).join("")}` : ""}
-      ${sessions.length ? `<h2>Suas sessões de boss em party (${sessions.length})</h2>${sessions.map(bossSessionItem).join("")}` : ""}`;
+        <div class="big ${t.party_profit >= 0 ? "gold" : "neg"}">${n(t.party_profit, " gp")}</div>
+        ${pay || get ? `<div class="boss-pending">${pay ? `<span class="neg">${esc(tf("⏳ Você ainda paga {0} gp", fmt(pay)))}</span>` : ""}${get ? `<span class="pos">${esc(tf("⏳ Você ainda recebe {0} gp", fmt(get)))}</span>` : ""}</div>`
+          : `<div class="muted" style="margin-top:4px">✔ Nenhum acerto seu pendente.</div>`}</div>
+      ${d.hunts.length ? `<h2>Lootsplits de bosses (${d.hunts.length})</h2>${d.hunts.map((h) => bossHuntItem(h, own.get(h.id))).join("")}` : ""}
+      ${loose.length ? `<h2>${esc(tf("Sessões em party sem lootsplit ({0})", loose.length))}</h2>
+        <p class="muted" style="margin-top:-4px">Ninguém da PT enviou o Party Hunt Analyser destas lutas. Elas ficam guardadas só para você.</p>
+        ${loose.map(bossSessionItem).join("")}` : ""}
+      ${rotationsBlock(d.rotations, "party")}`;
     countUp(el);
     const names = [...new Set(d.hunts.flatMap((h) => h.players.map((p) => p.name)))];
     if (names.length) ensureVocations(names).then((c) => { if (c && S.page === "boss") paintVocations(el); });
     return;
   }
   const solo = d.sessions.filter((s) => s.mode !== "party");
+  paintBossForm(solo.length);
   if (!solo.length && !d.from_hunts.length) {
     el.innerHTML = `<div class="card"><b>👑 Nenhuma sessão de boss solo ainda</b>
       <p class="muted">Depois de matar um boss sozinho, abra o Hunt Analyser no Tibia, copie e cole aqui. A sessão fica só sua.</p></div>`;
@@ -4021,12 +4062,12 @@ function renderBoss() {
       <div class="muted">${secs ? fmt(Math.round(bal * 3600 / secs)) + " gp/h · " : ""}${fmt(solo.length)} ${solo.length === 1 ? "sessão" : "sessões"}${t.hunts_value ? ` · bosses nas suas hunts ≈ ${kk(t.hunts_value)} gp` : ""}</div>
     </div>
     ${noNpcBlock(d)}
-    ${rotationsBlock(d.rotations, "solo")}
     <h2>Bosses</h2>${bossTable(d.bosses)}
     ${rareBlock(d.rare_drops)}
     ${d.items.length ? `<h2>Itens dos bosses</h2><div class="card">${itemList(d.items)}</div>` : ""}
     ${solo.length ? `<h2>Sessões de boss (${solo.length})</h2>${solo.map(bossSessionItem).join("")}` : ""}
-    ${fromHuntsBlock(d.from_hunts)}`;
+    ${fromHuntsBlock(d.from_hunts)}
+    ${rotationsBlock(d.rotations, "solo")}`;
   countUp(el);
 }
 function bossBanner(r) {
@@ -4042,7 +4083,7 @@ $("#bossBtn").addEventListener("click", async () => {
   if (mode === "party") return bossPartySplit(raw).finally(() => { btn.disabled = false; });
   try {
     const r = await api("POST", "/api/bosses/session", { raw_text: raw, nickname: S.nick, mode });
-    $("#bossText").value = "";
+    $("#bossText").value = ""; S.bossFormOpen = false;
     S.bossLast = r;
     let ask = bossBanner(r);
     if (r.switched_from) {  // 0.23.0: era do personagem que estava na party de bosses do mesmo horário
@@ -4074,7 +4115,7 @@ async function bossPartySplit(raw) {
   try {
     const r = await api("POST", "/api/bosses/lootsplit", { raw_text: raw, nickname: S.nick, session_id: null });
     r.hunt.kind = "boss";
-    $("#bossText").value = "";
+    $("#bossText").value = ""; S.bossFormOpen = false;
     if (r.switched_from) await switchActiveChar(r.saved_as);  // 0.23.0
     $("#bossAsk").innerHTML = `<div class="banner ok"><div>${r.for_owner ? esc(`Salvo para ${r.saved_as} (o dono do personagem), marcado como jogado por você ✔`)
         : r.created ? "Lootsplit de boss salvo ✔ Já aparece para todos da PT." : "Esse lootsplit já estava salvo ✔"}</div>

@@ -1,6 +1,25 @@
 {
   "releases": [
     {
+      "version": "0.35.2",
+      "date": "2026-11-30",
+      "title": "Lootsplit de bosses mais claro",
+      "changes": [
+        "👑 Lootsplit de bosses: a lista vem primeiro, com o que você ainda paga ou recebe no topo. Para enviar uma luta nova, toque em ＋ Novo lootsplit de boss.",
+        "🧾 Cada luta virou um cartão só, na ordem do que você faz: o seu acerto, quem paga quem, os jogadores, a sua sessão da luta, o cofre e os ajustes. A mesma luta não aparece mais duas vezes, aqui e em 💀 Meus bosses.",
+        "🔋 Stamina Recover: o aviso da safe zone segue o Winter Update 2026, em que o bônus das resting areas fica sempre ativo."
+      ],
+      "tr": {
+        "en": { "title": "Clearer boss lootsplit", "changes": ["👑 Boss lootsplit: the list comes first, with what you still pay or receive at the top. To send a new fight, tap ＋ New boss lootsplit.", "🧾 Each fight is now a single card, in the order you use it: your settlement, who pays whom, the players, your session of the fight, the vault and the settings. The same fight no longer shows up twice, here and in 💀 My bosses.", "🔋 Stamina Recover: the safe zone note follows the Winter Update 2026, where the resting area bonus is always active."] },
+        "es": { "title": "Lootsplit de bosses más claro", "changes": ["👑 Lootsplit de bosses: la lista va primero, con lo que aún pagas o recibes arriba. Para enviar una pelea nueva, toca ＋ Nuevo lootsplit de boss.", "🧾 Cada pelea ahora es una sola tarjeta, en el orden en que la usas: tu ajuste, quién paga a quién, los jugadores, tu sesión de la pelea, el cofre y los ajustes. La misma pelea ya no aparece dos veces, aquí y en 💀 Mis bosses.", "🔋 Stamina Recover: el aviso de la safe zone sigue el Winter Update 2026, en el que el bonus de las resting areas está siempre activo."] },
+        "ja": { "title": "ボスのlootsplitを見やすく", "changes": ["👑 ボスのlootsplit：一覧が先に表示され、まだ支払う額・受け取る額が一番上に出ます。新しい戦闘を送るには「＋ 新しいボスのlootsplit」をタップします。", "🧾 戦闘ごとに1枚のカードにまとめ、使う順に並べました：あなたの精算、誰が誰に支払うか、プレイヤー、その戦闘のあなたのセッション、金庫、設定。同じ戦闘がここと💀 自分のボスで2回表示されることはなくなりました。", "🔋 Stamina Recover：セーフゾーンの説明を、resting areaのボーナスが常に有効になったWinter Update 2026に合わせました。"] },
+        "de": { "title": "Übersichtlicherer Boss-Lootsplit", "changes": ["👑 Boss-Lootsplit: Die Liste kommt zuerst, oben steht, was du noch zahlst oder bekommst. Für einen neuen Kampf tippe auf ＋ Neuer Boss-Lootsplit.", "🧾 Jeder Kampf ist jetzt eine einzige Karte, in der Reihenfolge deiner Nutzung: deine Abrechnung, wer wem zahlt, die Spieler, deine Session des Kampfs, der Tresor und die Einstellungen. Derselbe Kampf erscheint nicht mehr doppelt, hier und in 💀 Meine Bosse.", "🔋 Stamina Recover: Der Hinweis zur Safe Zone folgt dem Winter Update 2026, mit dem der Bonus der Resting Areas immer aktiv ist."] },
+        "pl": { "title": "Czytelniejszy lootsplit bossów", "changes": ["👑 Lootsplit bossów: najpierw lista, a na górze to, co jeszcze płacisz lub otrzymujesz. Aby wysłać nową walkę, dotknij ＋ Nowy lootsplit bossa.", "🧾 Każda walka to teraz jedna karta, w kolejności użycia: twoje rozliczenie, kto komu płaci, gracze, twoja sesja z walki, skarbiec i ustawienia. Ta sama walka nie pojawia się już dwa razy, tutaj i w 💀 Moi bossowie.", "🔋 Stamina Recover: opis safe zone uwzględnia Winter Update 2026, po którym bonus w resting areas jest zawsze aktywny."] },
+        "fr": { "title": "Lootsplit de boss plus clair", "changes": ["👑 Lootsplit de boss : la liste vient en premier, avec ce que vous payez ou recevez encore en haut. Pour envoyer un nouveau combat, touchez ＋ Nouveau lootsplit de boss.", "🧾 Chaque combat tient désormais en une seule carte, dans l'ordre d'utilisation : votre règlement, qui paie qui, les joueurs, votre session du combat, le coffre et les réglages. Le même combat n'apparaît plus deux fois, ici et dans 💀 Mes boss.", "🔋 Stamina Recover : la note sur la safe zone suit le Winter Update 2026, où le bonus des resting areas est toujours actif."] },
+        "ru": { "title": "Понятный лутсплит боссов", "changes": ["👑 Лутсплит боссов: сначала список, а вверху — что вы ещё платите или получаете. Чтобы отправить новый бой, нажмите «＋ Новый лутсплит босса».", "🧾 Каждый бой теперь — одна карточка, в порядке использования: ваш расчёт, кто кому платит, игроки, ваша сессия боя, хранилище и настройки. Один и тот же бой больше не показывается дважды — здесь и в 💀 Мои боссы.", "🔋 Stamina Recover: подсказка о безопасной зоне учитывает Winter Update 2026, после которого бонус resting areas всегда активен."] }
+      }
+    },
+    {
       "version": "0.35.1",
       "date": "2026-11-30",
       "title": "Entrada sem travar",

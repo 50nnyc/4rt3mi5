@@ -2035,5 +2035,19 @@
   "Stamina verde: {0} × 6 = {1}": "Зелёная стамина: {0} × 6 = {1}",
   "A stamina atual já chegou no alvo: não há o que recuperar.": "Текущая стамина уже достигла цели: восстанавливать нечего.",
   "O site foi atualizado.": "Сайт обновлён.",
-  "dados guardados em {0}": "сохранённые данные от {0}"
+  "dados guardados em {0}": "сохранённые данные от {0}",
+  "＋ Novo lootsplit de boss": "＋ Новый лутсплит босса",
+  "＋ Nova sessão de boss": "＋ Новая сессия босса",
+  "⏳ Você ainda paga {0} gp": "⏳ Вы ещё платите {0} gp",
+  "⏳ Você ainda recebe {0} gp": "⏳ Вы ещё получаете {0} gp",
+  "✔ Nenhum acerto seu pendente.": "✔ У вас нет незавершённых расчётов.",
+  "Sessões em party sem lootsplit ({0})": "Сессии в пати без лутсплита ({0})",
+  "Ninguém da PT enviou o Party Hunt Analyser destas lutas. Elas ficam guardadas só para você.": "Никто из пати не отправил Party Hunt Analyser этих боёв. Они сохранены только для вас.",
+  "💸 Quem paga quem": "💸 Кто кому платит",
+  "👥 Jogadores": "👥 Игроки",
+  "Também juntaram a sessão desta luta: {0}": "Сессию этого боя также добавили: {0}",
+  "🧍 Sua sessão desta luta": "🧍 Ваша сессия этого боя",
+  "⚙️ Ajustes deste lootsplit": "⚙️ Настройки этого лутсплита",
+  "👑 Histórico de rotações": "👑 История ротаций",
+  "Online, descansando numa resting area (depot, templo, casa…). Nem toda protection zone é resting area. Desde o Winter Update 2026, o bônus dessas áreas fica sempre ativo.": "Онлайн, отдых в resting area (депо, храм, дом…). Не каждая protection zone — это resting area. С Winter Update 2026 бонус в этих местах всегда активен."
 }

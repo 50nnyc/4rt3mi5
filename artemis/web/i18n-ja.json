@@ -2035,5 +2035,19 @@
   "Stamina verde: {0} × 6 = {1}": "緑のスタミナ：{0} × 6 = {1}",
   "A stamina atual já chegou no alvo: não há o que recuperar.": "現在のスタミナはすでに目標に達しています。回復は不要です。",
   "O site foi atualizado.": "サイトが更新されました。",
-  "dados guardados em {0}": "{0}時点の保存データ"
+  "dados guardados em {0}": "{0}時点の保存データ",
+  "＋ Novo lootsplit de boss": "＋ 新しいボスのlootsplit",
+  "＋ Nova sessão de boss": "＋ 新しいボスセッション",
+  "⏳ Você ainda paga {0} gp": "⏳ まだ支払う額：{0} gp",
+  "⏳ Você ainda recebe {0} gp": "⏳ まだ受け取る額：{0} gp",
+  "✔ Nenhum acerto seu pendente.": "✔ あなたの未精算はありません。",
+  "Sessões em party sem lootsplit ({0})": "lootsplitのないパーティーセッション（{0}）",
+  "Ninguém da PT enviou o Party Hunt Analyser destas lutas. Elas ficam guardadas só para você.": "これらの戦闘のParty Hunt Analyserはパーティーの誰も送っていません。あなただけに保存されます。",
+  "💸 Quem paga quem": "💸 誰が誰に支払うか",
+  "👥 Jogadores": "👥 プレイヤー",
+  "Também juntaram a sessão desta luta: {0}": "この戦闘のセッションを追加した人：{0}",
+  "🧍 Sua sessão desta luta": "🧍 この戦闘のあなたのセッション",
+  "⚙️ Ajustes deste lootsplit": "⚙️ このlootsplitの設定",
+  "👑 Histórico de rotações": "👑 ローテーション履歴",
+  "Online, descansando numa resting area (depot, templo, casa…). Nem toda protection zone é resting area. Desde o Winter Update 2026, o bônus dessas áreas fica sempre ativo.": "オンラインのままresting area（デポ、神殿、家など）で休む場合。すべてのprotection zoneがresting areaではありません。Winter Update 2026から、これらのエリアのボーナスは常に有効です。"
 }

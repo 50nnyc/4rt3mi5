@@ -2035,5 +2035,19 @@
   "Stamina verde: {0} × 6 = {1}": "Grüne Stamina: {0} × 6 = {1}",
   "A stamina atual já chegou no alvo: não há o que recuperar.": "Deine aktuelle Stamina hat das Ziel schon erreicht: Es gibt nichts zu erholen.",
   "O site foi atualizado.": "Die Seite wurde aktualisiert.",
-  "dados guardados em {0}": "gespeicherte Daten vom {0}"
+  "dados guardados em {0}": "gespeicherte Daten vom {0}",
+  "＋ Novo lootsplit de boss": "＋ Neuer Boss-Lootsplit",
+  "＋ Nova sessão de boss": "＋ Neue Boss-Session",
+  "⏳ Você ainda paga {0} gp": "⏳ Du zahlst noch {0} gp",
+  "⏳ Você ainda recebe {0} gp": "⏳ Du bekommst noch {0} gp",
+  "✔ Nenhum acerto seu pendente.": "✔ Bei dir ist nichts offen.",
+  "Sessões em party sem lootsplit ({0})": "Party-Sessions ohne Lootsplit ({0})",
+  "Ninguém da PT enviou o Party Hunt Analyser destas lutas. Elas ficam guardadas só para você.": "Niemand aus der Party hat den Party Hunt Analyser dieser Kämpfe geschickt. Sie bleiben nur für dich gespeichert.",
+  "💸 Quem paga quem": "💸 Wer zahlt wem",
+  "👥 Jogadores": "👥 Spieler",
+  "Também juntaram a sessão desta luta: {0}": "Ihre Session dieses Kampfs haben auch hinzugefügt: {0}",
+  "🧍 Sua sessão desta luta": "🧍 Deine Session dieses Kampfs",
+  "⚙️ Ajustes deste lootsplit": "⚙️ Einstellungen dieses Lootsplits",
+  "👑 Histórico de rotações": "👑 Rotationsverlauf",
+  "Online, descansando numa resting area (depot, templo, casa…). Nem toda protection zone é resting area. Desde o Winter Update 2026, o bônus dessas áreas fica sempre ativo.": "Online in einer Resting Area ausruhen (Depot, Tempel, Haus…). Nicht jede Protection Zone ist eine Resting Area. Seit dem Winter Update 2026 ist der Bonus dort immer aktiv."
 }
