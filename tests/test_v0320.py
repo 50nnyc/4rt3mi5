@@ -263,7 +263,7 @@ class EquipamentosApiTests(unittest.TestCase):
         d = self.client.get("/api/stacker/Hilay", headers=j).json()
         self.assertNotIn("gear_cost", d["sessions"][0])
         # relatório semanal
-        rep = g("/report").json()
+        rep = g("/report?weeks=52").json()  # a sessão de exemplo tem data fixa: no padrão (8 semanas) ela "vence"
         self.assertEqual(len(rep["pending"]), 1)
         self.assertTrue(rep["weeks"])
         # reiniciar o contador com horas extras entra no custo e zera o ciclo

@@ -92,6 +92,7 @@ async function waitOnline(splashAlreadyVisible) {
     if (await serverOk()) break;
   }
   S.offline = false;
+  versionCheckedAt = 0; checkNewVersion();  // 0.35.1: o servidor voltou (pode ter sido uma atualização)
   if (!splashAlreadyVisible) await splashHide();
   else setSplashMsg("");
   setTimeout(flushDrafts, 1000);  // 📤 manda os rascunhos guardados enquanto estava sem conexão
@@ -100,6 +101,27 @@ function startMonitor() {
   setInterval(() => { if (!S.offline) waitOnline(false); }, RETRY_MS);
   window.addEventListener("offline", () => { if (!S.offline) waitOnline(false); });
 }
+
+/* ---------- 0.35.1: aviso de versão nova ---------- */
+// Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
+// servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
+const APP_VERSION = "0.35.1";
+let versionCheckedAt = 0;
+async function checkNewVersion() {
+  if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
+  versionCheckedAt = Date.now();
+  try {
+    const d = await (await timedFetch(S.api + "/api/health", { headers: { "ngrok-skip-browser-warning": "1" } })).json();
+    if (d.version) $("#newVersion").classList.toggle("hidden", d.version === APP_VERSION);
+  } catch {}  // sem conexão: tenta de novo na próxima
+}
+function watchVersion() {
+  checkNewVersion();
+  setInterval(checkNewVersion, 10 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNewVersion(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) checkNewVersion(); });
+}
+$("#newVersionBtn").addEventListener("click", () => location.reload());
 
 /* ---------- API ---------- */
 class ApiError extends Error { constructor(msg, status, hint, reason) { super(msg); this.status = status; this.hint = hint; this.reason = reason; } }
@@ -852,7 +874,7 @@ function openApp(landing = "home") {
   $("#brandHome").dataset.nick = S.nick;
   $("#drawerName").textContent = S.nick;
   paintAvatar($("#drawerAvatar"), S.nick, S.char && S.char.vocation);
-  $("#drawerInfo").textContent = `Level ${S.char.level} · ${S.char.vocation} · ${S.char.world}`;
+  $("#drawerInfo").textContent = charLine(S.char);
   updateDrawerFoot();
   $("#lootResult").innerHTML = ""; $("#stackResult").innerHTML = ""; $("#bossResult").innerHTML = ""; $("#bossAsk").innerHTML = "";
   $("#readonlyBar").classList.toggle("hidden", !(S.me && S.me.readonly));  // 0.22.3: conta de visitante
@@ -875,7 +897,13 @@ async function switchActiveChar(name) {
   $("#brandHome").dataset.nick = S.nick;
   $("#drawerName").textContent = S.nick;
   paintAvatar($("#drawerAvatar"), S.nick, S.char.vocation);
-  if (S.char.level) $("#drawerInfo").textContent = `Level ${S.char.level} · ${S.char.vocation} · ${S.char.world}`;
+  if (S.char.level) $("#drawerInfo").textContent = charLine(S.char);
+}
+/** "Level 300 · Knight · Mundo". 0.35.1: com o TibiaData fora do ar, avisa de quando são os dados guardados. */
+function charLine(c) {
+  const parts = [`Level ${c.level}`, c.vocation, c.world].filter(Boolean);
+  if (c.saved_at) parts.push(tf("dados guardados em {0}", new Date(c.saved_at).toLocaleDateString("pt-BR")));
+  return parts.join(" · ");
 }
 /** "Sir Kalor" → "SK"; "Druida" → "DR". Só para o círculo dourado do menu. */
 function initials(name) {
@@ -6221,9 +6249,10 @@ async function boot() {
   } else {
     S.api = "";
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-    fetch("/api/health").then((r) => r.json()).then((d) => (S.version = d.version)).catch(() => {});
+    S.version = APP_VERSION;  // 0.35.1: o menu mostra a versão que está rodando neste aparelho, não a do servidor
   }
   await waitOnline(true);
+  watchVersion();
   // 0.16.0: primeiro a conta (login com senha); a chave vem da conta
   S.acct = await kv.get("acct");
   if (!S.acct) {

@@ -607,6 +607,12 @@
   .changes-fab:hover, .changes-fab.new { color: var(--gold2); border-color: var(--gold); }
   .changes-fab .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
   body:not(.has-modebar) .changes-fab { display: none; }
+  /* 0.35.1: aviso de versão nova; fica por cima, sem empurrar a tela */
+  .newver { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(124px + env(safe-area-inset-bottom, 0px)); z-index: 45;
+            display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px;
+            border-radius: 999px; background: var(--card); border: 1px solid var(--gold); color: var(--gold2); font-size: 14px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, .55); }
+  .newver button { padding: 8px 14px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; }
   .tn-filter fieldset { border: 0; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
   .tn-filter legend { padding: 0; margin-bottom: 4px; font-size: 13px; width: 100%; }
   .tn-filter fieldset label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
@@ -1417,6 +1423,9 @@
     </div>
   </nav>
 </section>
+
+<!-- 0.35.1: o site foi atualizado e esta aba ainda roda a versão anterior (vale também na tela de entrada) -->
+<div class="newver hidden" id="newVersion" role="status"><span>O site foi atualizado.</span><button type="button" id="newVersionBtn">Atualizar</button></div>
 
 <!-- 0.21.0: rodapé em todas as telas — Tibia é da CipSoft (canto esquerdo) e quem criou o 4rt3mi5 (canto direito) -->
 <footer class="sitefoot" id="siteFoot">

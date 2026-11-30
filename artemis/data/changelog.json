@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "0.35.1",
+      "date": "2026-11-30",
+      "title": "Entrada sem travar",
+      "changes": [
+        "🚪 Se o TibiaData demorar ou falhar, um personagem que o site já conhece entra com os últimos dados guardados, e o menu mostra de quando eles são.",
+        "🔄 Quando o site é atualizado, uma aba já aberta mostra um aviso com o botão Atualizar. Ela não recarrega sozinha."
+      ],
+      "tr": {
+        "en": { "title": "Getting in without getting stuck", "changes": ["🚪 If TibiaData is slow or fails, a character the site already knows gets in with the last saved data, and the menu shows how old it is.", "🔄 When the site is updated, a tab that is already open shows a notice with an Update button. It does not reload on its own."] },
+        "es": { "title": "Entrar sin quedarse trabado", "changes": ["🚪 Si TibiaData tarda o falla, un personaje que el sitio ya conoce entra con los últimos datos guardados, y el menú muestra de cuándo son.", "🔄 Cuando el sitio se actualiza, una pestaña ya abierta muestra un aviso con el botón Actualizar. No se recarga sola."] },
+        "ja": { "title": "ログインが止まらないように", "changes": ["🚪 TibiaDataの応答が遅い、または失敗した場合でも、サイトが知っているキャラクターは最後に保存したデータで入れます。データの日付はメニューに表示されます。", "🔄 サイトが更新されると、開いたままのタブに更新ボタン付きのお知らせが表示されます。自動では再読み込みしません。"] },
+        "de": { "title": "Einstieg ohne Hängenbleiben", "changes": ["🚪 Wenn TibiaData langsam ist oder ausfällt, kommt ein der Seite bekannter Charakter mit den zuletzt gespeicherten Daten hinein, und das Menü zeigt, von wann sie sind.", "🔄 Wenn die Seite aktualisiert wird, zeigt ein bereits offener Tab einen Hinweis mit dem Button zum Aktualisieren. Er lädt nicht von selbst neu."] },
+        "pl": { "title": "Wejście bez blokady", "changes": ["🚪 Gdy TibiaData działa wolno lub zawodzi, postać znana już stronie wchodzi z ostatnio zapisanymi danymi, a menu pokazuje, z kiedy pochodzą.", "🔄 Gdy strona zostanie zaktualizowana, otwarta karta pokazuje komunikat z przyciskiem aktualizacji. Nie odświeża się sama."] },
+        "fr": { "title": "Entrer sans rester bloqué", "changes": ["🚪 Si TibiaData est lent ou en panne, un personnage déjà connu du site entre avec les dernières données enregistrées, et le menu indique de quand elles datent.", "🔄 Quand le site est mis à jour, un onglet déjà ouvert affiche un avis avec un bouton pour actualiser. Il ne se recharge pas tout seul."] },
+        "ru": { "title": "Вход без зависаний", "changes": ["🚪 Если TibiaData отвечает медленно или не отвечает, известный сайту персонаж входит с последними сохранёнными данными, а в меню видно, за какое они число.", "🔄 Когда сайт обновляется, уже открытая вкладка показывает уведомление с кнопкой обновления. Сама она не перезагружается."] }
+      }
+    },
+    {
       "version": "0.35.0",
       "date": "2026-11-28",
       "title": "Stamina Recover",

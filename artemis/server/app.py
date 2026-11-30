@@ -390,12 +390,13 @@ def require_session(session: tuple = Depends(optional_device)) -> dict:
 # Cache curto das consultas ao TibiaData (só para exibição; verificação sempre consulta de novo).
 _char_cache: dict[str, tuple[float, object]] = {}
 _last_check: dict[str, float] = {}
+KNOWN_CHAR_TIMEOUT = 4  # 0.35.1: segundos por tentativa quando já há dado guardado do personagem
 
 
 _VALID_NAME = re.compile(r"[A-Za-zÀ-ÿ' .-]{2,40}")
 
 
-def lookup_character(name: str, fresh: bool = False):
+def lookup_character(name: str, fresh: bool = False, timeout: float = 10):
     if not _VALID_NAME.fullmatch(name or ""):  # nome impossível no Tibia: nem consulta o TibiaData
         return None
     k = name_key(name)
@@ -403,19 +404,19 @@ def lookup_character(name: str, fresh: bool = False):
     if hit and not fresh and time.monotonic() - hit[0] < 120:
         return hit[1]
     try:
-        ch = fetch_character(name)
+        ch = fetch_character(name, timeout=timeout)
     except TibiaDataError as e:
         if "não encontrado" not in str(e):
             raise HTTPException(503, f"Não foi possível consultar o TibiaData agora. {e}")
         ch = None
     _char_cache[k] = (time.monotonic(), ch)
     if ch is not None:  # guarda vocação/level para colorir por vocação sem consultar de novo
-        store.save_char_info(ch.name, ch.vocation, ch.level)
+        store.save_char_info(ch.name, ch.vocation, ch.level, ch.world)
     return ch
 
 
-def char_or_404(name: str, fresh: bool = False):
-    ch = lookup_character(name, fresh)
+def char_or_404(name: str, fresh: bool = False, timeout: float = 10):
+    ch = lookup_character(name, fresh, timeout)
     if ch is None:
         raise HTTPException(404, "Personagem não encontrado no Tibia.")
     return ch
@@ -1454,7 +1455,16 @@ def unlink(name: str, access: dict = Depends(require_session)):
 
 @app.get("/api/character/{name}")
 def character(name: str, _: dict = Depends(require_session)):
-    ch = char_or_404(name)
+    # 0.35.1: o TibiaData lento ou fora do ar não trava a entrada de um personagem já conhecido: espera menos
+    # (cada tentativa, v5 e v4) e devolve o último dado guardado, dizendo de quando é.
+    known = store.char_last(name) if _VALID_NAME.fullmatch(name) else None
+    try:
+        ch = char_or_404(name, timeout=KNOWN_CHAR_TIMEOUT if known else 10)
+    except HTTPException as e:
+        if e.status_code != 503 or not known:
+            raise
+        return {"name": known["name"], "level": known["level"], "vocation": known["vocation"],
+                "world": known["world"] or "", "saved_at": known["updated_at"]}
     return {"name": ch.name, "level": ch.level, "vocation": ch.vocation, "world": ch.world}
 
 

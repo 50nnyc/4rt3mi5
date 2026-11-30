@@ -481,7 +481,8 @@ CREATE TABLE IF NOT EXISTS char_info (
     name       TEXT NOT NULL,
     vocation   TEXT,
     level      INTEGER,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    world      TEXT
 );
 -- 0.21.0: mensagens da tela "Contato com o administrador" (também vão por e-mail, se configurado)
 CREATE TABLE IF NOT EXISTS contact_messages (
@@ -783,7 +784,9 @@ class Store:
         self._conn.execute("PRAGMA foreign_keys = ON")
         self._conn.execute("PRAGMA journal_mode = WAL")
         self._conn.executescript(SCHEMA)
-        cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(access_keys)")}
+        if "world" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(char_info)")}:  # 0.35.1
+            self._conn.execute("ALTER TABLE char_info ADD COLUMN world TEXT")
+        cols ={r["name"] for r in self._conn.execute("PRAGMA table_info(access_keys)")}
         if "main_char" not in cols:  # banco criado pela versão 0.2.0
             self._conn.execute("ALTER TABLE access_keys ADD COLUMN main_char TEXT")
         if "trusted" not in cols:  # banco criado antes da 0.4.0
@@ -2566,11 +2569,17 @@ class Store:
         return self._conn.execute("SELECT COUNT(*) FROM sell_watch WHERE name_key = ? AND since IS NOT NULL",
                                   (name_key(name),)).fetchone()[0]
 
-    def save_char_info(self, name: str, vocation: str | None, level: int | None) -> None:
+    def save_char_info(self, name: str, vocation: str | None, level: int | None, world: str | None = None) -> None:
         with self._lock:
-            self._conn.execute("INSERT OR REPLACE INTO char_info VALUES (?, ?, ?, ?, ?)",
-                               (name_key(name), name, vocation, level, _iso(utcnow())))
+            self._conn.execute("INSERT OR REPLACE INTO char_info (name_key, name, vocation, level, updated_at, world) "
+                               "VALUES (?, ?, ?, ?, ?, ?)",
+                               (name_key(name), name, vocation, level, _iso(utcnow()), world))
             self._conn.commit()
+
+    def char_last(self, name: str) -> dict | None:
+        """0.35.1: último dado guardado do personagem, de qualquer idade (para entrar quando o TibiaData falha)."""
+        r = self._conn.execute("SELECT * FROM char_info WHERE name_key = ?", (name_key(name),)).fetchone()
+        return dict(r) if r and r["vocation"] and r["level"] else None
 
     def char_infos(self, names: list[str], max_age_days: int = 3) -> dict[str, dict]:
         """{name_key: {name, vocation, level}} dos que estão no cache e não são velhos demais."""

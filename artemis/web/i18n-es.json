@@ -2033,5 +2033,7 @@
   "🔴 vermelha": "🔴 roja",
   "Até 39h: {0} de stamina × 3 = {1}": "Hasta 39h: {0} de stamina × 3 = {1}",
   "Stamina verde: {0} × 6 = {1}": "Stamina verde: {0} × 6 = {1}",
-  "A stamina atual já chegou no alvo: não há o que recuperar.": "Tu stamina actual ya llegó al objetivo: no hay nada que recuperar."
+  "A stamina atual já chegou no alvo: não há o que recuperar.": "Tu stamina actual ya llegó al objetivo: no hay nada que recuperar.",
+  "O site foi atualizado.": "El sitio se actualizó.",
+  "dados guardados em {0}": "datos guardados el {0}"
 }

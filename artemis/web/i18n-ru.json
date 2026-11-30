@@ -2033,5 +2033,7 @@
   "🔴 vermelha": "🔴 красная",
   "Até 39h: {0} de stamina × 3 = {1}": "До 39h: стамина {0} × 3 = {1}",
   "Stamina verde: {0} × 6 = {1}": "Зелёная стамина: {0} × 6 = {1}",
-  "A stamina atual já chegou no alvo: não há o que recuperar.": "Текущая стамина уже достигла цели: восстанавливать нечего."
+  "A stamina atual já chegou no alvo: não há o que recuperar.": "Текущая стамина уже достигла цели: восстанавливать нечего.",
+  "O site foi atualizado.": "Сайт обновлён.",
+  "dados guardados em {0}": "сохранённые данные от {0}"
 }

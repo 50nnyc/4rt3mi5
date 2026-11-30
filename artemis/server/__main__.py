@@ -100,7 +100,8 @@ def main(argv: list[str] | None = None) -> None:
     print("=" * 60)
     print(" 4rt3mi5 - servidor")
     print(f" Site:   http://localhost:{CONFIG['port']}/")
-    print(f" Painel: http://localhost:{CONFIG['port']}/admin   (senha: {CONFIG['admin_token']})")
+    # 0.35.1: a senha do painel não vai para o log; quem precisa dela usa o comando "admin-token"
+    print(f" Painel: http://localhost:{CONFIG['port']}/admin   (senha: python -m artemis.server admin-token)")
     print(f" Config: {CONFIG_PATH}")
     print(f" Chaves válidas: {len(store.list_keys())}  (crie com: admin.bat create \"Nome\")")
     print("=" * 60)

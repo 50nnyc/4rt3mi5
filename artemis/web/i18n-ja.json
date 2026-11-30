@@ -2033,5 +2033,7 @@
   "🔴 vermelha": "🔴 赤",
   "Até 39h: {0} de stamina × 3 = {1}": "39hまで：スタミナ{0} × 3 = {1}",
   "Stamina verde: {0} × 6 = {1}": "緑のスタミナ：{0} × 6 = {1}",
-  "A stamina atual já chegou no alvo: não há o que recuperar.": "現在のスタミナはすでに目標に達しています。回復は不要です。"
+  "A stamina atual já chegou no alvo: não há o que recuperar.": "現在のスタミナはすでに目標に達しています。回復は不要です。",
+  "O site foi atualizado.": "サイトが更新されました。",
+  "dados guardados em {0}": "{0}時点の保存データ"
 }
