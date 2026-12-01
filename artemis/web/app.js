@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.35.4";
+const APP_VERSION = "0.35.5";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -229,7 +229,7 @@ async function loadGuestNews() {
   try {
     const d = await publicFetch("GET", "/api/public/news?lang=" + encodeURIComponent(I18N.lang));
     el.innerHTML = d.news.length
-      ? d.news.map((n) => tnCard(n)).join("") + `<p class="hint">${TN_CREDIT}</p>`
+      ? d.news.map((n, i) => tnCard(n, false, i === 0)).join("") + `<p class="hint">${TN_CREDIT}</p>`
       : `<div class="card muted">As notícias ainda estão sendo buscadas pela primeira vez. Volte em alguns minutos.</div>`;
   } catch {
     guestNewsLang = null;
@@ -1230,6 +1230,8 @@ function go(page, opts = {}) {
   $("#pageLoot").classList.toggle("hidden", page !== "loot");
   $("#pageStack").classList.toggle("hidden", page !== "stack");
   $("#pageStamina").classList.toggle("hidden", page !== "stamina");
+  $("#pageProgress").classList.toggle("hidden", page !== "progress");
+  if (page === "progress") loadProgress();
   if (page === "stamina") paintStamina();  // 0.35.0: redesenha ao voltar (o idioma pode ter mudado)
   $("#pageGear").classList.toggle("hidden", page !== "gear");
   $("#gearItem").classList.toggle("hidden", !isHardcore());
@@ -1643,7 +1645,6 @@ function huntCard(h, name, title) {
     ${chartToggle(h, name)} ${shareMenuButton(h)}
     ${h.kind === "boss" ? "" : partyShared(h)}
     <details style="margin-top:4px"><summary class="link">Transferências e detalhes da PT ▾</summary>
-      ${tcBar(name)}
       <h2>Transferências</h2>${transfersBox(h)}
       <h2>Jogadores</h2>${partyTable(h, name)}
       <div class="muted" style="margin-top:8px"><abbr title="Valor de todo o loot pego pela PT">Loot</abbr> ${fmt(h.loot)} · <abbr title="Gasto com comida, runas e potions">Supplies</abbr> ${fmt(h.supplies)} · <abbr title="Como o Party Hunt Analyser valorizou o loot (campo Loot Type do relatório)">Loot type</abbr> ${esc(h.loot_type || "—")}</div>
@@ -1766,18 +1767,23 @@ function newsText(r) {
   return tr && Array.isArray(tr.changes) && tr.changes.length === r.changes.length ? tr : r;
 }
 const newsItems = (n) => `<ul class="news-list" data-i18n-skip>${n.changes.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`;
-function releaseCard(r, highlight) {
+function releaseCard(r, highlight, folded = false) {
   const d = r.date ? new Date(r.date + "T12:00:00").toLocaleDateString("pt-BR") : "";
   const n = newsText(r);
-  return `<div class="card${highlight ? " news-new" : ""}">
-    <div class="row"><b><span>Versão ${esc(r.version)}</span>${n.title ? `<span data-i18n-skip> · ${esc(n.title)}</span>` : ""}</b><span class="muted" style="font-size:13px">${esc(d)}</span></div>
-    ${(n.summary || r.summary) ? `<p class="news-summary" style="margin:6px 0 2px"><b>O que muda para você:</b> <span data-i18n-skip>${esc(n.summary || r.summary)}</span></p>` : ""}
-    ${newsItems(n)}</div>`;
+  const head = `<div class="row"><b><span>Versão ${esc(r.version)}</span>${n.title ? `<span data-i18n-skip> · ${esc(n.title)}</span>` : ""}</b><span class="muted" style="font-size:13px">${esc(d)}${folded ? " ▾" : ""}</span></div>`;
+  const body = `${(n.summary || r.summary) ? `<p class="news-summary" style="margin:6px 0 2px"><b>O que muda para você:</b> <span data-i18n-skip>${esc(n.summary || r.summary)}</span></p>` : ""}
+    ${newsItems(n)}`;
+  // 0.35.5: versões antigas recolhidas (só o título); tocar abre a lista do que mudou
+  return folded ? `<details class="card" data-k="rel:${esc(r.version)}"><summary>${head}</summary>${body}</details>`
+    : `<div class="card${highlight ? " news-new" : ""}">${head}${body}</div>`;
 }
+const NEWS_OPEN = 3;
 async function loadNews() {
   const d = await fetchNews();
   if (!d) { $("#newsList").innerHTML = `<div class="err">Não foi possível carregar as novidades.</div>`; return; }
-  $("#newsList").innerHTML = d.releases.map((r, i) => releaseCard(r, i === 0)).join("");
+  $("#newsList").innerHTML = d.releases.slice(0, NEWS_OPEN).map((r, i) => releaseCard(r, i === 0)).join("")
+    + (d.releases.length > NEWS_OPEN ? `<h2>${esc(tf("Versões anteriores ({0})", d.releases.length - NEWS_OPEN))}</h2>`
+      + d.releases.slice(NEWS_OPEN).map((r) => releaseCard(r, false, true)).join("") : "");
   await markNewsSeen();
 }
 /** 0.22.0: atalho fixo 🧾 no canto inferior direito; dourado enquanto houver versão não vista. */
@@ -1840,10 +1846,11 @@ function tnBody(n) {
   return n.content_html != null ? `<div class="tn-body" data-i18n-skip>${n.content_html}</div>`
     : `<p class="muted">O texto desta notícia ainda não foi guardado e a fonte não respondeu agora. ${tnSource(n)}</p>`;
 }
-function tnCard(n, big = false) {
-  return `<article class="card${big ? " news-new" : ""}">
-    <div class="row" style="align-items:flex-start"><b data-i18n-skip style="font-size:${big ? 18 : 16}px">${esc(n.title)}</b><span class="muted" style="font-size:13px; white-space:nowrap">${esc(tnDate(n.date))}</span></div>
-    <div style="margin:4px 0 2px">${tnTags(n)}</div>${tnBody(n)}<div>${tnSource(n)}</div></article>`;
+/** 0.35.5: cada notícia mostra título, data e categoria; o texto abre ao tocar (a mais nova já vem aberta). */
+function tnCard(n, big = false, open = false) {
+  return `<details class="card tn-card${big ? " news-new" : ""}" data-k="tn:${esc(String(n.id || n.title))}"${open ? " open" : ""}><summary>
+    <div class="row" style="align-items:flex-start"><b data-i18n-skip style="font-size:${big ? 18 : 16}px">${esc(n.title)}</b><span class="muted" style="font-size:13px; white-space:nowrap">${esc(tnDate(n.date))} ▾</span></div>
+    <div style="margin:4px 0 2px">${tnTags(n)}</div></summary>${tnBody(n)}<div>${tnSource(n)}</div></details>`;
 }
 async function loadTnews() {
   const el = $("#tnewsBody");
@@ -1856,7 +1863,7 @@ async function loadTnews() {
       <summary class="row" style="justify-content:flex-start; gap:10px"><span class="tn-date">${esc(tnDate(t.date))}</span><span class="tn-title" data-i18n-skip>${esc(t.title)}</span></summary>
       <div class="tn-open">${tnBody(t)}</div></details>`).join("")}</div>` : ""}
     ${d.featured ? `<h2>⭐ Featured Article</h2>${tnCard(d.featured, true)}` : ""}
-    <h2>📰 News</h2>${d.news.map((n) => tnCard(n)).join("") || `<p class="muted">Nenhuma notícia nos últimos 90 dias.</p>`}
+    <h2>📰 News</h2>${d.news.map((n, i) => tnCard(n, false, i === 0)).join("") || `<p class="muted">Nenhuma notícia nos últimos 90 dias.</p>`}
     <p class="hint">Quer ver notícias mais antigas ou pesquisar? Use 💬 <button class="link" data-page-link="cms">O que os CMs estão falando?</button></p>`;
 }
 /* filtro igual ao News Archive do tibia.com; abre com a última semana e tudo marcado */
@@ -2073,7 +2080,6 @@ async function loadHome() {
     ${hunts.length ? huntCard(hunts[0], S.nick, "Última hunt") : emptyState("home")}
     ${headlineCard(news)}
     ${achHomeCard(ach)}
-    ${tcBar()}
     ${streak ? streakTeaser(streak) : ""}
     ${hunts.length ? `<h2>Totais</h2>
     ${sparkline(hunts.map((h) => h.profit_each_per_hour).reverse(), "Gp/h por pessoa, da mais antiga para a mais recente")}
@@ -2111,7 +2117,6 @@ async function loadHomeSolo(el, headline) {
     <button class="btn2" data-page-link="stack" style="width:100%; margin-top:4px">📈 Abrir o Hunt Session Stacker</button>
     ${headlineCard(news)}
     ${achHomeCard(ach)}
-    ${tcBar()}
     ${d && d.sessions.length ? `<h2>Totais do dia ${d.day ? dayLabel(d.day) : ""}</h2>${sparkline(d.sessions.map((s) => s.xp || 0).reverse(), "XP de cada sessão, da mais antiga para a mais recente")}${soloStats(d.day_totals)}` : ""}
     ${d && d.sessions.length ? recapCard("solo", d.sessions.filter((s) => s.xp && s.duration_seconds).map((s) => ({ at: s.started_at, secs: s.duration_seconds, value: s.xp,
       perHour: Math.round(s.xp * 3600 / s.duration_seconds), label: new Date(s.started_at).toLocaleDateString("pt-BR") }))) : ""}
@@ -2870,6 +2875,7 @@ document.addEventListener("click", (e) => {
 
 async function loadStack(opts = {}) {
   if (inHistory()) return loadHistory({ quiet: true });  // mudança feita pelo histórico: redesenha o histórico
+  if (S.page === "progress") return loadProgress({ quiet: true, ...opts });  // 0.35.5: meta/venda salva na tela de progresso
   const el = $("#stackResult");
   if (!opts.quiet && !Keep.active()) el.innerHTML = skeleton("stack");
   paintLive();
@@ -2889,18 +2895,41 @@ async function loadStack(opts = {}) {
     ${sourceSeg(d)}
     ${d.sessions.length ? "" : `<p class="muted">Nenhuma sessão nesta origem ainda.</p>`}
     ${alertsBlock(d)}
-    ${goalsBlock(d)}
-    ${weeklyBlock(d.sessions)}
-    ${d.is_owner ? `<h2>Loot e criaturas</h2>${periodBlock(d.period)}`
-      : `<div class="card muted">🔒 Loot e criaturas mortas de ${esc(S.nick)} ficam só com o dono do personagem.</div>`}
-    ${byPlaceBlock(d.by_place)}
-    ${forecastBlock(d.forecast)}
-    <details class="card"><summary class="row"><b>🏆 Recordes pessoais</b><span class="muted">▾</span></summary>${recordsBlock(d.records)}</details>
-    ${d.is_owner ? `<details class="card"><summary class="row"><b>🧺 Lista de venda</b><span class="muted">${d.sell.filter((i) => i.count).length} itens ▾</span></summary>${sellBlock(d)}</details>` : ""}
+    <button class="card hubcard" type="button" data-page-link="progress"><span aria-hidden="true">🎯</span>
+      <span><b>Metas e progresso</b><small>Metas, evolução semanal, comparar hunts, previsão de level, recordes e lista de venda</small></span><span aria-hidden="true">›</span></button>
     <h2>Totais do dia ${d.day ? dayLabel(d.day) : ""}</h2>${soloStats(d.day_totals)}
     <details style="margin-top:12px"><summary class="link">Totais de toda a vida ▾</summary>${soloStats(d.lifetime)}</details>
+    ${d.is_owner ? `<h2>Loot e criaturas</h2>${periodBlock(d.period)}`
+      : `<div class="card muted">🔒 Loot e criaturas mortas de ${esc(S.nick)} ficam só com o dono do personagem.</div>`}
     <h2>Sessões enviadas (${d.sessions.length})</h2>
     ${d.sessions.length ? d.sessions.map(soloItem).join("") : `<p class="muted">Nenhuma sessão enviada para ${esc(S.nick)} ainda.</p>`}`;
+  countUp(el);
+  return d;
+}
+/** 0.35.5: 🎯 Metas e progresso — o que antes ficava no meio do Stacker, com os mesmos dados (/api/stacker). */
+async function loadProgress(opts = {}) {
+  const el = $("#progressResult");
+  if (!opts.quiet && !Keep.active()) el.innerHTML = skeleton("stack");
+  await ensurePlaces();
+  let d;
+  try { d = await api("GET", `/api/stacker/${encodeURIComponent(S.nick)}?period=${S.period}&source=all`); }
+  catch (err) { if (err.status !== 401) el.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
+  if (S.page !== "progress") return d;
+  S.prices = d.prices || {};
+  S.stack = d;
+  if (!d.sessions.length) {
+    el.innerHTML = `${goalsBlock(d)}<div class="card"><b>🎯 Ainda não há sessões</b>
+      <p class="muted">Envie sessões no Hunt Session Stacker para ver a evolução, a comparação das hunts, a previsão de level e os recordes.</p>
+      <button class="btn2" data-page-link="stack">📈 Abrir o Hunt Session Stacker</button></div>`;
+    return d;
+  }
+  el.innerHTML = `${alertsBlock(d)}
+    ${goalsBlock(d)}
+    ${weeklyBlock(d.sessions)}
+    ${byPlaceBlock(d.by_place)}
+    ${forecastBlock(d.forecast)}
+    <details class="card" data-k="prog-rec" open><summary class="row"><b>🏆 Recordes pessoais</b><span class="muted">▾</span></summary>${recordsBlock(d.records)}</details>
+    ${d.is_owner ? `<details class="card" data-k="prog-sell"><summary class="row"><b>🧺 Lista de venda</b><span class="muted">${d.sell.filter((i) => i.count).length} itens ▾</span></summary>${sellBlock(d)}</details>` : ""}`;
   countUp(el);
   return d;
 }
@@ -3466,7 +3495,7 @@ function vaultBlock(v, open = false) {
     <p class="hint">Drops para vender ou usar depois, inclusive os que caíram para outro membro. A divisão é entre quem estava nesta rotação,
       mesmo que a venda seja meses depois. Só quem registrou um drop muda o preço dele.</p>
     <div class="hint" style="margin-bottom:6px">👥 ${v.members.map((m) => `${esc(m)}${subTag(m)}`).join(", ")}</div>
-    ${tcBar()}
+    ${tcRateOf() ? "" : `<div class="hint">🪙 <span>Para ver os valores também em Tibia Coin, informe quanto ela vale em</span> <button class="link" data-page-link="chars">👤 <span>Meus personagens</span></button>.</div>`}
     ${drops || `<p class="muted">Nenhum drop guardado.</p>`}
     ${sets}${crafts}
     ${mineIn ? `<form class="vault-add" data-vadd="${vref(v)}">

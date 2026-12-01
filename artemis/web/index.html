@@ -36,6 +36,13 @@
   .link { background: none; color: var(--accent); padding: 4px 0; }
   .err { color: var(--red); margin-top: 10px; min-height: 1.3em; font-size: 15px; }
   .hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  /* 0.35.5: atalho do Stacker para 🎯 Metas e progresso */
+  .hubcard { display: flex; width: 100%; gap: 12px; align-items: center; text-align: left; color: var(--text); cursor: pointer; }
+  .hubcard > span:first-child { font-size: 26px; }
+  .hubcard > span:nth-child(2) { flex: 1; min-width: 0; }
+  .hubcard small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .hubcard > span:last-child { color: var(--gold); font-size: 22px; }
+  .hubcard:hover, .hubcard:focus-visible { border-color: var(--gold); }
   /* ---------- 0.35.2: Lootsplit de bosses ---------- */
   .boss-pending { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-weight: 700; font-size: 15px; }
   .boss-split > h2 { margin-top: 18px; }
@@ -1081,6 +1088,7 @@
     <button class="item" data-page="myhunts"><span class="ic">📜</span>Minhas hunts</button>
     <button class="item" data-page="mybosses"><span class="ic">💀</span>Meus bosses</button>
     <div class="group">Progresso</div>
+    <button class="item" data-page="progress"><span class="ic">🎯</span>Metas e progresso</button>
     <button class="item" data-page="rank"><span class="ic">🥇</span>Rankings</button>
     <button class="item hidden" id="gearItem" data-page="gear"><span class="ic">⚔️</span>Equipamentos</button>
     <button class="item hidden" id="reportsItem" data-page="reports"><span class="ic">📑</span>Relatórios</button>
@@ -1129,6 +1137,13 @@
       </div>
       <div id="liveBox"></div>
       <div id="stackResult"></div>
+    </div>
+
+    <!-- 0.35.5: metas, evolução, comparação de hunts, previsão de level, recordes e lista de venda saíram do Stacker -->
+    <div id="pageProgress" class="hidden">
+      <h1>🎯 Metas e progresso</h1>
+      <p class="muted" style="margin-top:-4px">Suas metas, a evolução das semanas, onde você rende mais, quando chega ao próximo level, seus recordes e o que vender.</p>
+      <div id="progressResult"></div>
     </div>
 
     <div id="pageHistory" class="hidden">

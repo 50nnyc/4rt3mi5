@@ -1,6 +1,25 @@
 {
   "releases": [
     {
+      "version": "0.35.5",
+      "date": "2026-11-30",
+      "title": "Metas e progresso",
+      "changes": [
+        "🎯 Tela nova no menu: Metas e progresso. Metas, evolução semanal, comparar hunts, previsão de level, recordes e lista de venda saíram do Hunt Session Stacker, que ficou mais curto e direto.",
+        "🪙 O valor da Tibia Coin agora é informado só em 👤 Meus personagens. Nos outros lugares aparece só o valor convertido.",
+        "📰 Novidades do Tibia: cada notícia mostra título, data e categoria, e o texto abre ao tocar. 🧾 Alterações: as 3 versões mais novas ficam abertas e as anteriores, recolhidas."
+      ],
+      "tr": {
+        "en": { "title": "Goals and progress", "changes": ["🎯 New screen in the menu: Goals and progress. Goals, weekly progress, hunt comparison, level forecast, records and the selling list moved out of the Hunt Session Stacker, which is now shorter and more direct.", "🪙 The Tibia Coin value is now set only in 👤 My characters. Everywhere else only the converted value appears.", "📰 Tibia News: each news item shows its title, date and category, and the text opens when you tap it. 🧾 Changes: the 3 newest versions stay open and the older ones are collapsed."] },
+        "es": { "title": "Metas y progreso", "changes": ["🎯 Pantalla nueva en el menú: Metas y progreso. Metas, evolución semanal, comparar hunts, previsión de nivel, récords y lista de venta salieron del Hunt Session Stacker, que quedó más corto y directo.", "🪙 El valor de la Tibia Coin ahora se indica solo en 👤 Mis personajes. En los demás lugares aparece solo el valor convertido.", "📰 Novedades de Tibia: cada noticia muestra título, fecha y categoría, y el texto se abre al tocar. 🧾 Cambios: las 3 versiones más nuevas quedan abiertas y las anteriores, recogidas."] },
+        "ja": { "title": "目標と成長", "changes": ["🎯 メニューに新しい画面「目標と成長」を追加。目標、週ごとの推移、huntの比較、レベル予測、自己ベスト、売却リストをHunt Session Stackerから移し、Stackerは短く分かりやすくなりました。", "🪙 Tibia Coinの価値は👤 マイキャラクターでのみ入力します。ほかの場所では換算した値だけを表示します。", "📰 Tibiaのお知らせ：各ニュースはタイトル・日付・カテゴリを表示し、タップすると本文が開きます。🧾 変更履歴：最新の3バージョンは開いたまま、それより前は折りたたみます。"] },
+        "de": { "title": "Ziele und Fortschritt", "changes": ["🎯 Neuer Bildschirm im Menü: Ziele und Fortschritt. Ziele, Wochenverlauf, Hunt-Vergleich, Level-Prognose, Rekorde und Verkaufsliste sind aus dem Hunt Session Stacker umgezogen, der jetzt kürzer und direkter ist.", "🪙 Den Wert der Tibia Coin trägst du jetzt nur noch unter 👤 Meine Charaktere ein. Überall sonst erscheint nur der umgerechnete Wert.", "📰 Tibia-Neuigkeiten: Jede Meldung zeigt Titel, Datum und Kategorie, der Text öffnet sich beim Antippen. 🧾 Änderungen: Die 3 neuesten Versionen bleiben offen, ältere sind eingeklappt."] },
+        "pl": { "title": "Cele i postęp", "changes": ["🎯 Nowy ekran w menu: Cele i postęp. Cele, postęp tygodniowy, porównanie huntów, prognoza poziomu, rekordy i lista sprzedaży przeniosły się z Hunt Session Stacker, który jest teraz krótszy i prostszy.", "🪙 Wartość Tibia Coin podajesz teraz tylko w 👤 Moje postacie. W innych miejscach widać tylko przeliczoną wartość.", "📰 Nowości z Tibii: każda wiadomość pokazuje tytuł, datę i kategorię, a tekst otwiera się po dotknięciu. 🧾 Zmiany: 3 najnowsze wersje są otwarte, starsze zwinięte."] },
+        "fr": { "title": "Objectifs et progression", "changes": ["🎯 Nouvel écran dans le menu : Objectifs et progression. Les objectifs, l'évolution hebdomadaire, la comparaison des hunts, la prévision de niveau, les records et la liste de vente ont quitté le Hunt Session Stacker, désormais plus court et plus direct.", "🪙 La valeur de la Tibia Coin se renseigne désormais uniquement dans 👤 Mes personnages. Ailleurs, seule la valeur convertie apparaît.", "📰 Nouveautés de Tibia : chaque news affiche son titre, sa date et sa catégorie, et le texte s'ouvre d'un toucher. 🧾 Modifications : les 3 versions les plus récentes restent ouvertes et les précédentes sont repliées."] },
+        "ru": { "title": "Цели и прогресс", "changes": ["🎯 Новый экран в меню: Цели и прогресс. Цели, динамика по неделям, сравнение охот, прогноз уровня, рекорды и список продажи переехали из Hunt Session Stacker, который стал короче и понятнее.", "🪙 Стоимость Tibia Coin теперь указывается только в 👤 Мои персонажи. В остальных местах показывается только пересчитанная сумма.", "📰 Новости Tibia: у каждой новости видны заголовок, дата и категория, а текст открывается по нажатию. 🧾 Изменения: 3 последние версии открыты, более ранние свёрнуты."] }
+      }
+    },
+    {
       "version": "0.35.4",
       "date": "2026-11-30",
       "title": "51 conquistas",
