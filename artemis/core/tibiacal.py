@@ -19,6 +19,9 @@ _HELPER = re.compile(r"ActivateHelperDiv\(\s*\$\(this\)\s*,\s*'(?:\\.|[^'\\])*'\
 _DESC_PAIR = re.compile(r"<div[^>]*font-size[^>]*>(.*?):?\s*</div>\s*<div[^>]*>(.*?)</div>", re.S | re.I)
 _TAGS = re.compile(r"<script.*?</script>|<style.*?</style>|<[^>]+>", re.S | re.I)
 MAX_TEXT = 600
+# 0.35.6: ícones conhecidos do tibia.com (só o tipo é guardado; a tela monta o endereço oficial)
+ICONS = {"reward": "icon-rewardevent", "seasonal": "icon-seasonal"}
+ICON_BG = "#5f4d41"
 
 
 class CalendarError(ValueError):
@@ -62,6 +65,7 @@ class _Reader(HTMLParser):
         self.in_day = False
         self.label: dict | None = None
         self.skip = 0
+        self.icon_names: list[str] = []
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -76,13 +80,22 @@ class _Reader(HTMLParser):
             return
         style = (a.get("style") or "").replace(" ", "").lower()
         if tag == "td":
-            self.cell = {"day": None, "labels": [], "desc": {}}
+            self.cell = {"day": None, "labels": [], "desc": {}, "icons": []}
         elif self.cell is None:
             return
         elif tag == "span" and "vertical-align:text-bottom" in style:
             self.in_day = True
         elif tag == "span" and "HelperDivIndicator" in (a.get("class") or ""):
-            self.cell["desc"].update(_descriptions(a.get("onmouseover") or ""))
+            found = _descriptions(a.get("onmouseover") or "")
+            self.cell["desc"].update(found)
+            # 0.35.6: eventos sem faixa (Christmas, New Year, Anniversary Calendar...) vêm como ícone ao lado do dia
+            self.icon_names = list(found) if "vertical-align:middle" in style else []
+        elif tag == "img" and self.icon_names:
+            src = (a.get("src") or "").lower()
+            kind = next((k for k, f in ICONS.items() if f in src), None)
+            if kind:
+                self.cell["icons"].append({"kind": kind, "names": self.icon_names})
+            self.icon_names = []
         elif tag == "div" and "background:#" in style:
             bg = _COLOR.search(style.split("background:", 1)[1])
             fg = _COLOR.search(style.split("color:", 1)[1]) if "color:" in style else None
@@ -146,6 +159,15 @@ def parse_calendar(raw: str) -> dict:
         except ValueError:
             continue
         items = []
+        for ic in c["icons"][:6]:
+            for name in ic["names"][:4]:
+                name = name[:80]
+                if any(x["name"] == name for x in items):
+                    continue
+                items.append({"name": name, "star": False, "bg": ICON_BG, "fg": "#ffffff", "icon": ic["kind"]})
+                ev = events.setdefault(name, {"description": "", "bg": ICON_BG, "fg": "#ffffff", "icon": ic["kind"]})
+                if not ev["description"] and c["desc"].get(name):
+                    ev["description"] = c["desc"][name]
         for lab in c["labels"][:8]:
             star = lab["text"].startswith("*")
             name = lab["text"].lstrip("*").strip()[:80]

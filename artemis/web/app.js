@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.35.5";
+const APP_VERSION = "0.35.6";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -1907,8 +1907,12 @@ function calRanges(days, name) {
   }
   return out.map((r) => r.from === r.to ? calLabel(r.from) : `${calLabel(r.from)} – ${calLabel(r.to)}`).join(", ");
 }
+// 0.35.6: eventos que o tibia.com mostra só como ícone (Christmas, New Year, Anniversary Calendar); imagem oficial
+const CAL_ICON = { reward: "icon-rewardevent", seasonal: "icon-seasonal" };
+const calIcon = (k, cls = "cal-ic") => CAL_ICON[k]
+  ? `<img class="${cls}" src="https://static.tibia.com/images/global/content/${CAL_ICON[k]}.png" alt="" loading="lazy">` : "";
 function calEventRow(name, ev, extra = "") {
-  return `<div class="cal-item"><span class="cal-sw" style="background:${calColor(ev.bg, "#555")}"></span>
+  return `<div class="cal-item">${ev.icon && CAL_ICON[ev.icon] ? calIcon(ev.icon, "cal-sw cal-swi") : `<span class="cal-sw" style="background:${calColor(ev.bg, "#555")}"></span>`}
     <div><b data-i18n-skip>${esc(name)}</b>${extra}<div class="muted" style="font-size:14px" data-i18n-skip>${esc(ev.description || "")}</div></div></div>`;
 }
 function calDayInfo(c, day) {
@@ -1941,7 +1945,7 @@ async function loadCal(month = "") {
         ${cells.map((k) => {
           const evs = c.days[k] || [], out = !k.startsWith(d.month);
           return `<button type="button" class="cal-day${out ? " out" : ""}${k === today ? " today" : ""}${k === sel ? " sel" : ""}" data-cal-day="${k}" aria-label="${esc(calLabel(k))}: ${evs.length} eventos">
-            <span class="n">${Number(k.slice(8))}</span>${evs.map((e) => `<span class="cal-ev${e.star ? " star" : ""}" style="background:${calColor(e.bg, "#555")}; color:${calColor(e.fg, "#fff")}" data-i18n-skip>${e.star ? "⏱ " : ""}${esc(e.name)}</span>`).join("")}</button>`;
+            <span class="n">${Number(k.slice(8))}${[...new Set(evs.filter((e) => e.icon).map((e) => e.icon))].map((i) => calIcon(i)).join("")}</span>${evs.filter((e) => !e.icon).map((e) => `<span class="cal-ev${e.star ? " star" : ""}" style="background:${calColor(e.bg, "#555")}; color:${calColor(e.fg, "#fff")}" data-i18n-skip>${e.star ? "⏱ " : ""}${esc(e.name)}</span>`).join("")}</button>`;
         }).join("")}</div>
       <div class="hint">⏱ = o evento começa ou termina no server save daquele dia. Calendário do tibia.com © CipSoft GmbH.${d.translated ? " 🌐 Descrições com tradução automática." : ""}</div>
     </div>

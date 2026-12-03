@@ -1,6 +1,23 @@
 {
   "releases": [
     {
+      "version": "0.35.6",
+      "date": "2026-12-03",
+      "title": "Calendário com Natal e Ano Novo",
+      "changes": [
+        "📅 Calendário: os eventos que o tibia.com mostra só como ícone ao lado do dia (Christmas, New Year, Anniversary Calendar, Tibia Anniversary) agora aparecem, com o ícone oficial no dia e na lista do mês."
+      ],
+      "tr": {
+        "en": { "title": "Calendar with Christmas and New Year", "changes": ["📅 Calendar: events that tibia.com shows only as an icon next to the day (Christmas, New Year, Anniversary Calendar, Tibia Anniversary) now appear, with the official icon on the day and in the month list."] },
+        "es": { "title": "Calendario con Navidad y Año Nuevo", "changes": ["📅 Calendario: los eventos que tibia.com muestra solo como icono junto al día (Christmas, New Year, Anniversary Calendar, Tibia Anniversary) ahora aparecen, con el icono oficial en el día y en la lista del mes."] },
+        "ja": { "title": "カレンダーにクリスマスと新年", "changes": ["📅 カレンダー：tibia.comで日付の横にアイコンだけで表示されるイベント（Christmas、New Year、Anniversary Calendar、Tibia Anniversary）も表示されるようになり、日付と月の一覧に公式アイコンが付きます。"] },
+        "de": { "title": "Kalender mit Weihnachten und Neujahr", "changes": ["📅 Kalender: Events, die tibia.com nur als Symbol neben dem Tag zeigt (Christmas, New Year, Anniversary Calendar, Tibia Anniversary), erscheinen jetzt auch, mit dem offiziellen Symbol am Tag und in der Monatsliste."] },
+        "pl": { "title": "Kalendarz ze świętami i Nowym Rokiem", "changes": ["📅 Kalendarz: wydarzenia, które tibia.com pokazuje tylko jako ikonę obok dnia (Christmas, New Year, Anniversary Calendar, Tibia Anniversary), są teraz widoczne, z oficjalną ikoną przy dniu i na liście miesiąca."] },
+        "fr": { "title": "Calendrier avec Noël et Nouvel An", "changes": ["📅 Calendrier : les événements que tibia.com affiche seulement par une icône à côté du jour (Christmas, New Year, Anniversary Calendar, Tibia Anniversary) apparaissent maintenant, avec l'icône officielle sur le jour et dans la liste du mois."] },
+        "ru": { "title": "Календарь с Рождеством и Новым годом", "changes": ["📅 Календарь: события, которые tibia.com показывает только значком рядом с датой (Christmas, New Year, Anniversary Calendar, Tibia Anniversary), теперь тоже видны — с официальным значком в дне и в списке месяца."] }
+      }
+    },
+    {
       "version": "0.35.5",
       "date": "2026-11-30",
       "title": "Metas e progresso",

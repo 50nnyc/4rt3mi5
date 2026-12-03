@@ -100,7 +100,9 @@ class RankingTests(unittest.TestCase):
         self.assertNotIn("total", corpo["xp"])                   # XP total do personagem nunca aparece no ranking
         self.assertNotIn("experience", server.RANK_METRICS)      # nem como métrica do ranking geral
         self.assertEqual([d["gain"] for d in corpo["charts"]["daily"]], [500, 700])
-        self.assertEqual(corpo["charts"]["monthly"][-1]["gain"], 1200)
+        # no dia 1 o ganho de ontem fica no mês anterior
+        no_mes = 700 + (500 if (hoje - timedelta(days=1)).month == hoje.month else 0)
+        self.assertEqual(corpo["charts"]["monthly"][-1]["gain"], no_mes)
         self.assertTrue(corpo["charts"]["quarterly"])
         self.assertEqual(self.client.get("/api/rank/player/Ninguem%20Acompanha", headers=hdr).status_code, 404)
 
