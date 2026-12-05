@@ -2172,5 +2172,7 @@
 "Main × substitutos": "Мейн × замены",
 "Lucro por hora": "Прибыль в час",
 "Mesmo período, só lootsplits em party. Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser (— quando não há).": "Тот же период, только лутсплиты в пати. Прибыль в час: доля каждого, делённая на часы. XP в час: только в охотах с Hunt Analyser (— если его нет).",
-"{0}: {1} hunts · {2}": "{0}: {1} охот · {2}"
+"{0}: {1} hunts · {2}": "{0}: {1} охот · {2}",
+  "🤝 Não fui eu que joguei: outra pessoa jogou no seu personagem; esta hunt sai das suas comparações de desempenho.": "🤝 Играл не я: вашим персонажем играл другой человек; этот хант не учитывается в сравнении ваших результатов.",
+  "Ganho {0} dias": "Прирост за {0} дн."
 }

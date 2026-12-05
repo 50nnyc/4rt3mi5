@@ -2172,5 +2172,7 @@
 "Main × substitutos": "Main × remplaçants",
 "Lucro por hora": "Profit par heure",
 "Mesmo período, só lootsplits em party. Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser (— quando não há).": "Même période, uniquement les lootsplits en party. Profit par heure : la part de chacun divisée par les heures. XP par heure : seulement dans les hunts avec Hunt Analyser (— s'il n'y en a pas).",
-"{0}: {1} hunts · {2}": "{0} : {1} hunts · {2}"
+"{0}: {1} hunts · {2}": "{0} : {1} hunts · {2}",
+  "🤝 Não fui eu que joguei: outra pessoa jogou no seu personagem; esta hunt sai das suas comparações de desempenho.": "🤝 Ce n'est pas moi qui ai joué : quelqu'un d'autre a joué votre personnage ; cette hunt sort de vos comparaisons de performance.",
+  "Ganho {0} dias": "Gain sur {0} jours"
 }

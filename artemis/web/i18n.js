@@ -169,9 +169,11 @@ const I18N = (() => {
     } catch {
       code = "pt-BR"; compile({}); // sem dicionário (offline?): fica em português
     }
+    const changed = code !== lang;
     lang = code;
     if (document.body) applyAll();
-    listeners.forEach((fn) => { try { fn(code); } catch {} });
+    // 0.36.2: só avisa quando o idioma mudou de verdade; ao abrir em português o Início era carregado duas vezes
+    if (changed) listeners.forEach((fn) => { try { fn(code); } catch {} });
     return code;
   }
 

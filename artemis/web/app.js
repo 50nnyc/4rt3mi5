@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.36.1";
+const APP_VERSION = "0.36.2";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -1357,14 +1357,15 @@ I18N.onChange(() => { if (S.page === "stamina") paintStamina(); });
 /* ---------- meus personagens ---------- */
 function renderChars() {
   const chars = (S.me && S.me.chars) || [];
-  $("#charsList").innerHTML = chars.map((c) => `<div class="card row">
+  // 0.36.2: o valor da Tibia Coin fica dentro do card do personagem (antes era um card solto, repetido sem dizer de quem)
+  $("#charsList").innerHTML = chars.map((c, i) => `<div class="card"><div class="row">
       <div><b>${esc(c.name)}</b>${c.is_main ? '<span class="pill">main</span>' : ""}
         <div class="muted">verificado em ${esc(new Date(c.verified_at).toLocaleDateString("pt-BR"))}</div></div>
       <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end">
         <button class="btn2" data-view="${esc(c.name)}">Ver</button>
         ${c.is_main ? "" : `<button class="btn2" data-main="${esc(c.name)}">Tornar main</button>
                             <button class="btn2" data-unlink="${esc(c.name)}">Remover</button>`}
-      </div></div>${tcBar(c.name)}`).join("") || `<p class="muted">Nenhum personagem vinculado.</p>`;
+      </div></div>${tcBar(c.name, true, i > 0)}</div>`).join("") || `<p class="muted">Nenhum personagem vinculado.</p>`;
 }
 async function loadChars() {
   try { S.me = await api("GET", "/api/me"); } catch { return; }
@@ -1859,7 +1860,7 @@ const TN_TYPE = { news: "News", ticker: "News Ticker", article: "Featured Articl
 const TN_CAT = { cipsoft: "CipSoft", community: "Community", development: "Development", support: "Support", technical: "Technical" };
 const tnDate = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "";
 const tnTags = (n) => `<span class="tn-tag t-${n.type}">${TN_TYPE[n.type] || esc(n.type)}</span> <span class="tn-tag">${TN_CAT[n.category] || esc(n.category)}</span>`;
-const tnSource = (n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" style="font-size:13px">${n.translated ? "Ler o original no tibia.com ↗" : "Ler no tibia.com ↗"}</a>`
+const tnSource = (n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" style="font-size:13px; color:var(--accent)">${n.translated ? "Ler o original no tibia.com ↗" : "Ler no tibia.com ↗"}</a>`
   + (n.translated ? ` <span class="hint" style="margin:0 0 0 6px">🌐 tradução automática</span>` : "");
 function tnStatus(d) {
   const when = d.updated_at ? new Date(d.updated_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
@@ -4112,6 +4113,7 @@ $("#ptVault").addEventListener("click", (e) => {
   if (!b) return;
   const ds = b.dataset;
   if (b.id === "ptBack") { e.preventDefault(); return goBack(); }
+  if (!PT.vault) return;  // 0.36.2: toque que chega depois de o cofre fechar (toque duplo em "← Minhas parties")
   if (ds.pvSell || ds.pvCraftSell) {
     const box = $(`[${ds.pvSell ? "data-pv-sellbox" : "data-pv-craftbox"}="${ds.pvSell || ds.pvCraftSell}"]`);
     box.classList.toggle("hidden"); box.querySelector("[data-pv-total]").focus(); return;
@@ -4977,13 +4979,13 @@ function tcAfter(gp = null, name = S.nick) {
   return `<input type="number" min="0" step="any" inputmode="decimal" data-tc-link placeholder="Tibia Coin" aria-label="Tibia Coin" title="Tibia Coin"
     value="${gp > 0 ? Math.round((gp / r) * 100) / 100 : ""}" style="flex:1 1 110px; min-width:0; max-width:160px">`;
 }
-function tcBar(name = S.nick) {
+function tcBar(name = S.nick, inner = false, noHint = false) {
   const r = tcRateOf(name);
-  return `<div class="card tcbar" data-tcbar="${esc(name)}"><div class="row"><b>🪙 Valor da Tibia Coin</b><span class="muted" style="font-size:13px" data-i18n-skip data-tc-line>${r ? esc(tcLineOf(r)) : ""}</span></div>
+  return `<div class="${inner ? "tc-inner" : "card"} tcbar" data-tcbar="${esc(name)}" data-tc-inner="${inner ? 1 : ""}"><div class="row"><b>🪙 Valor da Tibia Coin</b><span class="muted" style="font-size:13px" data-i18n-skip data-tc-line>${r ? esc(tcLineOf(r)) : ""}</span></div>
     <div class="row" style="justify-content:flex-start; gap:8px; flex-wrap:wrap; margin-top:6px">
       <input data-tc-rate inputmode="numeric" autocomplete="off" placeholder="Gold coins por 1 Tibia Coin" value="${r || ""}" style="flex:1 1 220px; min-width:0" aria-label="Gold coins por 1 Tibia Coin">
       <button class="btn2" data-tc-save type="button">Salvar</button></div>
-    <div class="hint">Informe quantas gold coins vale 1 Tibia Coin. Os valores em gold coins passam a aparecer também em Tibia Coin.</div>
+    ${noHint ? "" : `<div class="hint">Informe quantas gold coins vale 1 Tibia Coin. Os valores em gold coins passam a aparecer também em Tibia Coin.</div>`}
     <div class="err" data-tc-err></div></div>`;
 }
 document.addEventListener("input", (e) => {
@@ -5014,7 +5016,7 @@ document.addEventListener("click", async (e) => {
     const r = await api("POST", `/api/coin/${encodeURIComponent(name)}`, { gold: v });
     const row = tcRow(name);
     if (row) row.tc_gold = r.gold;
-    document.querySelectorAll(`[data-tcbar="${CSS.escape(name)}"]`).forEach((x) => { x.outerHTML = tcBar(name); });
+    document.querySelectorAll(`[data-tcbar="${CSS.escape(name)}"]`).forEach((x) => { x.outerHTML = tcBar(name, !!x.dataset.tcInner, !x.querySelector(".hint")); });
     if (S.page === "boss") loadBoss({ quiet: true });
     else if (S.page === "home") loadHome();
     else if (S.page === "chars") renderChars();
@@ -7129,7 +7131,8 @@ function boostedCard(b) {
   return `<div class="card"><b>🔥 Boost de hoje</b>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px">
       ${one("Criatura", b.creature, b.creature_image)}${one("Boss", b.boss, b.boss_image)}</div>
-    <div class="hint"><span>Criatura boosted dá mais XP e loot; boss boosted, mais chance de loot. Vale até o próximo server save.</span> <span>${TN_CREDIT}</span></div></div>`;
+    <div class="hint">Criatura boosted dá mais XP e loot; boss boosted, mais chance de loot. Vale até o próximo server save.</div>
+    <div class="hint" style="margin-top:2px">${TN_CREDIT}</div></div>`;
 }
 /** Início: resumo de conquistas e a próxima mais perto de sair. Falha em silêncio (não atrapalha a tela). */
 function achievementsFor(nick) {
@@ -7140,7 +7143,7 @@ function achHomeCard(d) {
   const got = d.achievements.filter((a) => a.unlocked).length, total = d.achievements.length;
   const next = d.achievements.filter((a) => !a.unlocked).sort((a, b) => b.pct - a.pct)[0];
   return `<div class="card"><div class="row"><b>🏅 Conquistas</b><span class="muted">${got} de ${total}</span></div>
-    ${next ? `<div style="margin-top:8px"><b>${next.emoji} ${esc(next.title)}</b> <span class="muted" style="font-size:13px">próxima</span>
+    ${next ? `<div style="margin-top:8px"><b>${next.emoji} <span>${esc(next.title)}</span></b> <span class="muted" style="font-size:13px">próxima</span>
       <div class="gbar"><div style="width:${next.pct}%"></div></div><div class="hint">${achProgress(next)}</div></div>`
       : `<p class="muted" style="margin:6px 0 0">Todas desbloqueadas 🎉</p>`}
     <button class="link" data-page-link="ach" style="margin-top:6px">Ver todas as conquistas →</button></div>`;

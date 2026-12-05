@@ -34,7 +34,7 @@ class ProgressPageTests(unittest.TestCase):
     def test_tibia_coin_setting_only_in_my_characters(self):
         calls = re.findall(r"\$\{tcBar\(", self.js)
         self.assertEqual(len(calls), 1, "o campo da Tibia Coin deve aparecer só em Meus personagens")
-        self.assertIn("${tcBar(c.name)}", self.js)
+        self.assertIn("${tcBar(c.name, true, i > 0)}", self.js)  # 0.36.2: dentro do card do personagem
 
 
 if __name__ == "__main__":

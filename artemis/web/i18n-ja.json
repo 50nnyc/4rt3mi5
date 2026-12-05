@@ -2172,5 +2172,7 @@
 "Main × substitutos": "メイン × サブキャラ",
 "Lucro por hora": "1時間あたりの利益",
 "Mesmo período, só lootsplits em party. Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser (— quando não há).": "同じ期間、パーティーのlootsplitのみ。1時間あたりの利益：各自の取り分を時間で割った値。1時間あたりのXP：Hunt Analyserがあるhuntのみ（ないときは —）。",
-"{0}: {1} hunts · {2}": "{0}：{1}件のhunt · {2}"
+"{0}: {1} hunts · {2}": "{0}：{1}件のhunt · {2}",
+  "🤝 Não fui eu que joguei: outra pessoa jogou no seu personagem; esta hunt sai das suas comparações de desempenho.": "🤝 自分はプレイしていない: 他の人があなたのキャラクターでプレイしました。この狩りは成績比較から外れます。",
+  "Ganho {0} dias": "{0}日間の獲得"
 }
