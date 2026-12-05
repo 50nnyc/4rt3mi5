@@ -5932,7 +5932,7 @@ def _sub_stats(name: str, since: str | None) -> dict:
     hunts = [h for h in store.hunts_for_player(name, -1) if not since or str(h["started_at"])[:10] >= since]
     members = store.party_sessions_for([h["id"] for h in hunts])
     places: dict = {}
-    t = {"hunts": 0, "seconds": 0, "estimated_seconds": 0, "xp": 0, "raw_xp": 0, "with_session": 0,
+    t = {"hunts": 0, "seconds": 0, "estimated_seconds": 0, "session_seconds": 0, "xp": 0, "raw_xp": 0, "with_session": 0,
          "gross": 0, "cost": 0, "with_set": 0, "shared": 0}
     for h in hunts:
         me = next((p for p in h["players"] if name_key(p["name"]) == nk), None)
@@ -5949,6 +5949,7 @@ def _sub_stats(name: str, since: str | None) -> dict:
             t["estimated_seconds"] += secs
         else:
             t["with_session"] += 1
+            t["session_seconds"] += secs
             t["xp"] += int(ms.get("xp") or 0)
             t["raw_xp"] += int(ms.get("raw_xp") or 0)
         t["gross"] += gross
@@ -5969,7 +5970,10 @@ def _sub_stats(name: str, since: str | None) -> dict:
     series = store.xp_series(name, since or "0000-00-00")
     eff = series[-1]["xp"] - series[0]["xp"] if len(series) >= 2 else None
     ratio = t["raw_xp"] / t["xp"] if t["xp"] else None
-    return {**t, "hours": round(t["seconds"] / 3600, 2), "net": t["gross"] - t["cost"],
+    # 0.36.1: ritmo para comparar main × substitutos (gp/h nas horas de lootsplit; XP/h só onde há Hunt Analyser)
+    gph = round(t["gross"] * 3600 / t["seconds"]) if t["seconds"] else None
+    xph = round(t["xp"] * 3600 / t["session_seconds"]) if t["session_seconds"] else None
+    return {**t, "hours": round(t["seconds"] / 3600, 2), "net": t["gross"] - t["cost"], "gp_h": gph, "xp_h": xph,
             "missing_set": t["hunts"] - t["with_set"],
             "xp_effective": eff, "raw_effective": round(eff * ratio) if eff is not None and ratio else None,
             "xp_days": len(series), "places": sorted(places.values(), key=lambda p: (-p["hunts"], p["name"] or "~"))}
@@ -6000,7 +6004,13 @@ def my_subs(days: int = 0, access: dict = Depends(require_session)):
     raws = [s["raw_effective"] for s in out if s["raw_effective"] is not None]
     total["raw_effective"] = sum(raws) if raws else None
     total["hours"] = round(total["seconds"] / 3600, 2)
-    return {"main": main, "chars": chars, "subs": out, "total": total, "days": days, "hardcore": hardcore}
+    # 0.36.1: ⚖️ Main × substitutos — o mesmo cálculo para o main, no mesmo período (só lootsplits em party)
+    compare = []
+    if out and main:
+        m = _sub_stats(main, since)
+        compare = [{"name": main, "main": True, **{k: m[k] for k in ("hunts", "hours", "gp_h", "xp_h")}}]
+        compare += [{"name": s["name"], "main": False, **{k: s[k] for k in ("hunts", "hours", "gp_h", "xp_h")}} for s in out]
+    return {"main": main, "chars": chars, "subs": out, "total": total, "days": days, "hardcore": hardcore, "compare": compare}
 
 
 @app.post("/api/mysubs")

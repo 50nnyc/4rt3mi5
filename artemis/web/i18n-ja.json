@@ -2168,5 +2168,9 @@
 "Depois dá para mudar em ⚙️ Ajustes deste lootsplit → 🔁 Substituições.": "あとで ⚙️ このlootsplitの設定 → 🔁 交代 から変更できます。",
 "As transferências desta hunt são só as suas, logo acima.": "このhuntの送金はあなたの分だけです（すぐ上）。",
 "{0} no lugar de {1} (uma parte só)": "{0}が{1}の代わり（取り分は1人分）",
-"💸 Os outros acertos da PT": "💸 パーティーのほかの精算"
+"💸 Os outros acertos da PT": "💸 パーティーのほかの精算",
+"Main × substitutos": "メイン × サブキャラ",
+"Lucro por hora": "1時間あたりの利益",
+"Mesmo período, só lootsplits em party. Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser (— quando não há).": "同じ期間、パーティーのlootsplitのみ。1時間あたりの利益：各自の取り分を時間で割った値。1時間あたりのXP：Hunt Analyserがあるhuntのみ（ないときは —）。",
+"{0}: {1} hunts · {2}": "{0}：{1}件のhunt · {2}"
 }

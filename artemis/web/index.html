@@ -694,6 +694,13 @@
     border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; cursor: pointer; }
   .ms-place:hover, .ms-place:focus-visible { border-color: var(--gold); }
   .ms-pick { margin: 4px 0 8px; }
+  /* 0.36.1: ⚖️ Main × substitutos */
+  .ms-cmp { margin-top: 10px; }
+  .ms-cmp-row { display: grid; grid-template-columns: minmax(70px, 1fr) 2fr auto; gap: 8px; align-items: center; margin-top: 6px; font-size: 14px; }
+  .ms-cmp-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ms-cmp-row .track { height: 8px; border-radius: 4px; background: var(--card2); overflow: hidden; }
+  .ms-cmp-row .fill { height: 100%; border-radius: 4px; background: var(--gold); }
+  .ms-cmp-row .fill.neg { background: var(--bad, #d55); }
   .cal-ic { width: 11px; height: 11px; margin-left: 3px; vertical-align: -1px; }
   .cal-swi { width: 16px; height: 16px; border-radius: 0; margin-top: 3px; }
 

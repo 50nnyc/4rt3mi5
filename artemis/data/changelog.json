@@ -1,6 +1,23 @@
 {
   "releases": [
     {
+      "version": "0.36.1",
+      "date": "2026-12-05",
+      "title": "Main × substitutos",
+      "changes": [
+        "⚖️ Em 🔁 Meus substitutos: o quadro Main × substitutos compara lucro por hora e XP por hora do seu main com cada substituto, no mesmo período e só em lootsplits de party. O melhor de cada um ganha 🏆."
+      ],
+      "tr": {
+        "en": { "title": "Main × substitutes", "changes": ["⚖️ In 🔁 My substitutes: the Main × substitutes panel compares profit per hour and XP per hour of your main with each substitute, in the same period and only in party lootsplits. The best in each gets a 🏆."] },
+        "es": { "title": "Main × sustitutos", "changes": ["⚖️ En 🔁 Mis sustitutos: el cuadro Main × sustitutos compara la ganancia por hora y la XP por hora de tu main con cada sustituto, en el mismo período y solo en lootsplits de party. El mejor en cada uno se lleva 🏆."] },
+        "ja": { "title": "メイン × サブキャラ", "changes": ["⚖️ 🔁 自分のサブキャラに「メイン × サブキャラ」を追加。同じ期間のパーティーlootsplitだけで、メインと各サブキャラの1時間あたりの利益とXPを比べます。それぞれ一番の人に🏆が付きます。"] },
+        "de": { "title": "Main × Ersatz", "changes": ["⚖️ Unter 🔁 Meine Ersatzspieler: Die Übersicht Main × Ersatz vergleicht Gewinn pro Stunde und XP pro Stunde deines Mains mit jedem Ersatz, im selben Zeitraum und nur bei Party-Lootsplits. Der Beste in jeder Kategorie bekommt einen 🏆."] },
+        "pl": { "title": "Main × zastępstwa", "changes": ["⚖️ W 🔁 Moje zastępstwa: panel Main × zastępstwa porównuje zysk na godzinę i XP na godzinę twojego maina z każdym zastępstwem, w tym samym okresie i tylko w lootsplitach party. Najlepszy w każdej kategorii dostaje 🏆."] },
+        "fr": { "title": "Main × remplaçants", "changes": ["⚖️ Dans 🔁 Mes remplaçants : le tableau Main × remplaçants compare le profit par heure et l'XP par heure de votre main avec chaque remplaçant, sur la même période et uniquement dans les lootsplits en party. Le meilleur de chaque colonne reçoit 🏆."] },
+        "ru": { "title": "Мейн × замены", "changes": ["⚖️ В 🔁 Мои замены: панель «Мейн × замены» сравнивает прибыль в час и XP в час вашего мейна с каждой заменой за тот же период и только по лутсплитам пати. Лучший в каждом показателе получает 🏆."] }
+      }
+    },
+    {
       "version": "0.36.0",
       "date": "2026-12-05",
       "title": "Meus substitutos",

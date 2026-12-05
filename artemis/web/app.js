@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.36.0";
+const APP_VERSION = "0.36.1";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -2683,7 +2683,26 @@ function msDashboard(d) {
           <b data-i18n-skip>📍 ${esc(p.name || T("sem local"))}</b>
           <span class="muted" data-i18n-skip>${esc(tf("{0} hunts · {1} · {2}", p.hunts, msH(p.seconds), kk(p.gross)))}</span></button>`).join("")}</div>`
         : `<p class="muted">${esc(T("Nenhum lootsplit com este personagem no período."))}</p>`}</div>`).join("");
-  return `${totals}<h2>👤 ${esc(T("Por personagem"))}</h2>${chips}${cards}`;
+  return `${totals}${msCompare(d.compare || [])}<h2>👤 ${esc(T("Por personagem"))}</h2>${chips}${cards}`;
+}
+/** 0.36.1: ⚖️ Main × substitutos — gp/h e XP/h lado a lado, no mesmo período (só lootsplits em party). */
+function msCompare(rows) {
+  if (rows.length < 2) return "";
+  const col = (key, label, fmtv) => {
+    const vals = rows.map((r) => r[key]).filter((v) => v != null);
+    const max = Math.max(...vals.map((v) => Math.abs(v)), 1), best = vals.length > 1 ? Math.max(...vals) : null;
+    return `<div class="ms-cmp"><b>${esc(T(label))}</b>${rows.map((r) => {
+      const v = r[key];
+      return `<div class="ms-cmp-row"><span class="nm" data-i18n-skip>${r.main ? "⭐ " : "🔁 "}${esc(r.name)}</span>
+        <div class="track"><div class="fill ${v != null && v < 0 ? "neg" : "pos"}" style="width:${v == null ? 0 : (Math.abs(v) / max) * 100}%"></div></div>
+        <span class="val">${v == null ? `<span class="muted">—</span>` : `<b class="${v === best ? "gold" : ""}">${fmtv(v)}${v === best ? " 🏆" : ""}</b>`}</span></div>`;
+    }).join("")}</div>`;
+  };
+  return `<div class="card"><b>⚖️ ${esc(T("Main × substitutos"))}</b>
+    ${col("gp_h", "Lucro por hora", (v) => kk(v) + "/h")}
+    ${col("xp_h", "XP por hora", (v) => kk(v) + "/h")}
+    <div class="hint">${esc(T("Mesmo período, só lootsplits em party. Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser (— quando não há)."))}</div>
+    <div class="hint" data-i18n-skip>${rows.map((r) => esc(tf("{0}: {1} hunts · {2}", r.name, r.hunts, hrs(r.hours)))).join(" · ")}</div></div>`;
 }
 document.addEventListener("change", async (e) => {
   const cb = e.target.closest("[data-ms-toggle]");

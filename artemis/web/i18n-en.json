@@ -2168,5 +2168,9 @@
 "Depois dá para mudar em ⚙️ Ajustes deste lootsplit → 🔁 Substituições.": "You can change it later in ⚙️ Settings for this lootsplit → 🔁 Substitutions.",
 "As transferências desta hunt são só as suas, logo acima.": "This hunt's transfers are only yours, just above.",
 "{0} no lugar de {1} (uma parte só)": "{0} in place of {1} (one share)",
-"💸 Os outros acertos da PT": "💸 The party's other payments"
+"💸 Os outros acertos da PT": "💸 The party's other payments",
+"Main × substitutos": "Main × substitutes",
+"Lucro por hora": "Profit per hour",
+"Mesmo período, só lootsplits em party. Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser (— quando não há).": "Same period, party lootsplits only. Profit per hour: each one's share divided by the hours. XP per hour: only in hunts with a Hunt Analyser (— when there is none).",
+"{0}: {1} hunts · {2}": "{0}: {1} hunts · {2}"
 }
