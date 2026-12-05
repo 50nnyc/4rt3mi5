@@ -681,6 +681,19 @@
   .cal-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .cal-item:last-child { border-bottom: 0; }
   .cal-sw { flex: none; width: 14px; height: 14px; border-radius: 4px; margin-top: 4px; }
+  /* 0.36.0: 🔁 substituições e Meus substitutos */
+  .repl-box { display: grid; gap: 8px; margin-top: 10px; }
+  .repl-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; align-items: center; }
+  .repl-row select, .ms-set select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; }
+  @media (max-width: 520px) { .repl-row { grid-template-columns: 1fr; gap: 4px; } }
+  .ms-chars { display: grid; gap: 6px; margin-top: 6px; }
+  .ms-set { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ms-set select { width: auto; flex: 1 1 160px; }
+  .ms-places { display: grid; gap: 8px; }
+  .ms-place { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px;
+    border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; cursor: pointer; }
+  .ms-place:hover, .ms-place:focus-visible { border-color: var(--gold); }
+  .ms-pick { margin: 4px 0 8px; }
   .cal-ic { width: 11px; height: 11px; margin-left: 3px; vertical-align: -1px; }
   .cal-swi { width: 16px; height: 16px; border-radius: 0; margin-top: 3px; }
 
@@ -1086,6 +1099,8 @@
     <button class="item" data-page="stamina"><span class="ic">🔋</span>Stamina Recover</button>
     <!-- 0.23.0: alguém jogou no seu personagem (link de envio / jogador autorizado) -->
     <button class="item" data-page="subs"><span class="ic">🤝</span>Substituições <span class="badge hidden" id="subsBadge" title="Envios novos pelo seu link"></span></button>
+    <!-- 0.36.0: personagens da conta que o dono joga como substituto, com o dashboard deles -->
+    <button class="item" data-page="mysubs"><span class="ic">🔁</span>Meus substitutos</button>
     <div class="group">Histórico</div>
     <button class="item" data-page="myhunts"><span class="ic">📜</span>Minhas hunts</button>
     <button class="item" data-page="mybosses"><span class="ic">💀</span>Meus bosses</button>
@@ -1142,6 +1157,13 @@
     </div>
 
     <!-- 0.35.5: metas, evolução, comparação de hunts, previsão de level, recordes e lista de venda saíram do Stacker -->
+    <!-- 0.36.0: 🔁 Meus substitutos -->
+    <div id="pageMySubs" class="hidden">
+      <h1>🔁 Meus substitutos</h1>
+      <p class="muted" style="margin-top:-4px">Marque os personagens da sua conta que você joga como substituto. Quando um deles
+        aparece num lootsplit junto de outro personagem seu, ele já vem marcado no lugar dele: os dois contam como uma parte só.</p>
+      <div id="mySubsResult"></div>
+    </div>
     <div id="pageProgress" class="hidden">
       <h1>🎯 Metas e progresso</h1>
       <p class="muted" style="margin-top:-4px">Suas metas, a evolução das semanas, onde você rende mais, quando chega ao próximo level, seus recordes e o que vender.</p>

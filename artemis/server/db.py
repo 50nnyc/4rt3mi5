@@ -575,6 +575,14 @@ CREATE TABLE IF NOT EXISTS hunt_tags (
     created_at  TEXT NOT NULL,
     PRIMARY KEY (kind, hunt_id, name_key, tag)
 );
+-- 0.36.0: 🔁 Meus substitutos — personagens da conta (fora o main) que o dono joga como substituto
+CREATE TABLE IF NOT EXISTS my_subs (
+    key         TEXT NOT NULL REFERENCES access_keys(key) ON DELETE CASCADE,
+    name_key    TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    created_at  TEXT NOT NULL,
+    PRIMARY KEY (key, name_key)
+);
 -- 0.23.0: alguém tentou vincular um personagem que já está em outra conta (aviso ao dono)
 CREATE TABLE IF NOT EXISTS char_claims (
     name_key  TEXT NOT NULL,
@@ -1544,10 +1552,12 @@ class Store:
         row = self._conn.execute("SELECT rules_json FROM hunt_rules WHERE kind = ? AND hunt_id = ?", (kind, hunt_id)).fetchone()
         return json.loads(row[0]) if row else None
 
-    def set_split_rules(self, kind: str, hunt_id: int, rules: dict | None, by_key: str) -> None:
-        """Novas regras mudam os valores: as marcações de "já paguei" daquela hunt são zeradas."""
+    def set_split_rules(self, kind: str, hunt_id: int, rules: dict | None, by_key: str, keep_paid: bool = False) -> None:
+        """Novas regras mudam os valores: as marcações de "já paguei" daquela hunt são zeradas
+        (0.36.0: keep_paid quando a divisão não muda, ex.: responder "não houve substituição")."""
         with self._lock:
-            self._conn.execute("DELETE FROM hunt_payments WHERE kind = ? AND hunt_id = ?", (kind, hunt_id))
+            if not keep_paid:
+                self._conn.execute("DELETE FROM hunt_payments WHERE kind = ? AND hunt_id = ?", (kind, hunt_id))
             if rules:
                 self._conn.execute("INSERT OR REPLACE INTO hunt_rules VALUES (?, ?, ?, ?, ?)",
                                    (kind, hunt_id, json.dumps(rules), _iso(utcnow()), by_key))
@@ -3320,6 +3330,35 @@ class Store:
             " + (SELECT COUNT(*) FROM hunts WHERE uploader_key = ? AND via IS NOT NULL AND created_at >= ?)"
             " + (SELECT COUNT(*) FROM boss_hunts WHERE uploader_key = ? AND via IS NOT NULL AND created_at >= ?)",
             (owner_key, s) * 5).fetchone()[0]
+
+    # ------------------------------------------------------------------ 0.36.0: 🔁 meus substitutos
+    def my_subs(self, key: str) -> list[dict]:
+        """Substitutos da conta que ainda estão vinculados a ela (desvincular o personagem tira ele daqui)."""
+        return [dict(r) for r in self._conn.execute(
+            "SELECT s.name, s.created_at FROM my_subs s JOIN key_chars c ON c.key = s.key AND c.name_key = s.name_key "
+            "WHERE s.key = ? ORDER BY s.name COLLATE NOCASE", (key,))]
+
+    def set_my_sub(self, key: str, name: str, on: bool) -> None:
+        with self._lock:
+            if on:
+                self._conn.execute("INSERT OR IGNORE INTO my_subs VALUES (?, ?, ?, ?)", (key, name_key(name), name, _iso(utcnow())))
+            else:
+                self._conn.execute("DELETE FROM my_subs WHERE key = ? AND name_key = ?", (key, name_key(name)))
+            self._conn.commit()
+
+    def sub_owners(self, names: list[str]) -> dict[str, str]:
+        """{name_key do substituto: código da conta que o cadastrou} (só personagens ainda vinculados à conta)."""
+        keys = sorted({name_key(n) for n in names})
+        if not keys:
+            return {}
+        marks = ",".join("?" * len(keys))
+        return {r["name_key"]: r["key"] for r in self._conn.execute(
+            f"SELECT s.name_key, s.key FROM my_subs s JOIN key_chars c ON c.key = s.key AND c.name_key = s.name_key "
+            f"WHERE s.name_key IN ({marks})", keys)}
+
+    def main_char(self, key: str) -> str | None:
+        row = self._conn.execute("SELECT main_char FROM access_keys WHERE key = ?", (key,)).fetchone()
+        return row[0] if row else None
 
     # marcações por jogador num lootsplit
     def tags_for(self, kind: str, hunt_ids: list[int]) -> dict[int, list[dict]]:

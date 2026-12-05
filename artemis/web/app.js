@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.35.6";
+const APP_VERSION = "0.36.0";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -1232,6 +1232,8 @@ function go(page, opts = {}) {
   $("#pageStamina").classList.toggle("hidden", page !== "stamina");
   $("#pageProgress").classList.toggle("hidden", page !== "progress");
   if (page === "progress") loadProgress();
+  $("#pageMySubs").classList.toggle("hidden", page !== "mysubs");
+  if (page === "mysubs") loadMySubs();
   if (page === "stamina") paintStamina();  // 0.35.0: redesenha ao voltar (o idioma pode ter mudado)
   $("#pageGear").classList.toggle("hidden", page !== "gear");
   $("#gearItem").classList.toggle("hidden", !isHardcore());
@@ -1423,18 +1425,23 @@ function actionBox(v, h) {
     ${v.gets.map((t) => `<div class="tx row"><span>de <b>${esc(t.payer)}</b> · <b>${fmt(t.amount)}</b></span>${h ? paidButton(h, t) : ""}</div>`).join("")}</div>`;
   return `<div class="action none"><div class="title">Nada a transferir nesta hunt</div></div>`;
 }
-function transfersBox(h) {
+function transfersBox(h, skip = "") {
   if (!h.transfers.length) return `<p class="muted">Ninguém precisa transferir.</p>`;
   const pending = h.transfers.filter((t) => !t.paid_at).length;
+  // 0.36.0: as transferências de quem está vendo já aparecem no quadro dele (actionBox): aqui ficam só as dos outros
+  const key = skip.toLowerCase();
+  const list = key ? h.transfers.filter((t) => t.payer.toLowerCase() !== key && t.receiver.toLowerCase() !== key) : h.transfers;
   return (h.id ? `<div class="muted" style="font-size:13px; margin-bottom:4px">${pending ? `⏳ ${pending} de ${h.transfers.length} transferências ainda não foram marcadas como pagas.` : "✔ Todas as transferências foram pagas."}</div>` : "")
-    + h.transfers.map((t) => `<div class="tx"><div class="row"><span><b>${esc(t.payer)}</b>${whoTags(h, t.payer)} → <b>${esc(t.receiver)}</b>${whoTags(h, t.receiver)}</span><b class="gold">${fmt(t.amount)}</b></div>
+    + (!list.length ? `<p class="muted" style="margin:0">${esc(T("As transferências desta hunt são só as suas, logo acima."))}</p>` : "")
+    + list.map((t) => `<div class="tx"><div class="row"><span><b>${esc(t.payer)}</b>${whoTags(h, t.payer)} → <b>${esc(t.receiver)}</b>${whoTags(h, t.receiver)}</span><b class="gold">${fmt(t.amount)}</b></div>
     <div class="row"><code>${esc(t.command)}</code><button class="copy" data-copy="${esc(t.command)}">Copiar</button></div>
     ${h.id ? `<div class="row" style="justify-content:flex-end">${paidButton(h, t)}</div>` : ""}</div>`).join("");
 }
 function rulesLine(h) {
   if (!h.rules) return "";
   const parts = [...h.rules.excluded.map((n) => `${esc(n)} fora da divisão`),
-                 ...Object.entries(h.rules.fixed).map(([n, v]) => `${esc(n)} fica com ${kk(v)} fixo`)];
+                 ...Object.entries(h.rules.fixed).map(([n, v]) => `${esc(n)} fica com ${kk(v)} fixo`),
+                 ...Object.entries(h.rules.merged || {}).map(([a, b]) => esc(tf("{0} no lugar de {1} (uma parte só)", a, b)))];
   return `<div class="banner ok" style="margin-top:8px">⚖️ Regras de divisão: ${parts.join("; ")}. Quem divide igual fica com ${fmt(h.profit_each)} gp.</div>`;
 }
 /** ⚖️ Regras de divisão (só quem enviou o lootsplit edita). */
@@ -1534,9 +1541,26 @@ function whoTags(h, name) {
   const t = (h.tags || {})[name];
   if (!t) return "";
   let out = "";
+  const p = (h.players || []).find((x) => x.name === name) || {};
   if (t.other) out += `<span class="who other" title="${t.played_by ? esc(`Jogado por ${t.played_by}`) : "Jogado por outra pessoa"}">${t.played_by ? "🤝 " + esc(t.played_by) : "🤝 outra pessoa"}</span>`;
-  if (t.sub) out += `<span class="who sub" title="${t.sub.auto ? "Descoberto pelo app: não é da formação de sempre" : "Marcado pela PT"}">${t.sub.for ? esc(`🔁 no lugar de ${t.sub.for}`) : "🔁 substituto"}</span>`;
+  // 0.36.0: entrou no lugar de alguém do lootsplit: os dois dividem a mesma parte
+  if (p.merged_into) out += `<span class="who sub" title="${esc(T("Divide a mesma parte"))}" data-i18n-skip>${esc(tf("🔁 no lugar de {0}", p.merged_into))}</span>`;
+  else if (t.sub) out += `<span class="who sub" title="${t.sub.auto ? "Descoberto pelo app: não é da formação de sempre" : "Marcado pela PT"}">${t.sub.for ? esc(`🔁 no lugar de ${t.sub.for}`) : "🔁 substituto"}</span>`;
   return out;
+}
+/** 0.36.0: 🔁 substituições do lootsplit — um lugar só (Ajustes). Quem enviou edita; o resto da PT só vê. */
+function replBox(h) {
+  if (!h.id || h.kind === "boss" || !h.in_party) return "";
+  const merged = Object.entries(h.replacements || {});
+  const absent = h.players.filter((p) => !p.merged_into && ((h.tags || {})[p.name] || {}).sub_manual === "sub").map((p) => p.name);
+  const lines = [...merged.map(([a, b]) => tf("🔁 {0} entrou no lugar de {1} (uma parte só)", a, b)),
+    ...absent.map((a) => tf("🔁 {0} entrou no lugar de alguém que não veio", a))];
+  const sug = Object.keys(h.repl_suggest || {}).length && h.replacements == null;
+  const status = lines.length ? lines.map((l) => `<div data-i18n-skip>${esc(l)}</div>`).join("")
+    : `<span class="muted">${esc(T(h.replacements == null ? "Ainda não informado." : "Ninguém substituiu ninguém."))}</span>`;
+  return `<div class="card sub"><div class="row"><b>🔁 ${esc(T("Substituições"))}</b>
+      ${h.can_delete ? `<button class="btn2" type="button" data-add="hunt:${h.id}:subs">${esc(T(h.replacements == null ? "Informar" : "Editar"))}</button>` : ""}</div>
+    ${status}${sug ? `<div class="hint">${esc(T("🔗 Há um substituto cadastrado de alguém da PT: toque em Informar para conferir."))}</div>` : ""}</div>`;
 }
 /** 0.23.0: lootsplit enviado por quem não estava na PT: um membro assume. */
 function claimBanner(h) {
@@ -1550,21 +1574,25 @@ function tagsBox(h) {
   if (!h.id || !h.in_party && h.kind !== "boss") return "";
   if (h.kind === "boss" && !h.players.some((p) => isMine(p.name))) return "";
   const ref = huntRef(h);
-  const rows = h.players.map((p) => {
+  // 0.36.0: em hunt, o 🔁 substituto fica só em 🔁 Substituições (replBox); aqui sobra o 🤝 "não fui eu que joguei"
+  const withSub = h.kind === "boss";
+  const players = withSub ? h.players : h.players.filter((p) => isMine(p.name));
+  if (!players.length) return "";
+  const rows = players.map((p) => {
     const t = (h.tags || {})[p.name] || {}, mine = isMine(p.name);
     const sub = t.sub_manual === "sub" ? "yes" : t.sub_manual === "nosub" ? "no" : "auto";
     const autoLabel = t.sub && t.sub.auto ? "🔁 Automático (substituto)" : "Automático";
     return `<div class="tags-row" data-tag-player="${esc(p.name)}"><b>${vdot(p.name)}${esc(p.name)}</b>
-      <select data-tag-sub aria-label="${esc(`Substituto: ${p.name}`)}">
+      ${withSub ? `<select data-tag-sub aria-label="${esc(`Substituto: ${p.name}`)}">
         <option value="auto"${sub === "auto" ? " selected" : ""}>${autoLabel}</option>
         <option value="yes"${sub === "yes" ? " selected" : ""}>🔁 É substituto</option>
-        <option value="no"${sub === "no" ? " selected" : ""}>Não é substituto</option></select>
+        <option value="no"${sub === "no" ? " selected" : ""}>Não é substituto</option></select>` : ""}
       ${mine ? `<label class="check-row"><input type="checkbox" data-tag-other${t.other ? " checked" : ""}> 🤝 Não fui eu que joguei</label>
         <input type="text" data-tag-by maxlength="40" placeholder="Quem jogou (opcional)" value="${esc(t.played_by || "")}"
           class="${t.other ? "" : "hidden"}" autocomplete="off" aria-label="Quem jogou (opcional)">` : ""}</div>`;
   }).join("");
-  return `<details style="margin-top:10px"><summary class="link">🤝 Substitutos e quem jogou ▾</summary>
-    <p class="hint">🔁 Substituto: quem entrou no lugar de alguém da PT de sempre (o app tenta descobrir sozinho).
+  return `<details style="margin-top:10px"><summary class="link">${withSub ? "🤝 Substitutos e quem jogou ▾" : "🤝 Quem jogou ▾"}</summary>
+    <p class="hint">${withSub ? "🔁 Substituto: quem entrou no lugar de alguém da PT de sempre (o app tenta descobrir sozinho). " : ""}
       🤝 Não fui eu que joguei: outra pessoa jogou no seu personagem; esta hunt sai das suas comparações de desempenho.</p>
     <div class="tags-grid" data-tags="${ref}">${rows}</div>
     <div class="row" style="justify-content:flex-start; margin-top:8px"><button class="btn2" data-tags-save="${ref}">Salvar marcações</button></div>
@@ -1592,8 +1620,8 @@ document.addEventListener("click", async (e) => {
         const name = row.dataset.tagPlayer, t = (h.tags || {})[name] || {};
         const before = t.sub_manual === "sub" ? "yes" : t.sub_manual === "nosub" ? "no" : "auto";
         const body = { name };
-        const sub = row.querySelector("[data-tag-sub]").value;
-        if (sub !== before) body.sub = sub;
+        const subSel = row.querySelector("[data-tag-sub]");
+        if (subSel && subSel.value !== before) body.sub = subSel.value;
         const other = row.querySelector("[data-tag-other]");
         if (other) {
           const by = row.querySelector("[data-tag-by]").value.trim();
@@ -1616,7 +1644,7 @@ function partyTable(h, name) {
     ${h.players.map((p) => `<tr class="${p.name.toLowerCase() === key ? "me" : ""}">
       <td>${vdot(p.name)}${esc(p.name)}${p.is_leader ? " 👑" : ""}${whoTags(h, p.name)}</td><td>${kk(p.loot)}</td><td>${kk(p.supplies)}</td><td>${kk(p.balance)}</td>
       <td>${kk(p.damage)}</td><td>${kk(p.healing)}</td>
-      <td class="${p.diff > 0 ? "neg" : p.diff < 0 ? "pos" : ""}">${p.diff > 0 ? "paga " + kk(p.diff) : p.diff < 0 ? "recebe " + kk(-p.diff) : "—"}</td></tr>`).join("")}
+      <td class="${p.diff > 0 ? "neg" : p.diff < 0 ? "pos" : ""}">${p.merged_into ? `<span class="muted" data-i18n-skip>${esc(tf("na parte de {0}", p.merged_into))}</span>` : p.diff > 0 ? "paga " + kk(p.diff) : p.diff < 0 ? "recebe " + kk(-p.diff) : "—"}</td></tr>`).join("")}
   </table></div>`;
 }
 /** 0.33.3: o gasto invisível não muda o lucro da hunt; embaixo dele vai o lucro já deduzido (só informação). */
@@ -1726,7 +1754,7 @@ function historyItem(h, name) {
         <span class="${h.profit_each >= 0 ? "gold" : "neg"}">${kk(h.profit_each)} cada (${kk(h.profit_each_per_hour)}/h)</span></div>
       <div class="muted hl-place">${h.place ? `📍 <span data-i18n-skip>${placeLink(h.place.name)}</span>` : `<span class="muted">📍 sem local</span>`}${dup}</div>
     </summary>${dupBox(h)}${claimBanner(h)}${rulesLine(h)}${actionBox(v, h)}
-    <h2>💸 Quem paga quem</h2>${transfersBox(h)}
+    <h2>${v.inParty && (v.totalPay || v.totalGet) ? "💸 Os outros acertos da PT" : "💸 Quem paga quem"}</h2>${transfersBox(h, v.inParty ? name : "")}
     <h2>👥 Jogadores</h2>${partyTable(h, name)}
     <div class="boss-tools">${chartToggle(h, name)} ${shareMenuButton(h)}</div>
     ${partyShared(h)}${huntPlaceRow(h)}
@@ -1734,7 +1762,7 @@ function historyItem(h, name) {
 }
 /** 0.35.3: regras, substitutos e apagar ficam juntos no fim do cartão (antes vinham misturados com o acerto). */
 function lootAdjust(h) {
-  const body = `${rulesBox(h)}${tagsBox(h)}${deleteButton(h)}`;
+  const body = `${replBox(h)}${rulesBox(h)}${tagsBox(h)}${deleteButton(h)}`;
   return body.trim() ? `<h2>⚙️ Ajustes deste lootsplit</h2>${body}` : "";
 }
 /** 0.20.0: local do lootsplit (quem enviou define; os outros só veem). */
@@ -2231,11 +2259,12 @@ function lootNextStep(h) {
   if (t === "novato") return `<div class="card"><b>🌱 Pronto!</b><p class="muted" style="margin:4px 0 0">O lootsplit da sua PT ficou salvo.
     Pode fechar e seguir a vida: ele fica no 🏠 Início e em 🗺️ Hunts (Party) quando quiser ver de novo.</p></div>`;
   const own = (list) => (list || []).some((x) => x.name.toLowerCase() === (S.nick || "").toLowerCase());
-  const has = { place: !!h.place, session: own(h.member_sessions), input: own(h.inputs), set: !!h.my_set };
-  const order = ["place", "session", ...(isHardcore(t) ? ["input", "set"] : [])];
-  const label = { place: "📍 Inserir a hunt", session: "📈 Hunt Analyser", input: "🛡️ Input Analyser", set: "⚔️ Set de imbuements" };
+  const has = { place: !!h.place, session: own(h.member_sessions), input: own(h.inputs), set: !!h.my_set, subs: h.replacements != null };
+  // 0.36.0: depois do Input Analyser, quem enviou diz se houve substituição (muda a divisão)
+  const order = ["place", "session", ...(isHardcore(t) ? ["input"] : []), ...(h.can_delete ? ["subs"] : []), ...(isHardcore(t) ? ["set"] : [])];
+  const label = { place: "📍 Inserir a hunt", session: "📈 Hunt Analyser", input: "🛡️ Input Analyser", set: "⚔️ Set de imbuements", subs: "🔁 Substituições" };
   const done = { place: h.place ? `📍 ${placeLink(h.place.name)}` : "", session: "📈 Hunt Analyser ✔", input: "🛡️ Input Analyser ✔",
-    set: h.my_set ? `⚔️ ${esc(h.my_set.set_name || T("sem set"))} ✔` : "" };
+    set: h.my_set ? `⚔️ ${esc(h.my_set.set_name || T("sem set"))} ✔` : "", subs: "🔁 Substituições ✔" };
   const canPlace = h.can_delete;  // só quem enviou o lootsplit escolhe o local
   const pending = order.filter((s) => !has[s] && (s !== "place" || canPlace));
   const next = pending[0];
@@ -2246,20 +2275,23 @@ function lootNextStep(h) {
     return `<button class="btn2${gold}" data-loot-step="${s}" data-hunt="${h.id}" type="button">${label[s]}</button>`;
   };
   const intro = isHardcore(t)
-    ? (next ? "🔥 Complete a sua hunt: siga o botão dourado. Primeiro a hunt, depois o Hunt Analyser, o Input Analyser e por fim o set de imbuements." : "🔥 Tudo preenchido ✔")
+    ? (next ? "🔥 Complete a sua hunt: siga o botão dourado. Primeiro a hunt, depois o Hunt Analyser, o Input Analyser, as substituições e por fim o set de imbuements." : "🔥 Tudo preenchido ✔")
     : (pending.length ? "⚔️ Quer completar? Diga em qual hunt foi e junte o seu Hunt Analyser." : "⚔️ Tudo preenchido ✔");
   return `<div class="card"><b>${intro}</b><div class="nextstep">${order.map(btn).join("")}</div>
     ${pending.length ? `<div class="hint">Não precisa ser agora: o que você não preencher fica salvo e dá para completar depois.</div>` : ""}</div>`;
 }
+/** 0.36.0: depois de colar, o lootsplit aparece uma vez só: o aviso e o que falta completar ficam aqui em cima, e a
+ *  hunt (quem paga quem, jogadores, ajustes) é o cartão dela na lista logo abaixo, já aberto e no topo. */
 function renderLoot(h) {
   S.lastLoot = h.id;
   S.lastHunts = [h];
   const el = $("#lootResult");
+  const msgs = partyMessages(h);
   el.innerHTML = `${S.lootBanner ? `<div class="banner ok"><div>${esc(S.lootBanner)}</div>${S.lootNote ? `<div class="hint">🔁 ${esc(S.lootNote)}</div>` : ""}</div>` : ""}
-    ${quickTransfers(h)}${partyMessages(h)}${lootNextStep(h)}
-    <h2>Detalhes</h2>${huntCard(h, S.nick, "Resultado")}`;
-  countUp(el);
-  paintVocations(el);
+    ${lootNextStep(h)}
+    ${msgs ? `<details class="card" data-k="lootmsg:${h.id}"><summary class="row"><b>${esc(T("💬 Mensagem para quem não tem o app"))}</b><span class="muted">▾</span></summary>${msgs}</details>` : ""}`;
+  Object.assign(HL, { filter: "all", q: "", shown: Math.max(HL.shown || 0, HL_STEP), pin: h.id, openId: h.id });
+  const s = $("#huntSearch"); if (s) s.value = "";
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-loot-step]");
@@ -2280,6 +2312,7 @@ function autoLootFlow(h) {
   if (!h.place && h.can_delete) steps.push("place");
   if (!own(h.member_sessions)) steps.push("session");
   if (!own(h.inputs)) steps.push("input");
+  if (h.can_delete && h.replacements == null) steps.push("subs");  // 0.36.0
   if (!h.my_set) steps.push("set");
   if (!steps.length) return;
   startFlow("hunt", h.id, { chain: steps, placeId: h.place ? h.place.id : 0, after: () => refreshAfterFlow("hunt") });
@@ -2377,6 +2410,8 @@ function paintHuntList() {
     return k !== "all" && !n && HL.filter !== k ? "" : `<button type="button" data-hl-filter="${k}" class="${HL.filter === k ? "on" : ""}">${t} <span class="muted">${n}</span></button>`;
   }).join("");
   const list = HL.all.filter(hlMatch);
+  const focus = HL.openId ? list.findIndex((h) => h.id === HL.openId) : -1;
+  if (focus > 0) list.unshift(...list.splice(focus, 1));  // 0.36.0: a hunt que acabou de ser enviada fica no topo
   if (!list.length) {
     rows.innerHTML = `<p class="muted">${HL.q || HL.filter !== "all" ? "Nenhuma hunt com esse filtro. Limpe a busca ou escolha “Todas”." : "Nenhuma hunt ainda."}</p>`;
     return;
@@ -2392,6 +2427,10 @@ function paintHuntList() {
   if (list.length > shown.length) html += `<button class="btn2" data-hl-more style="width:100%; margin-top:6px">${tf("Mostrar mais ({0})", list.length - shown.length)}</button>`;
   rows.innerHTML = html;
   paintVocations(rows);
+  if (HL.openId) {  // aberta logo depois de colar (sem rolar a tela: quem rola é o envio)
+    const d = rows.querySelector(`details[data-hid="${HL.openId}"]`);
+    if (d) d.open = true;
+  }
   if (HL.openFirst) {  // vindo de um aviso: já abre a hunt para tratar e leva a tela até ela
     HL.openFirst = false;
     const first = rows.querySelector("details");
@@ -2455,7 +2494,7 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("click", async (e) => {
   const f = e.target.closest("[data-hl-filter]");
-  if (f) { HL.filter = f.dataset.hlFilter; HL.shown = HL_STEP; HL.pin = 0; return paintHuntList(); }
+  if (f) { HL.filter = f.dataset.hlFilter; HL.shown = HL_STEP; HL.pin = 0; HL.openId = 0; return paintHuntList(); }
   if (e.target.closest("[data-hl-more]")) { HL.shown += HL_STEP; return paintHuntList(); }
   const go = e.target.closest("[data-hl-go]");
   if (go) { HL.filter = go.dataset.hlGo; HL.shown = HL_STEP; HL.q = ""; HL.openFirst = true; return; }  // a navegação (data-page-link) abre a lista já filtrada, com a primeira hunt aberta
@@ -2577,6 +2616,101 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-hi-type]");
   if (t) { HI.type = t.dataset.hiType; HI.shown = HI_STEP; paintHistory(); return; }
   if (e.target.closest("[data-hi-more]")) { HI.shown += HI_STEP; paintHistory(); }
+});
+
+/* ---------- 0.36.0: 🔁 Meus substitutos (cadastro + dashboard) ---------- */
+const MS = { days: 0, sub: "", data: null };
+const MS_DAYS = [[0, "Tudo"], [7, "7d"], [30, "30d"], [90, "90d"], [360, "360d"]];
+const msH = (s) => hrs((s || 0) / 3600);
+async function loadMySubs(opts = {}) {
+  const el = $("#mySubsResult");
+  if (!el) return;
+  if (!opts.quiet && !Keep.active()) el.innerHTML = skeleton("stack");
+  let d;
+  try { d = await api("GET", `/api/mysubs?days=${MS.days}`); }
+  catch (err) { if (err.status !== 401) el.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
+  if (S.page !== "mysubs") return;
+  MS.data = d;
+  if (MS.sub && !d.subs.some((s) => s.name === MS.sub)) MS.sub = "";
+  el.innerHTML = msManage(d) + (d.subs.length ? msDashboard(d) : "");
+  countUp(el);
+}
+function msManage(d) {
+  const alts = d.chars.filter((c) => !c.main);
+  const rows = alts.map((c) => `<label class="check-row ms-char"><input type="checkbox" data-ms-toggle="${esc(c.name)}"${c.sub ? " checked" : ""}>
+      <b data-i18n-skip>${esc(c.name)}</b> <span class="muted">${c.sub ? esc(T("🔁 substituto")) : ""}</span></label>`).join("");
+  return `<details class="card" data-k="ms:manage"${d.subs.length ? "" : " open"}><summary class="row"><b data-i18n-skip>${esc(tf("⚙️ Personagens substitutos ({0})", d.subs.length))}</b><span class="muted">▾</span></summary>
+    <p class="hint" data-i18n-skip>${esc(tf("Main: {0} (não pode ser substituto). Para incluir outro personagem, vincule em 👤 Meus personagens.", d.main || "—"))}</p>
+    ${alts.length ? `<div class="ms-chars">${rows}</div>` : `<p class="muted">${esc(T("Esta conta só tem o main. Vincule outro personagem em 👤 Meus personagens."))}</p>
+      <button class="btn2" data-page-link="chars" type="button">👤 Meus personagens</button>`}
+    <div class="err" id="msErr"></div></details>`;
+}
+function msNet(s, hard) {
+  if (!hard) return "";
+  if (!s.hunts) return "";
+  if (!s.missing_set) return "";
+  const part = s.with_set ? ` <span class="muted">(${esc(tf("líquido est. {0} em {1} de {2} hunts", kk(s.net), s.with_set, s.hunts))})</span>` : "";
+  const opts = s.sets.map((x) => `<option value="${x.id}" data-i18n-skip>${esc(x.name)}</option>`).join("");
+  return `${part}<div class="ms-set">${s.sets.length
+    ? `<select data-ms-set-sel="${esc(s.name)}" aria-label="${esc(T("Set usado"))}">${opts}</select>
+       <button class="btn2" type="button" data-ms-set="${esc(s.name)}">${esc(tf("⚔️ Usar nas {0} hunts sem set", s.missing_set))}</button>`
+    : `<button class="btn2" type="button" data-ms-newset="${esc(s.name)}">⚔️ ${esc(T("Cadastrar o set deste personagem"))}</button>`}</div>`;
+}
+function msNumbers(s, hard) {
+  const raw = s.raw_xp ? ` <span class="muted">(raw ${kk(s.raw_xp)})</span>` : "";
+  const effRaw = s.raw_effective != null ? ` <span class="muted">(raw ${kk(s.raw_effective)})</span>` : "";
+  return statGrid([
+    [T("Horas caçadas"), `${msH(s.seconds)}${s.estimated_seconds ? ` <span class="muted" title="${esc(T("Sem o Hunt Analyser do personagem, conta a duração do lootsplit inteiro"))}">*</span>` : ""}`],
+    [T("Hunts"), fmt(s.hunts)],
+    [T("XP estimada"), s.with_session || s.xp ? `${kk(s.xp)}${raw}` : `<span class="muted">${esc(T("sem Hunt Analyser"))}</span>`],
+    [`${T("XP efetiva")} (24h)`, s.xp_effective != null ? `${kk(s.xp_effective)}${effRaw}` : `<span class="muted">${esc(T("fora do highscore"))}</span>`],
+    [T("Lucro bruto"), `<span class="${s.gross >= 0 ? "gold" : "neg"}">${kk(s.gross)}</span>${hard && !s.missing_set && s.hunts ? ` <span class="muted">(${esc(tf("líquido est. {0}", kk(s.net)))})</span>` : ""}`],
+  ]);
+}
+function msDashboard(d) {
+  const t = d.total, hard = d.hardcore;
+  const seg = `<div class="seg" role="tablist">${MS_DAYS.map(([v, l]) => `<button type="button" data-ms-days="${v}" class="${v === MS.days ? "on" : ""}" aria-selected="${v === MS.days}">${esc(T(l))}</button>`).join("")}</div>`;
+  const totals = `<div class="card"><b>📊 ${esc(T("Total como substituto"))}</b>${seg}${msNumbers({ ...t, with_session: t.xp, with_set: t.hunts - t.missing_set }, hard)}
+    ${t.estimated_seconds ? `<div class="hint">* ${esc(T("Horas estimadas: sem o Hunt Analyser do personagem, conta a duração do lootsplit inteiro."))}</div>` : ""}
+    <div class="hint">${esc(T("XP efetiva (24h): diferença de XP de um dia para o outro no highscore (só para quem aparece nele). Raw efetiva: estimada pela proporção raw/XP dos Hunt Analysers."))}</div></div>`;
+  const chips = `<div class="hl-chips ms-pick">${[["", T("Todos")], ...d.subs.map((s) => [s.name, s.name])].map(([v, l]) =>
+    `<button type="button" data-ms-sub="${esc(v)}" class="${v === MS.sub ? "on" : ""}" data-i18n-skip>${esc(l)}</button>`).join("")}</div>`;
+  const cards = d.subs.filter((s) => !MS.sub || s.name === MS.sub).map((s) => `<div class="card" data-k="ms:${esc(s.name)}">
+      <div class="row"><b data-i18n-skip>🔁 ${esc(s.name)}</b>${s.shared ? `<span class="muted">${esc(tf("🔗 {0} hunts dividindo a vaga", s.shared))}</span>` : ""}</div>
+      ${msNumbers(s, hard)}${msNet(s, hard)}
+      <h2>🗺️ ${esc(T("Hunts"))}</h2>
+      ${s.places.length ? `<div class="ms-places">${s.places.map((p) => `<button type="button" class="ms-place" data-ms-go="${esc(s.name)}" data-ms-q="${esc(p.name || "")}">
+          <b data-i18n-skip>📍 ${esc(p.name || T("sem local"))}</b>
+          <span class="muted" data-i18n-skip>${esc(tf("{0} hunts · {1} · {2}", p.hunts, msH(p.seconds), kk(p.gross)))}</span></button>`).join("")}</div>`
+        : `<p class="muted">${esc(T("Nenhum lootsplit com este personagem no período."))}</p>`}</div>`).join("");
+  return `${totals}<h2>👤 ${esc(T("Por personagem"))}</h2>${chips}${cards}`;
+}
+document.addEventListener("change", async (e) => {
+  const cb = e.target.closest("[data-ms-toggle]");
+  if (!cb) return;
+  cb.disabled = true;
+  try { await api("POST", "/api/mysubs", { name: cb.dataset.msToggle, on: cb.checked }); loadMySubs({ quiet: true }); }
+  catch (err) { cb.checked = !cb.checked; cb.disabled = false; if (err.status !== 401) $("#msErr").textContent = err.message; }
+});
+document.addEventListener("click", async (e) => {
+  const days = e.target.closest("[data-ms-days]");
+  if (days) { MS.days = +days.dataset.msDays; return loadMySubs({ quiet: true }); }
+  const pick = e.target.closest("[data-ms-sub]");
+  if (pick) { MS.sub = pick.dataset.msSub; $("#mySubsResult").innerHTML = msManage(MS.data) + msDashboard(MS.data); return; }
+  const goH = e.target.closest("[data-ms-go]");
+  if (goH) {  // leva para 📜 Minhas hunts, já no personagem e filtrado pela hunt (lá dá para editar como sempre)
+    await switchActiveChar(goH.dataset.msGo);
+    Object.assign(HI, { page: "myhunts", nick: S.nick, type: "party", q: goH.dataset.msQ, shown: HI_STEP });
+    return go("myhunts");
+  }
+  const ns = e.target.closest("[data-ms-newset]");
+  if (ns) { await switchActiveChar(ns.dataset.msNewset); G.back = { page: "mysubs" }; return openGear("sets"); }
+  const b = e.target.closest("[data-ms-set]");
+  if (!b) return;
+  const name = b.dataset.msSet, sel = document.querySelector(`[data-ms-set-sel="${CSS.escape(name)}"]`);
+  b.disabled = true;
+  try { await api("POST", `/api/mysubs/${encodeURIComponent(name)}/set`, { set_id: +sel.value }); loadMySubs({ quiet: true }); }
+  catch (err) { b.disabled = false; if (err.status !== 401) alert(err.message); }
 });
 
 /* ---------- hunt session stacker ---------- */
@@ -6077,8 +6211,74 @@ function nextFlowStep() {
     Flow.current = step;
     flowSetStep(head);
     return;
+  } else if (step === "subs") {
+    Flow.current = step;
+    flowSubsStep(head);
+    return;
   }
   Flow.current = step;
+}
+/** 0.36.0: "Houve players que substituíram outros players na hunt?" — quem enviou o lootsplit diz quem entrou no lugar
+ *  de quem. Personagem cadastrado em 🔁 Meus substitutos junto de outro da mesma conta já vem marcado. */
+async function flowSubsStep(head) {
+  let h = findHunt(Flow.id);
+  if (!h) {
+    try { h = (await api("GET", `/api/hunts/${encodeURIComponent(S.nick)}`)).hunts.find((x) => x.id === Flow.id); } catch {}
+  }
+  if (Flow.current !== "subs") return;
+  if (!h || !h.can_delete) return nextFlowStep();
+  Flow.hunt = h;
+  const sug = h.replacements == null ? (h.repl_suggest || {}) : {};
+  const pre = { ...sug, ...(h.replacements || {}) };
+  h.players.forEach((p) => { if (!pre[p.name] && ((h.tags || {})[p.name] || {}).sub_manual === "sub") pre[p.name] = "__absent__"; });
+  const open = Object.keys(pre).length > 0 || Flow.direct;
+  const rows = h.players.map((p) => `<label class="repl-row"><b data-i18n-skip>${vdot(p.name)}${esc(p.name)}</b>
+      <select data-repl="${esc(p.name)}" aria-label="${esc(tf("{0} entrou no lugar de", p.name))}">
+        <option value="">${esc(T("— não substituiu ninguém"))}</option>
+        ${h.players.filter((o) => o.name !== p.name).map((o) => `<option value="${esc(o.name)}"${pre[p.name] === o.name ? " selected" : ""} data-i18n-skip>${esc(tf("no lugar de {0}", o.name))}</option>`).join("")}
+        <option value="__absent__"${pre[p.name] === "__absent__" ? " selected" : ""}>${esc(T("no lugar de alguém que não veio"))}</option>
+      </select></label>`).join("");
+  const sugNote = Object.entries(sug).map(([a, b]) => tf("🔗 {0} está em 🔁 Meus substitutos da mesma conta de {1}: já marquei.", a, b));
+  openModal(`${head}<div class="flow-step"><b>🔁 ${esc(T("Houve players que substituíram outros players na hunt?"))}</b>
+    <p class="muted" style="margin:4px 0 0">${esc(T("Quem entrou no lugar de alguém deste lootsplit divide a mesma parte com ele: a divisão conta os dois como uma pessoa só."))}</p>
+    ${sugNote.map((n) => `<div class="hint" data-i18n-skip>${esc(n)}</div>`).join("")}
+    <div id="flowReplBox" class="repl-box${open ? "" : " hidden"}">${rows}</div>
+    <div class="row2">${open ? `<button class="btn" data-flow="subs-save" type="button">${esc(T("Salvar"))}</button>`
+      : `<button class="btn" data-flow="subs-yes" type="button">${esc(T("Sim"))}</button>`}
+      <button class="btn2" data-flow="subs-none" type="button">${esc(T(open ? "Ninguém substituiu" : "Não"))}</button></div>
+    <div class="hint">${esc(T("Depois dá para mudar em ⚙️ Ajustes deste lootsplit → 🔁 Substituições."))}</div>
+    <div class="err" id="flowErr"></div></div>`);
+}
+async function flowSubsAct(act, f) {
+  const err = $("#flowErr");
+  if (act === "subs-yes") {
+    $("#flowReplBox").classList.remove("hidden");
+    f.outerHTML = `<button class="btn" data-flow="subs-save" type="button">${esc(T("Salvar"))}</button>`;
+    return;
+  }
+  const merged = {}, absent = [];
+  if (act === "subs-save") {
+    document.querySelectorAll("#flowReplBox [data-repl]").forEach((s) => {
+      if (s.value === "__absent__") absent.push(s.dataset.repl);
+      else if (s.value) merged[s.dataset.repl] = s.value;
+    });
+  }
+  f.disabled = true;
+  try {
+    const r = await api("POST", `/api/hunt/${Flow.id}/replacements`, { merged, absent });
+    rememberHunt(r.hunt);
+    nextFlowStep();
+  } catch (ex) { f.disabled = false; if (ex.status !== 401 && err) err.textContent = ex.message; }
+}
+/** hunt já carregada na tela (lista, resultado do envio ou histórico) */
+function findHunt(id) {
+  return (HL.all || []).find((x) => x.id === id) || (S.lastHunts || []).find((x) => x.id === id)
+    || [...HUNTS_BY_ID.values()].find((x) => x.id === id && x.kind !== "boss");
+}
+function rememberHunt(h) {
+  if (!h) return;
+  HL.all = (HL.all || []).map((x) => (x.id === h.id ? { ...x, ...h } : x));
+  S.lastHunts = (S.lastHunts || []).map((x) => (x.id === h.id ? h : x));
 }
 /** 0.32.6: último passo (Hardcore): confirma o set de imbuements da hunt. Lembra o set de cada hunt e, depois de confirmado,
  *  passa a usá-lo sozinho; o botão ⚔️ Set usado na sessão continua lá para trocar. */
@@ -6154,6 +6354,7 @@ document.addEventListener("click", async (e) => {
   if (act === "skip") return nextFlowStep();
   if (act === "end") { Flow.steps = []; return nextFlowStep(); }  // fecha a sequência e mostra o que ficou salvo
   if (act.startsWith("set-")) return flowSetAct(act, f);
+  if (act.startsWith("subs-")) return flowSubsAct(act, f);
   if (act === "place-yes") {
     await showFlowPicker();
     f.closest(".row2").innerHTML = `<button class="btn" data-flow="place-save" type="button">Salvar</button><button class="btn2" data-flow="skip" type="button">Não</button>`;
@@ -6203,10 +6404,10 @@ function refreshAfterFlow(kind) {
   if (inHistory()) return loadHistory({ quiet: true });
   if (kind === "solo") return loadStack({ quiet: true });
   if (S.page === "home") return loadHome();
-  if (S.page === "loot" && S.lastLoot) {
-    return api("GET", `/api/hunts/${encodeURIComponent(S.nick)}`).then((d) => {
-      const h = d.hunts.find((x) => x.id === S.lastLoot);
-      if (h) { S.lootBanner = ""; renderLoot(h); }
+  if (S.page === "loot") {
+    return loadLootList().then(() => {
+      const h = S.lastLoot && HL.all.find((x) => x.id === S.lastLoot);
+      if (h) { S.lootBanner = ""; renderLoot(h); paintHuntList(); }
     }).catch(() => {});
   }
 }

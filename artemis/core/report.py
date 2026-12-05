@@ -69,20 +69,44 @@ def apply_rules(report: dict, rules: dict | None) -> dict:
     excluded = {names[n.lower()] for n in (rules or {}).get("excluded", []) if n.lower() in names}
     fixed = {names[n.lower()]: int(v) for n, v in (rules or {}).get("fixed", {}).items()
              if n.lower() in names and names[n.lower()] not in excluded}
-    if not excluded and not fixed:
+    merged = clean_merged(rules, names, excluded | set(fixed))
+    # 0.36.0: None = o líder ainda não respondeu se houve substituição; {} = respondeu que não houve
+    out["replacements"] = merged if rules is not None and "merged" in rules else None
+    out["slots"] = len(out["players"]) - len(merged)
+    if not excluded and not fixed and not merged:
         for p in out["players"]:
             p["profit"] = out["profit_each"]
         out["rules"] = None
         return out
-    share, transfers, diff, target = split_with_rules({p["name"]: p["balance"] for p in out["players"]}, excluded, fixed)
+    balances = {p["name"]: p["balance"] for p in out["players"] if p["name"] not in merged}
+    for sub, into in merged.items():  # quem substituiu ocupa a mesma vaga de quem saiu: uma parte só
+        balances[into] += next(p["balance"] for p in out["players"] if p["name"] == sub)
+    share, transfers, diff, target = split_with_rules(balances, excluded, fixed)
     duration = out.get("duration_seconds") or 0
     out.update(profit_each=share, profit_each_per_hour=round(share * 3600 / duration) if duration > 0 else 0,
-               rules={"excluded": sorted(excluded), "fixed": fixed},
+               rules={"excluded": sorted(excluded), "fixed": fixed, **({"merged": merged} if merged else {})},
                transfers=[{"payer": t.payer, "receiver": t.receiver, "amount": t.amount, "command": t.bank_command}
                           for t in transfers])
     for p in out["players"]:
-        p["diff"], p["profit"] = diff[p["name"]], target[p["name"]]
+        if p["name"] in merged:
+            p.update(diff=0, profit=0, merged_into=merged[p["name"]])
+        else:
+            p["diff"], p["profit"] = diff[p["name"]], target[p["name"]]
+            subs = sorted(s for s, t in merged.items() if t == p["name"])
+            if subs:
+                p["merged_with"] = subs
     return out
+
+
+def clean_merged(rules: dict | None, names: dict[str, str], blocked: set[str] = frozenset()) -> dict[str, str]:
+    """0.36.0: {substituto: substituído}, só com nomes do lootsplit, sem cadeia (quem foi substituído não substitui)
+    e sem quem está fora da divisão ou com valor fixo."""
+    out: dict[str, str] = {}
+    for a, b in ((rules or {}).get("merged") or {}).items():
+        sa, sb = names.get(str(a).lower()), names.get(str(b).lower())
+        if sa and sb and sa != sb and sa not in blocked and sb not in blocked:
+            out[sa] = sb
+    return {a: b for a, b in out.items() if b not in out and a not in out.values()}
 
 
 def profit_of(report: dict, name: str) -> int:
