@@ -2207,5 +2207,8 @@
   "⭐ no lugar de {0} (main)": "⭐ in place of {0} (main)",
   "⭐ no lugar de {0} (main, não veio)": "⭐ in place of {0} (main, absent)",
   "🔗 {0} é substituto ligado ao main {1}: já deixei marcado.": "🔗 {0} is a substitute linked to the main {1}: already marked.",
-  "🔁 {0} jogou no lugar do main {1}, que não estava na PT": "🔁 {0} played in place of the main {1}, who wasn't in the party"
+  "🔁 {0} jogou no lugar do main {1}, que não estava na PT": "🔁 {0} played in place of the main {1}, who wasn't in the party",
+  "Lucro líquido est.": "Est. net profit",
+  "Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser.": "Profit per hour: each one's share divided by the hours. XP per hour: only in hunts with a Hunt Analyser.",
+  "{0} gp por {1}": "{0} gp per {1}"
 }

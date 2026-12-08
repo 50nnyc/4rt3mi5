@@ -2207,5 +2207,8 @@
   "⭐ no lugar de {0} (main)": "⭐ вместо {0} (мейн)",
   "⭐ no lugar de {0} (main, não veio)": "⭐ вместо {0} (мейн, не было)",
   "🔗 {0} é substituto ligado ao main {1}: já deixei marcado.": "🔗 {0} — замена, привязанная к мейну {1}: уже отмечено.",
-  "🔁 {0} jogou no lugar do main {1}, que não estava na PT": "🔁 {0} играл вместо мейна {1}, которого не было в пати"
+  "🔁 {0} jogou no lugar do main {1}, que não estava na PT": "🔁 {0} играл вместо мейна {1}, которого не было в пати",
+  "Lucro líquido est.": "Чистая прибыль (оценка)",
+  "Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser.": "Прибыль в час: доля каждого, делённая на часы. Опыт в час: только в охотах с Hunt Analyser.",
+  "{0} gp por {1}": "{0} gp за {1}"
 }

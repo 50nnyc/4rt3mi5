@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.36.3";
+const APP_VERSION = "0.36.4";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -1087,6 +1087,10 @@ I18N.onChange(async () => {
   if (S.page === "loot") loadLootList();
   if (S.page === "hunts") loadHunts();
   if (S.page === "chars") renderChars();
+  // 0.36.4: estas telas também montam frases no idioma da hora (antes ficavam em português até sair e voltar)
+  if (S.page === "mysubs") loadMySubs({ quiet: true });
+  if (S.page === "reports") loadReports();
+  if (HIST[S.page]) loadHistory({ quiet: true });
   const n = $("#newsNotice");
   if (n) { const html = await newsNotice(); if (html) n.outerHTML = html; }
 });
@@ -2678,73 +2682,71 @@ function msRate(s) {
                 s.raw_h != null ? `<span class="muted">raw ${kk(s.raw_h)}/h</span>` : null].filter(Boolean);
   return bits.length ? bits.join(" · ") : `<span class="muted">—</span>`;
 }
-/** 0.36.3: 📊 a conta inteira — cada personagem numa linha (separados) e o total da conta, sem contar nada duas vezes. */
+/** 0.36.3: 📊 a conta inteira — cada personagem numa linha (separados) e o total da conta, sem contar nada duas vezes.
+ *  0.36.4: o antigo ⚖️ Main × substitutos virou a barra de gp/h de cada linha (os mesmos números não aparecem duas vezes). */
 function msAccount(d, seg) {
   const a = d.account, m = d.main_stats;
   if (!a || !m) return "";
   const rows = [{ ...m, main: true }, ...d.subs.map((s) => ({ ...s, main: false }))];
-  const xpCell = (r) => (r.xp ? `<b>${kk(r.xp)}</b>${r.raw_xp ? `<div class="ms-sl">raw ${kk(r.raw_xp)}</div>` : ""}` : `<span class="muted">—</span>`);
+  const rates = rows.map((r) => r.gp_h).filter((v) => v != null);
+  const most = Math.max(...rates.map(Math.abs), 1), top = Math.max(...rates);
+  const best = rates.length > 1 && rates.filter((v) => v === top).length === 1 ? top : null;  // empate: sem 🏆
+  const xpCell = (r) => (r.xp ? `<b>${kk(r.xp)}</b>${r.raw_xp ? `<div class="ms-sl">raw ${kk(r.raw_xp)}</div>` : ""}${r.xp_h != null ? `<div class="ms-sl">${kk(r.xp_h)}/h</div>` : ""}`
+    : `<span class="muted">—</span>`);
+  const gpCell = (r, bar) => `<b class="${r.gross >= 0 ? "gold" : "neg"}">${kk(r.gross)}</b>${r.gp_h != null ? `<div class="ms-sl">${kk(r.gp_h)}/h${bar && r.gp_h === best ? " 🏆" : ""}</div>` : ""}
+    ${bar && r.gp_h != null ? `<div class="ms-bar"><i class="${r.gp_h < 0 ? "neg" : ""}" style="width:${(Math.abs(r.gp_h) / most) * 100}%"></i></div>` : ""}`;
+  const named = (r) => (r.replaced || []).filter((x) => x.name).map((x) => x.name);
   const line = (r) => `<tr class="${r.main ? "ms-main" : ""}"><td><b data-i18n-skip>${r.main ? "⭐" : "🔁"} ${esc(r.name)}</b>
-      <div class="ms-sl">${esc(huntsN(r.hunts))}${r.main ? "" : (r.replaced || []).filter((x) => x.name).length
-        ? ` · <span data-i18n-skip>${esc(tf("↪ no lugar de {0}", r.replaced.filter((x) => x.name).map((x) => x.name).join(", ")))}</span>` : ""}</div></td>
-    <td>${msH(r.seconds)}${r.estimated_seconds ? "*" : ""}</td><td>${xpCell(r)}</td>
-    <td><b class="${r.gross >= 0 ? "gold" : "neg"}">${kk(r.gross)}</b>${r.gp_h != null ? `<div class="ms-sl">${kk(r.gp_h)}/h</div>` : ""}</td></tr>`;
+      <div class="ms-sl">${esc(huntsN(r.hunts))}${!r.main && named(r).length ? ` · <span data-i18n-skip>${esc(tf("↪ no lugar de {0}", named(r).join(", ")))}</span>` : ""}</div></td>
+    <td>${msH(r.seconds)}${r.estimated_seconds ? "*" : ""}</td><td>${xpCell(r)}</td><td>${gpCell(r, true)}</td></tr>`;
   return `<div class="card"><b>📊 ${esc(T("Main + substitutos"))}</b>${seg}
     <div class="table-wrap"><table class="ms-acc"><thead><tr><th>${esc(T("Personagem"))}</th><th>${esc(T("Horas"))}</th><th>XP</th><th>${esc(T("Lucro"))}</th></tr></thead>
       <tbody>${rows.map(line).join("")}</tbody>
-      <tfoot><tr><td><b>📊 ${esc(T("Conta"))}</b><div class="ms-sl">${esc(huntsN(a.hunts))}</div></td><td>${msH(a.seconds)}</td><td>${xpCell(a)}</td>
-        <td><b class="${a.gross >= 0 ? "gold" : "neg"}">${kk(a.gross)}</b>${a.gp_h != null ? `<div class="ms-sl">${kk(a.gp_h)}/h</div>` : ""}</td></tr></tfoot></table></div>
-    <div class="ms-rate">${esc(T("Ritmo da conta"))}: ${msRate(a)}</div>
+      <tfoot><tr><td><b>📊 ${esc(T("Conta"))}</b><div class="ms-sl">${esc(huntsN(a.hunts))}</div></td><td>${msH(a.seconds)}${a.estimated_seconds ? "*" : ""}</td><td>${xpCell(a)}</td>
+        <td>${gpCell(a, false)}</td></tr></tfoot></table></div>
     <div class="hint">${esc(T("Cada personagem aparece separado. No total da conta, cada hunt e cada vaga entram uma vez: o substituto que dividiu a vaga com outro personagem seu não soma o lucro de novo. O XP é de cada personagem e soma."))}</div>
-    ${rows.some((r) => r.estimated_seconds) ? `<div class="hint">* ${esc(T("Horas estimadas: sem o Hunt Analyser do personagem, conta a duração do lootsplit inteiro."))}</div>` : ""}
+    <div class="hint">${esc(T("Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser."))}</div>
+    ${rows.some((r) => r.estimated_seconds) || a.estimated_seconds ? `<div class="hint">* ${esc(T("Horas estimadas: sem o Hunt Analyser do personagem, conta a duração do lootsplit inteiro."))}</div>` : ""}
     <div class="ms-share"><button class="btn2" type="button" data-ms-card>🖼️ ${esc(T("Card dos substitutos"))}</button>
       <button class="btn2" type="button" data-copy="${esc(msSummary(d))}">📋 ${esc(T("Copiar resumo"))}</button></div></div>`;
 }
-/** 0.36.3: no lugar de quem o substituto jogou (e quanto em cada um). */
+/** 0.36.3: no lugar de quem o substituto jogou (e quanto em cada um). 0.36.4: só quando ele substituiu alguém —
+ *  com tudo na vaga própria, a lista repetiria os números do quadro. */
 function msReplaced(s) {
   const list = s.replaced || [];
-  if (!list.length) return "";
+  if (!list.some((r) => r.name)) return "";
   return `<h2>↪️ ${esc(T("No lugar de quem"))}</h2><div class="ms-repl">${list.map((r) => `<div class="ms-repl-row">
       <b data-i18n-skip>${r.name ? esc(r.name) : esc(T("Vaga própria (a parte foi só dele)"))}</b>
       <span class="muted" data-i18n-skip>${esc([huntsN(r.hunts), msH(r.seconds), r.xp ? tf("{0} XP", kk(r.xp)) : null, `${kk(r.gross)} gp`].filter(Boolean).join(" · "))}</span></div>`).join("")}</div>`;
+}
+/** 0.36.4: no cartão do substituto só o que o quadro da conta não mostra (XP efetiva e o líquido com o set). */
+function msExtra(s, hard) {
+  const effRaw = s.raw_effective != null ? ` <span class="muted">(raw ${kk(s.raw_effective)})</span>` : "";
+  const cells = [[`${T("XP efetiva")} (24h)`, s.xp_effective != null ? `${kk(s.xp_effective)}${effRaw}` : `<span class="muted">${esc(T("fora do highscore"))}</span>`]];
+  if (hard && s.hunts && !s.missing_set) cells.push([T("Lucro líquido est."), `<span class="${s.net >= 0 ? "gold" : "neg"}">${kk(s.net)}</span>`]);
+  return statGrid(cells);
 }
 function msDashboard(d) {
   const t = d.total, hard = d.hardcore;
   const seg = `<div class="seg" role="tablist">${MS_DAYS.map(([v, l]) => `<button type="button" data-ms-days="${v}" class="${v === MS.days ? "on" : ""}" aria-selected="${v === MS.days}">${esc(T(l))}</button>`).join("")}</div>`;
   // 0.36.3: o quadro da conta (main + substitutos, separados e somados) substitui o "Total como substituto"
-  const totals = msAccount(d, seg) || `<div class="card"><b>📊 ${esc(T("Total como substituto"))}</b>${seg}${msNumbers({ ...t, with_session: t.xp, with_set: t.hunts - t.missing_set }, hard)}</div>`;
-  const chips = `<div class="hl-chips ms-pick">${[["", T("Todos")], ...d.subs.map((s) => [s.name, s.name])].map(([v, l]) =>
+  const account = msAccount(d, seg);
+  const totals = account || `<div class="card"><b>📊 ${esc(T("Total como substituto"))}</b>${seg}${msNumbers({ ...t, with_session: t.xp, with_set: t.hunts - t.missing_set }, hard)}</div>`;
+  // 0.36.4: com um substituto só, os botões "Todos / nome" não escolhem nada
+  const chips = d.subs.length < 2 ? "" : `<div class="hl-chips ms-pick">${[["", T("Todos")], ...d.subs.map((s) => [s.name, s.name])].map(([v, l]) =>
     `<button type="button" data-ms-sub="${esc(v)}" class="${v === MS.sub ? "on" : ""}" data-i18n-skip>${esc(l)}</button>`).join("")}</div>`;
-  const cards = d.subs.filter((s) => !MS.sub || s.name === MS.sub).map((s) => `<div class="card" data-k="ms:${esc(s.name)}">
+  const place = (s, p, many) => `<button type="button" class="ms-place" data-ms-go="${esc(s.name)}" data-ms-q="${esc(p.name || "")}">
+          <b data-i18n-skip>📍 ${esc(p.name || T("sem local"))}</b>
+          ${many ? `<span class="muted" data-i18n-skip>${esc(tf("{0} hunts · {1} · {2}", p.hunts, msH(p.seconds), kk(p.gross)))}</span>` : ""}</button>`;
+  const cards = d.subs.filter((s) => d.subs.length < 2 || !MS.sub || s.name === MS.sub).map((s) => `<div class="card" data-k="ms:${esc(s.name)}">
       <div class="row"><b data-i18n-skip>🔁 ${esc(s.name)}</b>${s.shared ? `<span class="muted">${esc(s.shared === 1 ? T("🔗 1 hunt dividindo a vaga") : tf("🔗 {0} hunts dividindo a vaga", s.shared))}</span>` : ""}</div>
-      ${msNumbers(s, hard)}${msNet(s, hard)}
+      ${account ? msExtra(s, hard) : msNumbers(s, hard)}${msNet(s, hard)}
       ${msReplaced(s)}
       <h2>🗺️ ${esc(T("Hunts"))}</h2>
-      ${s.places.length ? `<div class="ms-places">${s.places.map((p) => `<button type="button" class="ms-place" data-ms-go="${esc(s.name)}" data-ms-q="${esc(p.name || "")}">
-          <b data-i18n-skip>📍 ${esc(p.name || T("sem local"))}</b>
-          <span class="muted" data-i18n-skip>${esc(tf("{0} hunts · {1} · {2}", p.hunts, msH(p.seconds), kk(p.gross)))}</span></button>`).join("")}</div>`
+      ${s.places.length ? `<div class="ms-places">${s.places.map((p) => place(s, p, s.places.length > 1)).join("")}</div>`
         : `<p class="muted">${esc(T("Nenhum lootsplit com este personagem no período."))}</p>`}</div>`).join("");
-  return `${totals}${msCompare(d.compare || [])}<h2>👤 ${esc(T("Por personagem"))}</h2>${chips}${cards}
+  return `${totals}<h2>👤 ${esc(T("Por personagem"))}</h2>${chips}${cards}
     <div class="hint">${esc(T("XP efetiva (24h): diferença de XP de um dia para o outro no highscore (só para quem aparece nele). Raw efetiva: estimada pela proporção raw/XP dos Hunt Analysers."))}</div>`;
-}
-/** 0.36.1: ⚖️ Main × substitutos — gp/h e XP/h lado a lado, no mesmo período (só lootsplits em party). */
-function msCompare(rows) {
-  if (rows.length < 2) return "";
-  const col = (key, label, fmtv) => {
-    const vals = rows.map((r) => r[key]).filter((v) => v != null);
-    const max = Math.max(...vals.map((v) => Math.abs(v)), 1), best = vals.length > 1 ? Math.max(...vals) : null;
-    return `<div class="ms-cmp"><b>${esc(T(label))}</b>${rows.map((r) => {
-      const v = r[key];
-      return `<div class="ms-cmp-row"><span class="nm" data-i18n-skip>${r.main ? "⭐ " : "🔁 "}${esc(r.name)}</span>
-        <div class="track"><div class="fill ${v != null && v < 0 ? "neg" : "pos"}" style="width:${v == null ? 0 : (Math.abs(v) / max) * 100}%"></div></div>
-        <span class="val">${v == null ? `<span class="muted">—</span>` : `<b class="${v === best ? "gold" : ""}">${fmtv(v)}${v === best ? " 🏆" : ""}</b>`}</span></div>`;
-    }).join("")}</div>`;
-  };
-  return `<div class="card"><b>⚖️ ${esc(T("Main × substitutos"))}</b>
-    ${col("gp_h", "Lucro por hora", (v) => kk(v) + "/h")}
-    ${col("xp_h", "XP por hora", (v) => kk(v) + "/h")}
-    <div class="hint">${esc(T("Mesmo período, só lootsplits em party. Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser (— quando não há)."))}</div>
-    <div class="hint" data-i18n-skip>${rows.map((r) => esc(tf("{0}: {1} hunts · {2}", r.name, r.hunts, hrs(r.hours)))).join(" · ")}</div></div>`;
 }
 document.addEventListener("change", async (e) => {
   const cb = e.target.closest("[data-ms-toggle]");
@@ -3147,7 +3149,7 @@ function byPlaceBlock(b) {
   return `<details class="card" open><summary class="row"><b>📊 Comparar minhas hunts</b><span class="muted">${b.rows.length} ${b.rows.length === 1 ? "hunt" : "hunts"} ▾</span></summary>
     ${top}
     <div class="table-wrap"><table><tr><th>Hunt</th><th>XP/h</th><th>Balance/h</th><th>Melhor XP/h</th><th>Sessões</th></tr>
-      ${b.rows.map((r) => `<tr><td>${esc(r.place)}<div class="muted" style="font-size:12px">${String(r.hours).replace(".", ",")} h</div></td>
+      ${b.rows.map((r) => `<tr><td>${esc(r.place)}<div class="muted" style="font-size:12px">${hrs(r.hours)}</div></td>
         <td class="${r.place === b.best_xp ? "gold" : ""}">${kk(r.xp_h)}</td>
         <td class="${r.place === b.best_gold ? "pos" : r.gold_h < 0 ? "neg" : ""}">${kk(r.gold_h)}</td>
         <td>${kk(r.best_xp_h)}</td><td>${r.sessions}</td></tr>`).join("")}</table></div>
@@ -4518,7 +4520,7 @@ function forecastBlock(f) {
   const exact = f.xp_source === "highscore";
   const pct = Math.max(0, Math.min(100, f.level_pct || 0));
   const rows = (f.table || []).map((r) => `<tr${r.level % 50 === 0 ? ' class="gold"' : ""}>
-      <td>${r.level}</td><td class="num">${fmt(r.xp_left)}</td><td class="num">${r.hours ? "~" + fmt(r.hours) + "h" : "—"}</td><td class="num">${days(r.days)}</td></tr>`).join("");
+      <td>${r.level}</td><td class="num">${fmt(r.xp_left)}</td><td class="num">${r.hours ? "~" + hrs(r.hours) : "—"}</td><td class="num">${days(r.days)}</td></tr>`).join("");
   return `<h2>📈 Previsão de level</h2><div class="card">
     <div class="row"><span>Level <b>${f.level}</b> · ${exact ? `<b>${pct.toFixed(1)}%</b> do level` : `<span class="muted">% do level desconhecido</span>`}</span>
       <span class="muted" style="font-size:13px">${fmt(f.xp_per_day)} XP/dia</span></div>
@@ -5132,7 +5134,11 @@ document.addEventListener("toggle", async (e) => {
 const G = { data: null, cat: null, places: null };
 const gearUrl = (p = "") => `/api/gear/${encodeURIComponent(S.nick)}${p}`;
 const gpx = (n) => fmt(Math.round(n || 0)) + " gp";
-const hrs = (h) => String(Math.round((h || 0) * 100) / 100).replace(".", ",") + " h";
+/** 0.36.4: horas em horas e minutos, igual ao dur() do resto do site (16h45, 20h00). Hora não tem fração: 16,75 h eram 16h45. */
+const hrs = (h) => {
+  const m = Math.round((h || 0) * 60);
+  return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
+};
 const imbName = (k) => ((G.cat.imbuements.find((i) => i.key === k) || {}).name || k);
 const T = (x) => I18N.t(x);
 const TIER = ["Basic", "Intricate", "Powerful"];
@@ -7427,7 +7433,7 @@ function drawSubsCard(ctx, W, H, d) {
   const chars = [{ ...d.main_stats, main: true }, ...d.subs.map((s) => ({ ...s, main: false }))];
   const rows = chars.slice(0, 4), most = Math.max(...rows.map((r) => Math.abs(r.gross)), 1);
   drawKicker(ctx, T("CADA PERSONAGEM"), 84, 590);
-  if (chars.length > 4) { ctx.textAlign = "right"; ctx.font = "500 24px system-ui, Segoe UI, sans-serif"; ctx.fillText(tf("+{0} personagens", chars.length - 4), W - 84, 590); }
+  if (chars.length > 4) { ctx.textAlign = "right"; ctx.font = "500 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3"; ctx.fillText(tf("+{0} personagens", chars.length - 4), W - 84, 590); }
   rows.forEach((r, i) => {
     const y = 650 + i * 132, col = r.main ? "#f2c94c" : "#7c8cff";
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(96, y - 11, 10, 0, 6.283); ctx.fill();
@@ -8047,7 +8053,7 @@ async function openVipView(nome) {
       ? t.gear.sets.map((s) => `<div class="card" style="margin:6px 0; padding:10px"><div class="row"><b>${esc(s.name)}</b><span class="muted">${s.place ? "📍 " + esc(s.place) + " · " : ""}${fmt(s.hourly)} gp/h</span></div>
           <div class="muted" style="font-size:13px">${s.items.map(esc).join(", ")}</div></div>`).join("") : `<p class="muted">Nenhum set.</p>`)
       + t.gear.items.map((i) => `<div class="card" style="margin:6px 0; padding:10px"><b>${esc(i.name)}</b> <span class="muted">${esc(i.kind)}</span>
-          ${i.charges.map((c) => `<div class="muted" style="font-size:13px">${esc(T(c.label))} · ${esc(tf("{0} gp por {1} h", fmt(c.cost), String(c.hours).replace(".", ",")))}</div>`).join("")}</div>`).join("");
+          ${i.charges.map((c) => `<div class="muted" style="font-size:13px">${esc(T(c.label))} · ${esc(tf("{0} gp por {1}", fmt(c.cost), hrs(c.hours)))}</div>`).join("")}</div>`).join("");
   }
   if (!Object.keys(t).length) {
     html += `<p class="muted" style="margin-top:14px">Ainda não há detalhes liberados por ${esc(nome)}.</p>`;

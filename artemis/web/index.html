@@ -697,13 +697,10 @@
     border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; cursor: pointer; }
   .ms-place:hover, .ms-place:focus-visible { border-color: var(--gold); }
   .ms-pick { margin: 4px 0 8px; }
-  /* 0.36.1: ⚖️ Main × substitutos */
-  .ms-cmp { margin-top: 10px; }
-  .ms-cmp-row { display: grid; grid-template-columns: minmax(70px, 1fr) 2fr auto; gap: 8px; align-items: center; margin-top: 6px; font-size: 14px; }
-  .ms-cmp-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ms-cmp-row .track { height: 8px; border-radius: 4px; background: var(--card2); overflow: hidden; }
-  .ms-cmp-row .fill { height: 100%; border-radius: 4px; background: var(--gold); }
-  .ms-cmp-row .fill.neg { background: var(--bad, #d55); }
+  /* 0.36.4: barra de gp/h de cada personagem (antes era o quadro ⚖️ Main × substitutos) */
+  .ms-bar { height: 6px; min-width: 60px; margin-top: 4px; border-radius: 3px; background: var(--card2); overflow: hidden; }
+  .ms-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
+  .ms-bar i.neg { background: var(--bad, #d55); }
   /* 0.36.3: 📊 Main + substitutos (cada personagem separado e o total da conta) */
   .ms-acc td:first-child, .ms-acc th:first-child { text-align: left; white-space: normal; }
   .ms-acc td { vertical-align: top; }

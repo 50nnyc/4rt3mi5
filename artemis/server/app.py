@@ -5968,6 +5968,7 @@ def _sub_stats(name: str, since: str | None) -> dict:
     hunts = [h for h in store.hunts_for_player(name, -1) if not since or str(h["started_at"])[:10] >= since]
     members = store.party_sessions_for([h["id"] for h in hunts])
     tags = store.tags_for("hunt", [h["id"] for h in hunts])
+    gears = store.session_gear_for(name, [("hunt", h["id"]) for h in hunts])  # 0.36.4: uma consulta em vez de uma por hunt
     places: dict = {}
     replaced: dict = {}  # 0.36.3: no lugar de quem ele jogou ("" = vaga própria, sem substituição marcada)
     t = {"hunts": 0, "seconds": 0, "estimated_seconds": 0, "session_seconds": 0, "xp": 0, "raw_xp": 0, "with_session": 0,
@@ -5980,7 +5981,7 @@ def _sub_stats(name: str, since: str | None) -> dict:
         secs = int((ms or {}).get("duration_seconds") or h.get("duration_seconds") or 0)
         into = me.get("merged_into")
         gross = profit_of(h, into) if into else profit_of(h, name)
-        g = store.session_gear_one(name, "hunt", h["id"])
+        g = gears.get(("hunt", h["id"]))
         xp, raw = (int(ms.get("xp") or 0), int(ms.get("raw_xp") or 0)) if ms else (0, 0)
         t["hunts"] += 1
         t["seconds"] += secs
@@ -6039,7 +6040,7 @@ def _account_total(names: list[str], since: str | None) -> dict:
             if not since or str(h["started_at"])[:10] >= since:
                 hunts[h["id"]] = h
     members = store.party_sessions_for(list(hunts))
-    t = {"hunts": 0, "seconds": 0, "session_seconds": 0, "xp": 0, "raw_xp": 0, "gross": 0, "shared": 0}
+    t = {"hunts": 0, "seconds": 0, "estimated_seconds": 0, "session_seconds": 0, "xp": 0, "raw_xp": 0, "gross": 0, "shared": 0}
     for hid, h in hunts.items():
         mine = [p for p in h["players"] if name_key(p["name"]) in keys]
         if not mine:
@@ -6049,7 +6050,10 @@ def _account_total(names: list[str], since: str | None) -> dict:
         t["hunts"] += 1
         t["shared"] += len(mine) - len(slots)
         t["gross"] += sum(profit_of(h, s) for s in slots)
-        t["seconds"] += max([int(m.get("duration_seconds") or 0) for m in ms] or [int(h.get("duration_seconds") or 0)])
+        secs = max([int(m.get("duration_seconds") or 0) for m in ms] or [int(h.get("duration_seconds") or 0)])
+        t["seconds"] += secs
+        if not ms:  # 0.36.4: sem Hunt Analyser de ninguém da conta, as horas são estimadas (a tela marca com *)
+            t["estimated_seconds"] += secs
         if ms:
             t["session_seconds"] += max(int(m.get("duration_seconds") or 0) for m in ms)
             t["xp"] += sum(int(m.get("xp") or 0) for m in ms)

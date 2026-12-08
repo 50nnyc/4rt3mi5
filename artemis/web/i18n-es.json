@@ -2207,5 +2207,8 @@
   "⭐ no lugar de {0} (main)": "⭐ en lugar de {0} (main)",
   "⭐ no lugar de {0} (main, não veio)": "⭐ en lugar de {0} (main, no vino)",
   "🔗 {0} é substituto ligado ao main {1}: já deixei marcado.": "🔗 {0} es sustituto vinculado al main {1}: ya lo dejé marcado.",
-  "🔁 {0} jogou no lugar do main {1}, que não estava na PT": "🔁 {0} jugó en lugar del main {1}, que no estaba en la PT"
+  "🔁 {0} jogou no lugar do main {1}, que não estava na PT": "🔁 {0} jugó en lugar del main {1}, que no estaba en la PT",
+  "Lucro líquido est.": "Ganancia neta est.",
+  "Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser.": "Ganancia por hora: la parte de cada uno dividida por las horas. XP por hora: solo en las hunts con Hunt Analyser.",
+  "{0} gp por {1}": "{0} gp por {1}"
 }

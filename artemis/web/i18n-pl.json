@@ -2207,5 +2207,8 @@
   "⭐ no lugar de {0} (main)": "⭐ w miejsce {0} (main)",
   "⭐ no lugar de {0} (main, não veio)": "⭐ w miejsce {0} (main, nieobecny)",
   "🔗 {0} é substituto ligado ao main {1}: já deixei marcado.": "🔗 {0} to zastępstwo powiązane z mainem {1}: już zaznaczyłem.",
-  "🔁 {0} jogou no lugar do main {1}, que não estava na PT": "🔁 {0} grał w miejsce maina {1}, którego nie było w party"
+  "🔁 {0} jogou no lugar do main {1}, que não estava na PT": "🔁 {0} grał w miejsce maina {1}, którego nie było w party",
+  "Lucro líquido est.": "Szac. zysk netto",
+  "Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser.": "Zysk na godzinę: część każdego podzielona przez godziny. XP na godzinę: tylko w huntach z Hunt Analyserem.",
+  "{0} gp por {1}": "{0} gp za {1}"
 }
