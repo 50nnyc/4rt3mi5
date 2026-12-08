@@ -1685,6 +1685,7 @@ def _tags_view(players: list[dict], tags: list[dict], auto: dict[str, str | None
     by_key = {name_key(p["name"]): p["name"] for p in players}
     out: dict[str, dict] = {}
     manual = {}
+    sub_for = {}  # 0.36.3: no lugar de quem (o main da conta, quando ele não estava no lootsplit)
     for t in tags:
         name = by_key.get(t["name_key"])
         if not name:
@@ -1693,9 +1694,11 @@ def _tags_view(players: list[dict], tags: list[dict], auto: dict[str, str | None
             out.setdefault(name, {}).update(other=True, played_by=t["played_by"])
         else:
             manual[name] = t["tag"]
+            if t["tag"] == "sub":
+                sub_for[name] = t["played_by"]
     for name in by_key.values():
         if manual.get(name) == "sub":
-            out.setdefault(name, {})["sub"] = {"auto": False, "for": None}
+            out.setdefault(name, {})["sub"] = {"auto": False, "for": sub_for.get(name)}
         elif manual.get(name) != "nosub" and name in auto:
             out.setdefault(name, {})["sub"] = {"auto": True, "for": auto[name]}
         if name in out or manual.get(name):  # "não é substituto" sozinho também precisa chegar na tela
@@ -1754,6 +1757,8 @@ def _hunts_out(hunts: list[dict], access: dict, kind: str = "hunt") -> list[dict
         h["tags"] = _tags_view(raw["players"], tags.get(hid, []), auto) if in_party else {}
         # 0.36.0: personagem cadastrado em 🔁 Meus substitutos junto de outro da mesma conta: já vem sugerido
         h["repl_suggest"] = _sub_suggest([p["name"] for p in raw["players"]]) if in_party and kind == "hunt" and hid else {}
+        # 0.36.3: o main ao qual cada substituto da PT está ligado (aparece sempre na caixa de substituições)
+        h["sub_mains"] = _sub_mains([p["name"] for p in raw["players"]]) if in_party and kind == "hunt" and hid else {}
         h["can_claim"] = bool(orphan) and not h["can_delete"]
         h["orphan"] = bool(orphan)
         out.append(h)
@@ -1882,6 +1887,21 @@ def _set_rules(kind: str, hunt_id: int, body: RulesIn, access: dict) -> dict:
 class ReplacementsIn(BaseModel):
     merged: Annotated[dict[Name, Name], Field(max_length=10)] = {}   # {quem entrou: no lugar de quem (está no lootsplit)}
     absent: Annotated[list[Name], Field(max_length=10)] = []         # entrou no lugar de alguém que não veio
+    # 0.36.3: entrou no lugar do main da conta dele, que não está no lootsplit {substituto: main}
+    played_for: Annotated[dict[Name, Name], Field(max_length=10)] = {}
+
+
+def _sub_mains(players: list[str]) -> dict[str, str]:
+    """0.36.3: {substituto: main da conta} para quem da PT está em 🔁 Meus substitutos de alguma conta. É o main ao qual
+    ele está ligado, esteja ou não no lootsplit: a caixa de substituições sempre mostra esse nome."""
+    owners = store.sub_owners(players)
+    out: dict[str, str] = {}
+    for p in players:
+        key = owners.get(name_key(p))
+        main = store.main_char(key) if key else None
+        if main and name_key(main) != name_key(p):
+            out[p] = main
+    return out
 
 
 def _sub_suggest(players: list[str]) -> dict[str, str]:
@@ -1921,6 +1941,22 @@ def hunt_replacements(hunt_id: int, body: ReplacementsIn, access: dict = Depends
         raise HTTPException(422, f"Não dá para juntar {bad}: confira se ninguém foi marcado duas vezes "
                                  "e se não está fora da divisão ou com valor fixo.")
     absent = {names[n.lower()] for n in body.absent} - set(merged)
+    # 0.36.3: no lugar do main da conta, que não veio: só o main ligado ao substituto (🔁 Meus substitutos do dono)
+    played_for: dict[str, str] = {}
+    if body.played_for:
+        mains = _sub_mains(list(names.values()))
+        for a, b in body.played_for.items():
+            sub = names.get(a.lower())
+            if sub is None:
+                raise HTTPException(422, f"{a} não está nesse lootsplit.")
+            if sub in merged:
+                raise HTTPException(422, f"{sub} já foi marcado no lugar de alguém do lootsplit.")
+            if b.lower() in names:
+                raise HTTPException(422, f"{b} está no lootsplit: escolha o nome dele na lista.")
+            if name_key(mains.get(sub, "")) != name_key(b):
+                raise HTTPException(422, f"{b} não é o main ligado a {sub}.")
+            played_for[sub] = mains[sub]
+        absent |= set(played_for)
     if len(names) - len(merged) - len(blocked) < 1:
         raise HTTPException(422, "Pelo menos um jogador precisa continuar na divisão igual.")
     same = report_core.clean_merged(old, names, blocked) == merged if "merged" in old else not merged
@@ -1928,7 +1964,7 @@ def hunt_replacements(hunt_id: int, body: ReplacementsIn, access: dict = Depends
     store.set_split_rules("hunt", hunt_id, rules, access["key"], keep_paid=same)
     for n in names.values():  # a marcação 🔁 acompanha (cofre e formação da PT); a resposta do líder vale sobre o palpite
         if n in merged or n in absent:
-            store.set_tag("hunt", hunt_id, n, "sub", True, merged.get(n), access["key"])
+            store.set_tag("hunt", hunt_id, n, "sub", True, merged.get(n) or played_for.get(n), access["key"])
         else:
             store.set_tag("hunt", hunt_id, n, "nosub", True, None, access["key"])
     return {"hunt": _hunt_payload("hunt", hunt_id, access)}
@@ -5931,7 +5967,9 @@ def _sub_stats(name: str, since: str | None) -> dict:
     nk = name_key(name)
     hunts = [h for h in store.hunts_for_player(name, -1) if not since or str(h["started_at"])[:10] >= since]
     members = store.party_sessions_for([h["id"] for h in hunts])
+    tags = store.tags_for("hunt", [h["id"] for h in hunts])
     places: dict = {}
+    replaced: dict = {}  # 0.36.3: no lugar de quem ele jogou ("" = vaga própria, sem substituição marcada)
     t = {"hunts": 0, "seconds": 0, "estimated_seconds": 0, "session_seconds": 0, "xp": 0, "raw_xp": 0, "with_session": 0,
          "gross": 0, "cost": 0, "with_set": 0, "shared": 0}
     for h in hunts:
@@ -5943,6 +5981,7 @@ def _sub_stats(name: str, since: str | None) -> dict:
         into = me.get("merged_into")
         gross = profit_of(h, into) if into else profit_of(h, name)
         g = store.session_gear_one(name, "hunt", h["id"])
+        xp, raw = (int(ms.get("xp") or 0), int(ms.get("raw_xp") or 0)) if ms else (0, 0)
         t["hunts"] += 1
         t["seconds"] += secs
         if not ms:
@@ -5950,9 +5989,17 @@ def _sub_stats(name: str, since: str | None) -> dict:
         else:
             t["with_session"] += 1
             t["session_seconds"] += secs
-            t["xp"] += int(ms.get("xp") or 0)
-            t["raw_xp"] += int(ms.get("raw_xp") or 0)
+            t["xp"] += xp
+            t["raw_xp"] += raw
         t["gross"] += gross
+        tag = next((x for x in tags.get(h["id"], []) if x["name_key"] == nk and x["tag"] == "sub"), None)
+        who = into or (tag or {}).get("played_by") or ""
+        r = replaced.setdefault(who, {"name": who or None, "hunts": 0, "seconds": 0, "gross": 0, "xp": 0, "raw_xp": 0})
+        r["hunts"] += 1
+        r["seconds"] += secs
+        r["gross"] += gross
+        r["xp"] += xp
+        r["raw_xp"] += raw
         if g:
             t["with_set"] += 1
             t["cost"] += int(g["cost"] or 0)
@@ -5973,10 +6020,43 @@ def _sub_stats(name: str, since: str | None) -> dict:
     # 0.36.1: ritmo para comparar main × substitutos (gp/h nas horas de lootsplit; XP/h só onde há Hunt Analyser)
     gph = round(t["gross"] * 3600 / t["seconds"]) if t["seconds"] else None
     xph = round(t["xp"] * 3600 / t["session_seconds"]) if t["session_seconds"] else None
+    rawh = round(t["raw_xp"] * 3600 / t["session_seconds"]) if t["session_seconds"] else None
     return {**t, "hours": round(t["seconds"] / 3600, 2), "net": t["gross"] - t["cost"], "gp_h": gph, "xp_h": xph,
-            "missing_set": t["hunts"] - t["with_set"],
+            "raw_h": rawh, "missing_set": t["hunts"] - t["with_set"],
+            "replaced": sorted(replaced.values(), key=lambda r: (r["name"] is None, -r["hunts"], (r["name"] or "").lower())),
             "xp_effective": eff, "raw_effective": round(eff * ratio) if eff is not None and ratio else None,
             "xp_days": len(series), "places": sorted(places.values(), key=lambda p: (-p["hunts"], p["name"] or "~"))}
+
+
+def _account_total(names: list[str], since: str | None) -> dict:
+    """0.36.3: main + substitutos somados sem contar nada duas vezes. Cada hunt entra uma vez (horas = a sessão mais
+    longa da conta nela; sem Hunt Analyser, a duração do lootsplit); o lucro entra uma vez por vaga (substituto que
+    dividiu a vaga com outro personagem da conta não soma de novo); o XP é de cada personagem, então soma."""
+    keys = {name_key(n) for n in names}
+    hunts: dict = {}
+    for n in names:
+        for h in store.hunts_for_player(n, -1):
+            if not since or str(h["started_at"])[:10] >= since:
+                hunts[h["id"]] = h
+    members = store.party_sessions_for(list(hunts))
+    t = {"hunts": 0, "seconds": 0, "session_seconds": 0, "xp": 0, "raw_xp": 0, "gross": 0, "shared": 0}
+    for hid, h in hunts.items():
+        mine = [p for p in h["players"] if name_key(p["name"]) in keys]
+        if not mine:
+            continue
+        ms = [m for m in members.get(hid, []) if name_key(m["name"]) in keys]
+        slots = {p.get("merged_into") or p["name"] for p in mine}
+        t["hunts"] += 1
+        t["shared"] += len(mine) - len(slots)
+        t["gross"] += sum(profit_of(h, s) for s in slots)
+        t["seconds"] += max([int(m.get("duration_seconds") or 0) for m in ms] or [int(h.get("duration_seconds") or 0)])
+        if ms:
+            t["session_seconds"] += max(int(m.get("duration_seconds") or 0) for m in ms)
+            t["xp"] += sum(int(m.get("xp") or 0) for m in ms)
+            t["raw_xp"] += sum(int(m.get("raw_xp") or 0) for m in ms)
+    per_h = lambda v, s: round(v * 3600 / s) if s else None  # noqa: E731
+    return {**t, "hours": round(t["seconds"] / 3600, 2), "gp_h": per_h(t["gross"], t["seconds"]),
+            "xp_h": per_h(t["xp"], t["session_seconds"]), "raw_h": per_h(t["raw_xp"], t["session_seconds"])}
 
 
 @app.get("/api/mysubs")
@@ -6005,12 +6085,18 @@ def my_subs(days: int = 0, access: dict = Depends(require_session)):
     total["raw_effective"] = sum(raws) if raws else None
     total["hours"] = round(total["seconds"] / 3600, 2)
     # 0.36.1: ⚖️ Main × substitutos — o mesmo cálculo para o main, no mesmo período (só lootsplits em party)
-    compare = []
+    compare, main_stats, account = [], None, None
     if out and main:
         m = _sub_stats(main, since)
         compare = [{"name": main, "main": True, **{k: m[k] for k in ("hunts", "hours", "gp_h", "xp_h")}}]
         compare += [{"name": s["name"], "main": False, **{k: s[k] for k in ("hunts", "hours", "gp_h", "xp_h")}} for s in out]
-    return {"main": main, "chars": chars, "subs": out, "total": total, "days": days, "hardcore": hardcore, "compare": compare}
+        # 0.36.3: o main com os mesmos números dos substitutos e a conta somada (cada personagem separado na tela)
+        main_stats = {"name": main, **{k: m[k] for k in ("hunts", "seconds", "estimated_seconds", "with_session", "xp",
+                                                          "raw_xp", "gross", "shared", "hours", "gp_h", "xp_h", "raw_h",
+                                                          "xp_effective", "raw_effective")}}
+        account = _account_total([main, *(s["name"] for s in out)], since)
+    return {"main": main, "chars": chars, "subs": out, "total": total, "days": days, "hardcore": hardcore,
+            "compare": compare, "main_stats": main_stats, "account": account}
 
 
 @app.post("/api/mysubs")

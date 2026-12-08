@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.36.2";
+const APP_VERSION = "0.36.3";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -1554,9 +1554,11 @@ function replBox(h) {
   if (!h.id || h.kind === "boss" || !h.in_party) return "";
   const merged = Object.entries(h.replacements || {});
   const absent = h.players.filter((p) => !p.merged_into && ((h.tags || {})[p.name] || {}).sub_manual === "sub").map((p) => p.name);
+  const forOf = (a) => (((h.tags || {})[a] || {}).sub || {}).for;  // 0.36.3: o main ligado, quando não estava na PT
   const lines = [...merged.map(([a, b]) => tf("🔁 {0} entrou no lugar de {1} (uma parte só)", a, b)),
-    ...absent.map((a) => tf("🔁 {0} entrou no lugar de alguém que não veio", a))];
-  const sug = Object.keys(h.repl_suggest || {}).length && h.replacements == null;
+    ...absent.map((a) => (forOf(a) ? tf("🔁 {0} jogou no lugar do main {1}, que não estava na PT", a, forOf(a))
+      : tf("🔁 {0} entrou no lugar de alguém que não veio", a)))];
+  const sug = (Object.keys(h.repl_suggest || {}).length || Object.keys(h.sub_mains || {}).length) && h.replacements == null;
   const status = lines.length ? lines.map((l) => `<div data-i18n-skip>${esc(l)}</div>`).join("")
     : `<span class="muted">${esc(T(h.replacements == null ? "Ainda não informado." : "Ninguém substituiu ninguém."))}</span>`;
   return `<div class="card sub"><div class="row"><b>🔁 ${esc(T("Substituições"))}</b>
@@ -2666,25 +2668,64 @@ function msNumbers(s, hard) {
     [T("XP estimada"), s.with_session || s.xp ? `${kk(s.xp)}${raw}` : `<span class="muted">${esc(T("sem Hunt Analyser"))}</span>`],
     [`${T("XP efetiva")} (24h)`, s.xp_effective != null ? `${kk(s.xp_effective)}${effRaw}` : `<span class="muted">${esc(T("fora do highscore"))}</span>`],
     [T("Lucro bruto"), `<span class="${s.gross >= 0 ? "gold" : "neg"}">${kk(s.gross)}</span>${hard && !s.missing_set && s.hunts ? ` <span class="muted">(${esc(tf("líquido est. {0}", kk(s.net)))})</span>` : ""}`],
-  ]);
+  ]) + `<div class="ms-rate">${esc(T("Por hora"))}: ${msRate(s)}</div>`;
+}
+/** "1 hunt" / "3 hunts". */
+const huntsN = (n) => (n === 1 ? T("1 hunt") : tf("{0} hunts", n));
+/** 0.36.3: ritmo — gp/h nas horas de lootsplit; XP/h e Raw XP/h só nas hunts com Hunt Analyser. */
+function msRate(s) {
+  const bits = [s.gp_h != null ? `<span class="gold">${kk(s.gp_h)} gp/h</span>` : null, s.xp_h != null ? `${kk(s.xp_h)} XP/h` : null,
+                s.raw_h != null ? `<span class="muted">raw ${kk(s.raw_h)}/h</span>` : null].filter(Boolean);
+  return bits.length ? bits.join(" · ") : `<span class="muted">—</span>`;
+}
+/** 0.36.3: 📊 a conta inteira — cada personagem numa linha (separados) e o total da conta, sem contar nada duas vezes. */
+function msAccount(d, seg) {
+  const a = d.account, m = d.main_stats;
+  if (!a || !m) return "";
+  const rows = [{ ...m, main: true }, ...d.subs.map((s) => ({ ...s, main: false }))];
+  const xpCell = (r) => (r.xp ? `<b>${kk(r.xp)}</b>${r.raw_xp ? `<div class="ms-sl">raw ${kk(r.raw_xp)}</div>` : ""}` : `<span class="muted">—</span>`);
+  const line = (r) => `<tr class="${r.main ? "ms-main" : ""}"><td><b data-i18n-skip>${r.main ? "⭐" : "🔁"} ${esc(r.name)}</b>
+      <div class="ms-sl">${esc(huntsN(r.hunts))}${r.main ? "" : (r.replaced || []).filter((x) => x.name).length
+        ? ` · <span data-i18n-skip>${esc(tf("↪ no lugar de {0}", r.replaced.filter((x) => x.name).map((x) => x.name).join(", ")))}</span>` : ""}</div></td>
+    <td>${msH(r.seconds)}${r.estimated_seconds ? "*" : ""}</td><td>${xpCell(r)}</td>
+    <td><b class="${r.gross >= 0 ? "gold" : "neg"}">${kk(r.gross)}</b>${r.gp_h != null ? `<div class="ms-sl">${kk(r.gp_h)}/h</div>` : ""}</td></tr>`;
+  return `<div class="card"><b>📊 ${esc(T("Main + substitutos"))}</b>${seg}
+    <div class="table-wrap"><table class="ms-acc"><thead><tr><th>${esc(T("Personagem"))}</th><th>${esc(T("Horas"))}</th><th>XP</th><th>${esc(T("Lucro"))}</th></tr></thead>
+      <tbody>${rows.map(line).join("")}</tbody>
+      <tfoot><tr><td><b>📊 ${esc(T("Conta"))}</b><div class="ms-sl">${esc(huntsN(a.hunts))}</div></td><td>${msH(a.seconds)}</td><td>${xpCell(a)}</td>
+        <td><b class="${a.gross >= 0 ? "gold" : "neg"}">${kk(a.gross)}</b>${a.gp_h != null ? `<div class="ms-sl">${kk(a.gp_h)}/h</div>` : ""}</td></tr></tfoot></table></div>
+    <div class="ms-rate">${esc(T("Ritmo da conta"))}: ${msRate(a)}</div>
+    <div class="hint">${esc(T("Cada personagem aparece separado. No total da conta, cada hunt e cada vaga entram uma vez: o substituto que dividiu a vaga com outro personagem seu não soma o lucro de novo. O XP é de cada personagem e soma."))}</div>
+    ${rows.some((r) => r.estimated_seconds) ? `<div class="hint">* ${esc(T("Horas estimadas: sem o Hunt Analyser do personagem, conta a duração do lootsplit inteiro."))}</div>` : ""}
+    <div class="ms-share"><button class="btn2" type="button" data-ms-card>🖼️ ${esc(T("Card dos substitutos"))}</button>
+      <button class="btn2" type="button" data-copy="${esc(msSummary(d))}">📋 ${esc(T("Copiar resumo"))}</button></div></div>`;
+}
+/** 0.36.3: no lugar de quem o substituto jogou (e quanto em cada um). */
+function msReplaced(s) {
+  const list = s.replaced || [];
+  if (!list.length) return "";
+  return `<h2>↪️ ${esc(T("No lugar de quem"))}</h2><div class="ms-repl">${list.map((r) => `<div class="ms-repl-row">
+      <b data-i18n-skip>${r.name ? esc(r.name) : esc(T("Vaga própria (a parte foi só dele)"))}</b>
+      <span class="muted" data-i18n-skip>${esc([huntsN(r.hunts), msH(r.seconds), r.xp ? tf("{0} XP", kk(r.xp)) : null, `${kk(r.gross)} gp`].filter(Boolean).join(" · "))}</span></div>`).join("")}</div>`;
 }
 function msDashboard(d) {
   const t = d.total, hard = d.hardcore;
   const seg = `<div class="seg" role="tablist">${MS_DAYS.map(([v, l]) => `<button type="button" data-ms-days="${v}" class="${v === MS.days ? "on" : ""}" aria-selected="${v === MS.days}">${esc(T(l))}</button>`).join("")}</div>`;
-  const totals = `<div class="card"><b>📊 ${esc(T("Total como substituto"))}</b>${seg}${msNumbers({ ...t, with_session: t.xp, with_set: t.hunts - t.missing_set }, hard)}
-    ${t.estimated_seconds ? `<div class="hint">* ${esc(T("Horas estimadas: sem o Hunt Analyser do personagem, conta a duração do lootsplit inteiro."))}</div>` : ""}
-    <div class="hint">${esc(T("XP efetiva (24h): diferença de XP de um dia para o outro no highscore (só para quem aparece nele). Raw efetiva: estimada pela proporção raw/XP dos Hunt Analysers."))}</div></div>`;
+  // 0.36.3: o quadro da conta (main + substitutos, separados e somados) substitui o "Total como substituto"
+  const totals = msAccount(d, seg) || `<div class="card"><b>📊 ${esc(T("Total como substituto"))}</b>${seg}${msNumbers({ ...t, with_session: t.xp, with_set: t.hunts - t.missing_set }, hard)}</div>`;
   const chips = `<div class="hl-chips ms-pick">${[["", T("Todos")], ...d.subs.map((s) => [s.name, s.name])].map(([v, l]) =>
     `<button type="button" data-ms-sub="${esc(v)}" class="${v === MS.sub ? "on" : ""}" data-i18n-skip>${esc(l)}</button>`).join("")}</div>`;
   const cards = d.subs.filter((s) => !MS.sub || s.name === MS.sub).map((s) => `<div class="card" data-k="ms:${esc(s.name)}">
-      <div class="row"><b data-i18n-skip>🔁 ${esc(s.name)}</b>${s.shared ? `<span class="muted">${esc(tf("🔗 {0} hunts dividindo a vaga", s.shared))}</span>` : ""}</div>
+      <div class="row"><b data-i18n-skip>🔁 ${esc(s.name)}</b>${s.shared ? `<span class="muted">${esc(s.shared === 1 ? T("🔗 1 hunt dividindo a vaga") : tf("🔗 {0} hunts dividindo a vaga", s.shared))}</span>` : ""}</div>
       ${msNumbers(s, hard)}${msNet(s, hard)}
+      ${msReplaced(s)}
       <h2>🗺️ ${esc(T("Hunts"))}</h2>
       ${s.places.length ? `<div class="ms-places">${s.places.map((p) => `<button type="button" class="ms-place" data-ms-go="${esc(s.name)}" data-ms-q="${esc(p.name || "")}">
           <b data-i18n-skip>📍 ${esc(p.name || T("sem local"))}</b>
           <span class="muted" data-i18n-skip>${esc(tf("{0} hunts · {1} · {2}", p.hunts, msH(p.seconds), kk(p.gross)))}</span></button>`).join("")}</div>`
         : `<p class="muted">${esc(T("Nenhum lootsplit com este personagem no período."))}</p>`}</div>`).join("");
-  return `${totals}${msCompare(d.compare || [])}<h2>👤 ${esc(T("Por personagem"))}</h2>${chips}${cards}`;
+  return `${totals}${msCompare(d.compare || [])}<h2>👤 ${esc(T("Por personagem"))}</h2>${chips}${cards}
+    <div class="hint">${esc(T("XP efetiva (24h): diferença de XP de um dia para o outro no highscore (só para quem aparece nele). Raw efetiva: estimada pela proporção raw/XP dos Hunt Analysers."))}</div>`;
 }
 /** 0.36.1: ⚖️ Main × substitutos — gp/h e XP/h lado a lado, no mesmo período (só lootsplits em party). */
 function msCompare(rows) {
@@ -2715,6 +2756,11 @@ document.addEventListener("change", async (e) => {
 document.addEventListener("click", async (e) => {
   const days = e.target.closest("[data-ms-days]");
   if (days) { MS.days = +days.dataset.msDays; return loadMySubs({ quiet: true }); }
+  if (e.target.closest("[data-ms-card]") && MS.data && MS.data.account) {  // 0.36.3: card dos substitutos
+    const id = "s" + (++shareSeq);
+    SHARE.set(id, { kind: "subs", obj: MS.data });
+    return openShare(id);
+  }
   const pick = e.target.closest("[data-ms-sub]");
   if (pick) { MS.sub = pick.dataset.msSub; $("#mySubsResult").innerHTML = msManage(MS.data) + msDashboard(MS.data); return; }
   const goH = e.target.closest("[data-ms-go]");
@@ -6251,15 +6297,31 @@ async function flowSubsStep(head) {
   Flow.hunt = h;
   const sug = h.replacements == null ? (h.repl_suggest || {}) : {};
   const pre = { ...sug, ...(h.replacements || {}) };
-  h.players.forEach((p) => { if (!pre[p.name] && ((h.tags || {})[p.name] || {}).sub_manual === "sub") pre[p.name] = "__absent__"; });
+  // 0.36.3: o main ligado a cada substituto aparece sempre na lista; sem resposta ainda, já vem marcado
+  const mains = h.sub_mains || {}, inParty = new Set(h.players.map((p) => p.name));
+  h.players.forEach((p) => {
+    if (pre[p.name]) return;
+    const t = (h.tags || {})[p.name] || {}, m = mains[p.name];
+    if (t.sub_manual === "sub") pre[p.name] = t.sub && t.sub.for && !inParty.has(t.sub.for) ? `__for__:${t.sub.for}` : "__absent__";
+    else if (h.replacements == null && m) pre[p.name] = inParty.has(m) ? m : `__for__:${m}`;
+  });
   const open = Object.keys(pre).length > 0 || Flow.direct;
-  const rows = h.players.map((p) => `<label class="repl-row"><b data-i18n-skip>${vdot(p.name)}${esc(p.name)}</b>
+  const opt = (value, label, sel) => `<option value="${esc(value)}"${sel ? " selected" : ""} data-i18n-skip>${esc(label)}</option>`;
+  const rows = h.players.map((p) => {
+    const m = mains[p.name], v = pre[p.name];
+    const mainOpt = !m ? "" : inParty.has(m) ? opt(m, tf("⭐ no lugar de {0} (main)", m), v === m)
+      : opt(`__for__:${m}`, tf("⭐ no lugar de {0} (main, não veio)", m), v === `__for__:${m}`);
+    return `<label class="repl-row"><b data-i18n-skip>${vdot(p.name)}${esc(p.name)}${m ? ` <span class="muted">🔁</span>` : ""}</b>
       <select data-repl="${esc(p.name)}" aria-label="${esc(tf("{0} entrou no lugar de", p.name))}">
         <option value="">${esc(T("— não substituiu ninguém"))}</option>
-        ${h.players.filter((o) => o.name !== p.name).map((o) => `<option value="${esc(o.name)}"${pre[p.name] === o.name ? " selected" : ""} data-i18n-skip>${esc(tf("no lugar de {0}", o.name))}</option>`).join("")}
-        <option value="__absent__"${pre[p.name] === "__absent__" ? " selected" : ""}>${esc(T("no lugar de alguém que não veio"))}</option>
-      </select></label>`).join("");
-  const sugNote = Object.entries(sug).map(([a, b]) => tf("🔗 {0} está em 🔁 Meus substitutos da mesma conta de {1}: já marquei.", a, b));
+        ${mainOpt}
+        ${h.players.filter((o) => o.name !== p.name && o.name !== m).map((o) => opt(o.name, tf("no lugar de {0}", o.name), v === o.name)).join("")}
+        <option value="__absent__"${v === "__absent__" ? " selected" : ""}>${esc(T("no lugar de alguém que não veio"))}</option>
+      </select></label>`;
+  }).join("");
+  const sugNote = h.replacements != null ? [] : h.players.filter((p) => mains[p.name] || sug[p.name]).map((p) => (mains[p.name]
+    ? tf("🔗 {0} é substituto ligado ao main {1}: já deixei marcado.", p.name, mains[p.name])
+    : tf("🔗 {0} está em 🔁 Meus substitutos da mesma conta de {1}: já marquei.", p.name, sug[p.name])));
   openModal(`${head}<div class="flow-step"><b>🔁 ${esc(T("Houve players que substituíram outros players na hunt?"))}</b>
     <p class="muted" style="margin:4px 0 0">${esc(T("Quem entrou no lugar de alguém deste lootsplit divide a mesma parte com ele: a divisão conta os dois como uma pessoa só."))}</p>
     ${sugNote.map((n) => `<div class="hint" data-i18n-skip>${esc(n)}</div>`).join("")}
@@ -6277,16 +6339,17 @@ async function flowSubsAct(act, f) {
     f.outerHTML = `<button class="btn" data-flow="subs-save" type="button">${esc(T("Salvar"))}</button>`;
     return;
   }
-  const merged = {}, absent = [];
+  const merged = {}, absent = [], played_for = {};
   if (act === "subs-save") {
     document.querySelectorAll("#flowReplBox [data-repl]").forEach((s) => {
       if (s.value === "__absent__") absent.push(s.dataset.repl);
+      else if (s.value.startsWith("__for__:")) played_for[s.dataset.repl] = s.value.slice(8);  // 0.36.3: main que não veio
       else if (s.value) merged[s.dataset.repl] = s.value;
     });
   }
   f.disabled = true;
   try {
-    const r = await api("POST", `/api/hunt/${Flow.id}/replacements`, { merged, absent });
+    const r = await api("POST", `/api/hunt/${Flow.id}/replacements`, { merged, absent, played_for });
     rememberHunt(r.hunt);
     nextFlowStep();
   } catch (ex) { f.disabled = false; if (ex.status !== 401 && err) err.textContent = ex.message; }
@@ -7241,33 +7304,72 @@ function drawFooter(ctx, W, H) {
   ctx.textAlign = "center"; ctx.font = "500 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
   ctx.fillText("4rt3mi5 · divida o loot e guarde suas hunts", W / 2, H - 78);
 }
+/** Rótulo pequeno em caixa alta (títulos de seção do card). */
+function drawKicker(ctx, text, x, y) {
+  ctx.textAlign = "left"; ctx.font = "600 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "4px";
+  ctx.fillText(text, x, y);
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+}
+/** 0.36.3: faixa de números lado a lado (XP, XP/h, Raw XP, Raw XP/h). O primeiro par sai em dourado. */
+function drawTiles(ctx, W, y, tiles, h = 104) {
+  const gap = 14, w = (W - 168 - gap * (tiles.length - 1)) / tiles.length;
+  tiles.forEach(([label, value], i) => {
+    const x = 84 + i * (w + gap);
+    ctx.fillStyle = "#1d212d"; rr(ctx, x, y, w, h, 20); ctx.fill();
+    ctx.strokeStyle = "#2a2f3d"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.textAlign = "left"; ctx.font = "600 22px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
+    ctx.fillText(T(label), x + 22, y + 38);
+    fitFont(ctx, value, 800, 40, w - 44);
+    ctx.fillStyle = i < 2 ? "#f2c94c" : "#e9ecf2"; ctx.fillText(value, x + 22, y + h - 24);
+  });
+}
+const perHour = (v, secs) => (secs ? Math.round((v || 0) * 3600 / secs) : 0);
+/** XP do meu personagem nesta hunt: só existe quando o Hunt Analyser dele foi juntado à hunt (fica guardado). */
+function myHuntXp(h) {
+  const list = (h.member_sessions || []).filter((s) => isMine(s.name) && (s.xp || s.raw_xp));
+  return list.find((s) => nk(s.name) === nk(S.nick)) || list[0] || null;
+}
 function drawHuntCard(ctx, W, H, h) {
-  const me = nk(S.nick);
+  const me = nk(S.nick), xpOf = new Map((h.member_sessions || []).map((s) => [nk(s.name), s]));
   drawBase(ctx, W, H, h.kind === "boss" ? "PARTY BOSSES" : "PARTY HUNT",`${new Date(h.started_at).toLocaleDateString("pt-BR")} · ${dur(h.duration_seconds)}`);
   drawHero(ctx, W, "RENDEU PARA CADA UM", `${h.profit_each >= 0 ? "+" : "−"}${fmt(Math.abs(h.profit_each))} gp`, h.profit_each >= 0,
            `${fmt(h.profit_each_per_hour)} gp/h por pessoa · PT de ${h.players_count}`);
+  // 0.36.3: XP do Hunt Analyser (o seu); sem ele, o card fica como antes
+  const mx = myHuntXp(h);
+  let top = 590, step = 116, max = 5;
+  if (mx) {
+    drawKicker(ctx, tf("XP DE {0}", mx.name.toUpperCase()), 84, 572);
+    drawTiles(ctx, W, 592, [["XP", kk(mx.xp)], ["XP/h", kk(perHour(mx.xp, mx.duration_seconds))],
+                            ["Raw XP", kk(mx.raw_xp)], ["Raw XP/h", kk(perHour(mx.raw_xp, mx.duration_seconds))]]);
+    top = 752; step = 92;
+  }
   const totalDmg = h.players.reduce((a, p) => a + Math.max(0, p.damage || 0), 0) || 1;
   const totalHeal = h.players.reduce((a, p) => a + Math.max(0, p.healing || 0), 0) || 1;
-  const rows = [...h.players].sort((a, b) => (b.damage || 0) - (a.damage || 0)).slice(0, 5);
-  ctx.textAlign = "left"; ctx.font = "600 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "4px";
-  ctx.fillText("QUEM FEZ O QUÊ", 84, 590);
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+  const rows = [...h.players].sort((a, b) => (b.damage || 0) - (a.damage || 0)).slice(0, max);
+  step = Math.min(116, (1178 - (top + 60)) / Math.max(1, rows.length - 1));  // usa o espaço até o rodapé
+  drawKicker(ctx, "QUEM FEZ O QUÊ", 84, top);
   rows.forEach((p, i) => {
-    const y = 650 + i * 116, mine = nk(p.name) === me, col = VOC_HEX[vocKey(S.voc[nk(p.name)])];
+    const y = top + 60 + i * step, mine = nk(p.name) === me, col = VOC_HEX[vocKey(S.voc[nk(p.name)])];
     const dmg = Math.round((Math.max(0, p.damage || 0) / totalDmg) * 100), heal = Math.round((Math.max(0, p.healing || 0) / totalHeal) * 100);
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(96, y - 11, 10, 0, 6.283); ctx.fill();
     ctx.textAlign = "left"; ctx.font = `${mine ? 800 : 700} 36px system-ui, Segoe UI, sans-serif`; ctx.fillStyle = mine ? "#f2c94c" : "#e9ecf2";
-    ctx.fillText(p.name + (p.is_leader ? " 👑" : ""), 120, y);
+    ctx.fillText(p.name + (p.is_leader ? " 👑" : "") + (p.merged_into ? " 🔁" : ""), 120, y);
     ctx.textAlign = "right"; ctx.font = "600 28px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#e9ecf2";
     ctx.fillText(`${dmg}% do dano`, W - 84, y);
-    ctx.fillStyle = "#232836"; rr(ctx, 84, y + 18, W - 168, 14, 7); ctx.fill();
-    ctx.fillStyle = col; rr(ctx, 84, y + 18, Math.max(14, (W - 168) * dmg / 100), 14, 7); ctx.fill();
-    if (mine) { ctx.strokeStyle = "#f2c94c"; ctx.lineWidth = 2; rr(ctx, 84, y + 18, Math.max(14, (W - 168) * dmg / 100), 14, 7); ctx.stroke(); }
-    ctx.textAlign = "left"; ctx.font = "500 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
-    ctx.fillText(`cura ${heal}% · balance ${kk(p.balance)} · ${S.voc[nk(p.name)] || ""}`, 84, y + 66);
+    ctx.fillStyle = "#232836"; rr(ctx, 84, y + 16, W - 168, 12, 6); ctx.fill();
+    ctx.fillStyle = col; rr(ctx, 84, y + 16, Math.max(12, (W - 168) * dmg / 100), 12, 6); ctx.fill();
+    if (mine) { ctx.strokeStyle = "#f2c94c"; ctx.lineWidth = 2; rr(ctx, 84, y + 16, Math.max(12, (W - 168) * dmg / 100), 12, 6); ctx.stroke(); }
+    const s = xpOf.get(nk(p.name));
+    const bits = [tf("cura {0}%", heal), `balance ${kk(p.balance)}`];
+    if (s && s.xp) bits.push(tf("XP/h {0}", kk(perHour(s.xp, s.duration_seconds))));
+    if (p.merged_into) bits.push(tf("🔁 no lugar de {0}", p.merged_into));
+    else if (S.voc[nk(p.name)]) bits.push(T(S.voc[nk(p.name)]));
+    const line = bits.join(" · ");
+    ctx.textAlign = "left"; fitFont(ctx, line, 500, 24, W - 168); ctx.fillStyle = "#98a1b3";
+    ctx.fillText(line, 84, y + 58);
   });
-  if (h.players.length > 5) { ctx.fillStyle = "#98a1b3"; ctx.font = "500 24px system-ui, Segoe UI, sans-serif"; ctx.fillText(`+${h.players.length - 5} jogadores`, 84, 650 + 5 * 116 - 20); }
+  if (h.players.length > max) { ctx.fillStyle = "#98a1b3"; ctx.font = "500 24px system-ui, Segoe UI, sans-serif"; ctx.textAlign = "right"; ctx.fillText(tf("+{0} jogadores", h.players.length - max), W - 84, top); }
   drawFooter(ctx, W, H);
 }
 function drawSoloCard(ctx, W, H, s) {
@@ -7275,29 +7377,31 @@ function drawSoloCard(ctx, W, H, s) {
   const xph = s.duration_seconds ? Math.round(s.xp * 3600 / s.duration_seconds) : 0;
   drawHero(ctx, W, "LUCRO LÍQUIDO", `${s.net_profit >= 0 ? "+" : "−"}${fmt(Math.abs(s.net_profit))} gp`, s.net_profit >= 0,
            `${S.nick}${s.place ? " · " + s.place.name : ""}`);
-  const stats = [["XP", kk(s.xp)], ["XP/h", kk(xph)], ["Damage/h", kk(s.damage_h)], ["Healing/h", kk(s.healing_h)]];
+  // 0.36.3: Raw XP e Raw XP/h entram junto do XP
+  const stats = [["XP", kk(s.xp)], ["XP/h", kk(xph)], ["Raw XP", kk(s.raw_xp)], ["Raw XP/h", kk(perHour(s.raw_xp, s.duration_seconds))],
+                 ["Damage/h", kk(s.damage_h)], ["Healing/h", kk(s.healing_h)]];
   const bw = (W - 168 - 24) / 2;
   stats.forEach(([k, v], i) => {
-    const x = 84 + (i % 2) * (bw + 24), y = 570 + Math.floor(i / 2) * 150;
-    ctx.fillStyle = "#1d212d"; rr(ctx, x, y, bw, 126, 22); ctx.fill();
+    const x = 84 + (i % 2) * (bw + 24), y = 560 + Math.floor(i / 2) * 136;
+    ctx.fillStyle = "#1d212d"; rr(ctx, x, y, bw, 116, 22); ctx.fill();
     ctx.strokeStyle = "#2a2f3d"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.textAlign = "left"; ctx.font = "600 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3"; ctx.fillText(k, x + 28, y + 46);
-    ctx.font = "800 48px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = i < 2 ? "#f2c94c" : "#e9ecf2"; ctx.fillText(v, x + 28, y + 102);
+    ctx.textAlign = "left"; ctx.font = "600 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3"; ctx.fillText(T(k), x + 28, y + 42);
+    ctx.font = "800 46px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = i < 2 ? "#f2c94c" : "#e9ecf2"; ctx.fillText(v, x + 28, y + 96);
   });
-  const top = (s.loot || []).filter((i) => i.value > 0).slice(0, 4);
-  let y = 900;
+  const top = (s.loot || []).filter((i) => i.value > 0).slice(0, 3);
+  let y = 1010;
   if (top.length) {
     ctx.font = "600 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
     if ("letterSpacing" in ctx) ctx.letterSpacing = "4px";
     ctx.fillText("LOOT QUE MAIS RENDEU", 84, y);
     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
     top.forEach((it, i) => {
-      const yy = y + 56 + i * 54, name = (S.prices[it.key] || {}).name || it.key;
+      const yy = y + 52 + i * 50, name = (S.prices[it.key] || {}).name || it.key;
       ctx.textAlign = "left"; ctx.font = "600 30px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#e9ecf2";
       ctx.fillText(`${fmt(it.count)}x ${name}`, 84, yy);
       ctx.textAlign = "right"; ctx.fillStyle = "#f2c94c"; ctx.fillText(kk(it.value) + " gp", W - 84, yy);
     });
-    y += 56 + top.length * 54;
+    y += 52 + top.length * 50;
   }
   if (s.kills && s.kills.length) {
     ctx.textAlign = "left"; ctx.font = "500 26px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
@@ -7305,6 +7409,77 @@ function drawSoloCard(ctx, W, H, s) {
     fitFont(ctx, txt, 500, 26, W - 168); ctx.fillText(txt, 84, Math.min(y + 30, H - 140));
   }
   drawFooter(ctx, W, H);
+}
+/* 0.36.3: 🔁 card dos substitutos — a conta (main + substitutos) e o que cada um fez, com quem cada substituto substituiu */
+const msPeriod = (days) => (days ? tf("Últimos {0} dias", days) : T("Desde o início"));
+const msReplLine = (s) => {
+  const named = (s.replaced || []).filter((r) => r.name);
+  const own = (s.replaced || []).find((r) => !r.name);
+  const parts = named.map((r) => `${r.name} (${r.hunts})`);
+  if (own) parts.push(tf("vaga própria ({0})", own.hunts));
+  return named.length ? tf("↪ no lugar de {0}", parts.join(" · ")) : parts.join(" · ");
+};
+function drawSubsCard(ctx, W, H, d) {
+  const a = d.account;
+  drawBase(ctx, W, H, T("SUBSTITUTOS"), msPeriod(d.days));
+  drawHero(ctx, W, T("CONTA · MAIN + SUBSTITUTOS"), `${a.gross >= 0 ? "+" : "−"}${fmt(Math.abs(a.gross))} gp`, a.gross >= 0,
+           [huntsN(a.hunts), dur(a.seconds), a.xp ? tf("{0} XP", kk(a.xp)) : null, a.gp_h ? tf("{0} gp/h", kk(a.gp_h)) : null].filter(Boolean).join(" · "));
+  const chars = [{ ...d.main_stats, main: true }, ...d.subs.map((s) => ({ ...s, main: false }))];
+  const rows = chars.slice(0, 4), most = Math.max(...rows.map((r) => Math.abs(r.gross)), 1);
+  drawKicker(ctx, T("CADA PERSONAGEM"), 84, 590);
+  if (chars.length > 4) { ctx.textAlign = "right"; ctx.font = "500 24px system-ui, Segoe UI, sans-serif"; ctx.fillText(tf("+{0} personagens", chars.length - 4), W - 84, 590); }
+  rows.forEach((r, i) => {
+    const y = 650 + i * 132, col = r.main ? "#f2c94c" : "#7c8cff";
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(96, y - 11, 10, 0, 6.283); ctx.fill();
+    ctx.textAlign = "left"; ctx.font = "800 36px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = r.main ? "#f2c94c" : "#e9ecf2";
+    ctx.fillText(`${r.main ? "⭐" : "🔁"} ${r.name}`, 120, y);
+    ctx.textAlign = "right"; ctx.font = "700 30px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = r.gross >= 0 ? "#f2c94c" : "#ff7a6b";
+    ctx.fillText(`${kk(r.gross)} gp`, W - 84, y);
+    ctx.fillStyle = "#232836"; rr(ctx, 84, y + 16, W - 168, 12, 6); ctx.fill();
+    ctx.fillStyle = col; rr(ctx, 84, y + 16, Math.max(12, (W - 168) * Math.abs(r.gross) / most), 12, 6); ctx.fill();
+    const l2 = [dur(r.seconds), r.xp ? tf("{0} XP", kk(r.xp)) : T("sem Hunt Analyser"), r.raw_xp ? tf("raw {0}", kk(r.raw_xp)) : null,
+                r.gp_h ? tf("{0} gp/h", kk(r.gp_h)) : null].filter(Boolean).join(" · ");
+    ctx.textAlign = "left"; fitFont(ctx, l2, 500, 26, W - 168); ctx.fillStyle = "#c9cfdb"; ctx.fillText(l2, 84, y + 60);
+    const l3 = r.main ? `${huntsN(r.hunts)} · ${T("personagem principal")}` : msReplLine(r);
+    fitFont(ctx, l3, 500, 24, W - 168); ctx.fillStyle = "#98a1b3"; ctx.fillText(l3, 84, y + 94);
+  });
+  let y = 650 + rows.length * 132 - 6;
+  if (a.shared) {
+    const note = T("Quando dois personagens da conta dividem a vaga, o lucro entra uma vez só no total.");
+    ctx.textAlign = "left"; fitFont(ctx, note, 500, 22, W - 168); ctx.fillStyle = "#98a1b3";
+    ctx.fillText(note, 84, y); y += 40;
+  }
+  // ↪ o que cada substituto fez no lugar de quem (só cabe com poucos personagens)
+  const repl = d.subs.flatMap((s) => (s.replaced || []).filter((r) => r.name).map((r) => ({ sub: s.name, ...r })));
+  const room = Math.floor((1190 - (y + 56)) / 46) + 1;
+  if (repl.length && room > 0) {
+    y += 24;
+    drawKicker(ctx, T("NO LUGAR DE QUEM"), 84, y);
+    repl.slice(0, room).forEach((r, i) => {
+      const yy = y + 50 + i * 46;
+      ctx.textAlign = "left"; ctx.font = "700 28px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#e9ecf2";
+      const who = `${r.sub} → ${r.name}`;
+      ctx.fillText(who, 84, yy);
+      const rest = [huntsN(r.hunts), dur(r.seconds), r.xp ? tf("{0} XP", kk(r.xp)) : null, `${kk(r.gross)} gp`].filter(Boolean).join(" · ");
+      ctx.textAlign = "right"; fitFont(ctx, rest, 500, 24, W - 168 - ctx.measureText(who).width - 30); ctx.fillStyle = "#c9cfdb";
+      ctx.fillText(rest, W - 84, yy);
+    });
+  }
+  drawFooter(ctx, W, H);
+}
+/** Texto pronto para colar no Discord/WhatsApp com o mesmo conteúdo do card. */
+function msSummary(d) {
+  const a = d.account, line = (r) => [huntsN(r.hunts), dur(r.seconds), r.xp ? tf("{0} XP", kk(r.xp)) + (r.raw_xp ? ` (${tf("raw {0}", kk(r.raw_xp))})` : "") : null,
+    `${kk(r.gross)} gp`, r.gp_h ? tf("{0} gp/h", kk(r.gp_h)) : null, r.xp_h ? tf("{0} XP/h", kk(r.xp_h)) : null].filter(Boolean).join(" · ");
+  const out = [`🔁 ${T("Substitutos")} · ${msPeriod(d.days)}`, "", `⭐ ${d.main_stats.name}: ${line(d.main_stats)}`];
+  d.subs.forEach((s) => {
+    out.push(`🔁 ${s.name}: ${line(s)}`);
+    (s.replaced || []).forEach((r) => out.push(`   ${r.name ? tf("↪ no lugar de {0}", r.name) : T("vaga própria")}: ${line(r)}`));
+  });
+  out.push("", `📊 ${T("Conta (main + substitutos)")}: ${line(a)}`);
+  if (a.shared) out.push(T("Quando dois personagens da conta dividem a vaga, o lucro entra uma vez só no total."));
+  out.push("— 4rt3mi5");
+  return out.join("\n");
 }
 async function openShare(id) {
   const { kind, obj } = SHARE.get(id) || {};
@@ -7316,9 +7491,13 @@ async function openShare(id) {
   const c = $("#shareCanvas");
   if (!c) return;
   const ctx = c.getContext("2d");
-  (kind === "hunt" ? drawHuntCard : drawSoloCard)(ctx, c.width, c.height, obj);
+  ({ hunt: drawHuntCard, solo: drawSoloCard, subs: drawSubsCard })[kind](ctx, c.width, c.height, obj);
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-  const file = new File([blob], `4rt3mi5-${kind === "hunt" ? "party" : "sessao"}-${obj.started_at.slice(0, 10)}.png`, { type: "image/png" });
+  const day = kind === "subs" ? new Date().toISOString().slice(0, 10) : obj.started_at.slice(0, 10);
+  const file = new File([blob], `4rt3mi5-${{ hunt: "party", solo: "sessao", subs: "substitutos" }[kind]}-${day}.png`, { type: "image/png" });
+  // 0.36.3: sem o Hunt Analyser juntado, o card da party sai sem XP; diz como colocar
+  if (kind === "hunt" && !myHuntXp(obj) && obj.kind !== "boss" && obj.players.some((p) => isMine(p.name)))
+    $("#shareMsg").textContent = T("Para o seu XP aparecer no card, junte o seu Hunt Analyser a esta hunt (＋ Meu Hunt Analyser). Ele fica guardado.");
   const acts = [];
   if (navigator.canShare && navigator.canShare({ files: [file] })) acts.push(`<button class="btn" data-share-act="share">Compartilhar</button>`);
   if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) acts.push(`<button class="btn2" data-share-act="copy">Copiar imagem</button>`);
@@ -7346,7 +7525,10 @@ const SHARE_MENU = new Map();
 function shareMenuButton(h) {
   const id = "m" + (++shareSeq);
   SHARE_MENU.set(id, h);
-  return `<button class="copy" data-share-menu="${id}">📤 Compartilhar</button>`;
+  // 0.36.3: o card da hunt a um toque (antes só dentro do menu 📤 Compartilhar)
+  const img = "s" + (++shareSeq);
+  SHARE.set(img, { kind: "hunt", obj: h });
+  return `<button class="copy" data-share="${img}">🖼️ Card</button> <button class="copy" data-share-menu="${id}">📤 Compartilhar</button>`;
 }
 function shareOption(title, desc, action) {
   return `<div class="row" style="padding:10px 0; border-top:1px solid var(--line); align-items:flex-start">
