@@ -178,7 +178,26 @@ def seed() -> str:
     store.set_sell(ME, "green dragon leather", 20)
     store.set_sell(ME, "small diamond", 5000)
     store.set_sell(ME, "ham", None, sold_at=_iso(datetime.now(timezone.utc) - timedelta(days=60)), update_target=False)
+    seed_cm_posts()
     return key
+
+
+def seed_cm_posts() -> None:
+    """💬 Falas de CMs de exemplo (texto inventado para a demonstração), como se o administrador tivesse colado."""
+    from artemis.core import cmposts
+    now = datetime.now(timezone.utc)
+    when = lambda h: (now - timedelta(hours=h)).isoformat()  # noqa: E731
+    store.save_cm_list([{"post_id": 900010, "posted_at": when(80), "board": "Auditorium (English Only)", "thread": "Thread: The Anniversary Calendar"},
+                        {"post_id": 900011, "posted_at": when(1), "board": "Auditorium (English Only)", "thread": "News Ticker Messages December 2026"}],
+                       cmposts.thread_key)
+    posts = [(900001, "Rejana", 30, "Thanks for all the feedback on the new hunting area! We are looking into the respawn and will share more soon."),
+             (900002, "Mirade", 6, "<blockquote>Is the loot bug fixed?</blockquote>Yes, the bug was fixed with today's server save. Players who abused it were punished."),
+             (900003, "Rejana", 2, "Please report individual bugs that cannot be reproduced through the in-game bug report, not in this thread."),
+             (900004, "Rejana", 1, "We extended the event until next week, so everyone can still collect the rewards.")]
+    store.save_cm_thread("Thread: Winter Update 2026", "Auditorium (English Only)", 5003733,
+                         [{"post_id": i, "author": a, "posted_at": when(h), "edited_at": None, "content_html": t,
+                           "content_text": t, "topics": cmposts.topics("", t)} for i, a, h, t in posts],
+                         cmposts.thread_key)
 
 
 if __name__ == "__main__":

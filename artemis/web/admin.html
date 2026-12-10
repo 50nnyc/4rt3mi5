@@ -123,6 +123,19 @@
       <div id="calMonths" style="margin-top:8px"></div>
     </div>
 
+    <!-- 0.36.6: 💬 posts dos CMs no fórum (o tibia.com não deixa o servidor baixar o fórum) -->
+    <h2>💬 Posts dos CMs no fórum</h2>
+    <div class="card">
+      <div class="muted">1) No tibia.com, abra <b>Forum → CM Post Archive</b> (ou
+        <a href="https://www.tibia.com/forum/?action=cm_post_archive" target="_blank" rel="noopener noreferrer">este link</a>), escolha o período e
+        aperte <b>Ctrl+U</b> (código da página), depois <b>Ctrl+A</b> e <b>Ctrl+C</b>, e cole aqui: entram a data, a área e o tópico de cada post.<br>
+        2) Para o texto do post, abra o link <b>View</b> do post (a lista abaixo mostra os que faltam) e faça o mesmo. Só os posts dos CMs ficam guardados.</div>
+      <textarea id="cmHtml" class="report" style="min-height:120px; margin-top:10px" placeholder="Cole aqui a página do CM Post Archive ou de um tópico" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px"><button class="primary" id="cmSave">Publicar posts dos CMs</button><span class="muted" id="cmMsg"></span></div>
+      <div class="err" id="cmErr"></div>
+      <div id="cmStatus" style="margin-top:8px"></div>
+    </div>
+
     <h2>Novo código de acesso</h2>
     <div class="card">
       <form id="createForm" class="row">

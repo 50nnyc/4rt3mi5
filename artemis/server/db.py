@@ -535,6 +535,25 @@ CREATE TABLE IF NOT EXISTS tibia_calendar (
     created_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_tibia_calendar_month ON tibia_calendar(month, id);
+-- 0.36.6: posts dos CMs no fórum do tibia.com, colados pelo administrador (lista do CM Post Archive e tópicos).
+-- Da lista vêm data, área e tópico; da página do tópico, o texto, quem escreveu e se foi editado.
+CREATE TABLE IF NOT EXISTS cm_posts (
+    post_id       INTEGER PRIMARY KEY,           -- mesmo número do post no tibia.com
+    posted_at     TEXT NOT NULL,                 -- UTC
+    board         TEXT NOT NULL DEFAULT '',
+    thread        TEXT NOT NULL DEFAULT '',
+    thread_key    TEXT NOT NULL DEFAULT '',      -- título para comparar com as notícias (sem "Thread: ")
+    thread_id     INTEGER,
+    author        TEXT,
+    content_html  TEXT,                          -- já limpo; NULL = só veio da lista (falta colar o tópico)
+    content_text  TEXT,
+    topics        TEXT NOT NULL DEFAULT '',      -- bug,update,event,rules,maintenance,ticker
+    edited_at     TEXT,
+    added_at      TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_cm_posts_date ON cm_posts(posted_at);
+CREATE INDEX IF NOT EXISTS ix_cm_posts_thread ON cm_posts(thread_key);
 -- 0.22.2: traduções automáticas (notícias, News Archive e calendário). Chave = hash do texto original + idioma.
 CREATE TABLE IF NOT EXISTS translations (
     src_hash    TEXT NOT NULL,
@@ -2015,6 +2034,98 @@ class Store:
             self._conn.execute("DELETE FROM tibia_calendar WHERE id = ?", (row[0],))
             self._conn.commit()
             return True
+
+    # ------------------------------------------------------------------ 💬 posts dos CMs (0.36.6)
+    def save_cm_list(self, rows: list[dict], key_of) -> tuple[int, int]:
+        """Linhas do CM Post Archive. Post novo entra sem texto; o que já existe só completa área e tópico."""
+        added = updated = 0
+        now = _iso(utcnow())
+        with self._lock:
+            for r in rows:
+                cur = self._conn.execute(
+                    "INSERT OR IGNORE INTO cm_posts (post_id, posted_at, board, thread, thread_key, topics, added_at, updated_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (r["post_id"], r["posted_at"], r["board"], r["thread"], key_of(r["thread"]),
+                                                        ",".join(r.get("topics") or []), now, now))
+                if cur.rowcount:
+                    added += 1
+                    continue
+                cur = self._conn.execute(
+                    "UPDATE cm_posts SET board = ?, thread = ?, thread_key = ?, posted_at = ?, updated_at = ? "
+                    "WHERE post_id = ? AND (board != ? OR thread != ? OR posted_at != ?)",
+                    (r["board"], r["thread"], key_of(r["thread"]), r["posted_at"], now, r["post_id"], r["board"], r["thread"], r["posted_at"]))
+                updated += cur.rowcount
+            self._conn.commit()
+        return added, updated
+
+    def save_cm_thread(self, thread: str, board: str, thread_id: int | None, posts: list[dict], key_of) -> tuple[int, int]:
+        """Posts dos CMs de um tópico: texto, autor, edição. Completa os que vieram da lista e acrescenta os novos."""
+        added = updated = 0
+        now = _iso(utcnow())
+        with self._lock:
+            for p in posts:
+                old = self._conn.execute("SELECT posted_at, board, thread FROM cm_posts WHERE post_id = ?", (p["post_id"],)).fetchone()
+                when = (old[0] if old else None) or p["posted_at"]
+                if not when:
+                    continue
+                th = thread or (old[2] if old else "")
+                bd = board or (old[1] if old else "")
+                vals = (when, bd, th, key_of(th), thread_id, p["author"], p["content_html"], p["content_text"],
+                        ",".join(p.get("topics") or []), p.get("edited_at"), now)
+                if old:
+                    self._conn.execute("UPDATE cm_posts SET posted_at = ?, board = ?, thread = ?, thread_key = ?, thread_id = COALESCE(?, thread_id), "
+                                       "author = ?, content_html = ?, content_text = ?, topics = ?, edited_at = ?, updated_at = ? "
+                                       "WHERE post_id = ?", (*vals, p["post_id"]))
+                    updated += 1
+                else:
+                    self._conn.execute("INSERT INTO cm_posts (posted_at, board, thread, thread_key, thread_id, author, content_html, "
+                                       "content_text, topics, edited_at, updated_at, post_id, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                       (*vals, p["post_id"], now))
+                    added += 1
+            self._conn.commit()
+        return added, updated
+
+    _CM_COLS = "post_id, posted_at, board, thread, thread_key, thread_id, author, content_html, topics, edited_at, updated_at"
+
+    def cm_posts(self, since: str, q: str = "", limit: int = 300) -> list[dict]:
+        where, args = ["posted_at >= ?"], [since]
+        for word in q.split()[:6]:
+            like = "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            where.append("(thread LIKE ? ESCAPE '\\' OR content_text LIKE ? ESCAPE '\\' OR author LIKE ? ESCAPE '\\')")
+            args += [like, like, like]
+        return [dict(r) for r in self._conn.execute(
+            f"SELECT {self._CM_COLS} FROM cm_posts WHERE {' AND '.join(where)} ORDER BY posted_at DESC, post_id DESC LIMIT ?",
+            (*args, limit))]
+
+    def cm_missing(self, limit: int = 30) -> list[dict]:
+        """Posts que vieram só da lista: falta colar a página do tópico (o texto)."""
+        return [dict(r) for r in self._conn.execute(
+            "SELECT post_id, posted_at, board, thread FROM cm_posts WHERE content_html IS NULL "
+            "ORDER BY posted_at DESC LIMIT ?", (limit,))]
+
+    def cm_stats(self) -> dict:
+        r = self._conn.execute("SELECT COUNT(*), SUM(content_html IS NOT NULL), MAX(updated_at), MAX(post_id) FROM cm_posts").fetchone()
+        return {"total": r[0] or 0, "with_text": r[1] or 0, "updated_at": r[2], "latest_id": r[3]}
+
+    def cm_count_since(self, since: str) -> int:
+        return self._conn.execute("SELECT COUNT(*) FROM cm_posts WHERE posted_at >= ?", (since,)).fetchone()[0]
+
+    def cm_new_after(self, post_id: int) -> int:
+        return self._conn.execute("SELECT COUNT(*) FROM cm_posts WHERE post_id > ?", (post_id,)).fetchone()[0]
+
+    def cm_thread_counts(self, keys: list[str]) -> dict[str, int]:
+        """Quantos posts dos CMs há em cada tópico (pela chave do título), para ligar com as notícias."""
+        keys = sorted({k for k in keys if k})
+        if not keys:
+            return {}
+        marks = ",".join("?" * len(keys))
+        return {k: n for k, n in self._conn.execute(
+            f"SELECT thread_key, COUNT(*) FROM cm_posts WHERE thread_key IN ({marks}) GROUP BY thread_key", keys)}
+
+    def delete_cm_post(self, post_id: int) -> bool:
+        with self._lock:
+            cur = self._conn.execute("DELETE FROM cm_posts WHERE post_id = ?", (post_id,))
+            self._conn.commit()
+            return cur.rowcount > 0
 
     # ------------------------------------------------------------------ 🥇 ranking entre amigos (opcional)
     def ranking_join(self, name: str, join: bool) -> None:

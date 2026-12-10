@@ -504,6 +504,17 @@
   .modal .box { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; width: 100%; max-width: 440px; margin: auto 0; }
   .modal h3 { margin: 0 0 8px; }
   .modal canvas { width: 100%; max-width: calc(62vh * .8); height: auto; margin: 0 auto; border-radius: 12px; border: 1px solid var(--line); display: block; }
+  /* 0.36.6: 💬 o que os CMs estão falando */
+  .cm-tools { display: grid; gap: 8px; }
+  .cm-chips { margin: 0; }
+  .cm-thread summary { cursor: pointer; list-style: none; }
+  .cm-thread summary::-webkit-details-marker { display: none; }
+  .cm-post { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+  .cm-meta { gap: 8px; flex-wrap: wrap; }
+  .cm-topic { background: var(--card2); }
+  .cm-news, .cm-link { font-size: 13px; color: var(--accent); }
+  .cm-link { margin-left: 6px; }
+  .cm-home { border-color: var(--accent); }
   /* 0.36.5: 🎨 card personalizável (prévia + filtros; lado a lado na tela larga) */
   .modal .box.box-wide { max-width: 980px; }
   .cs { display: grid; gap: 14px; }
@@ -1442,20 +1453,16 @@
       <div id="newsList"></div>
     </div>
 
-    <!-- 0.22.0: Latest News do tibia.com -->
+    <!-- 0.22.0: Latest News do tibia.com. 0.36.6: a busca no News Archive veio para cá (era a tela dos CMs) -->
     <div id="pageTnews" class="hidden">
       <h1>Novidades do Tibia</h1>
       <p class="muted" style="margin-top:-4px">O que a CipSoft publicou no Latest News do tibia.com, no seu idioma.</p>
       <div id="tnewsBody"></div>
-    </div>
-
-    <!-- 0.22.0: News Archive do tibia.com, com o mesmo filtro -->
-    <div id="pageCms" class="hidden">
-      <h1>O que os CMs estão falando?</h1>
-      <form class="card tn-filter" id="cmsForm">
+      <h2 id="archTitle">🔎 Pesquisar no arquivo de notícias</h2>
+      <form class="card tn-filter" id="archForm">
         <div class="tn-dates">
-          <label><span class="muted">De</span><input type="date" id="cmsFrom" required></label>
-          <label><span class="muted">Até</span><input type="date" id="cmsTo" required></label>
+          <label><span class="muted">De</span><input type="date" id="archFrom" required></label>
+          <label><span class="muted">Até</span><input type="date" id="archTo" required></label>
         </div>
         <fieldset><legend class="muted">Categorias</legend>
           <label><input type="checkbox" name="cat" value="cipsoft" checked> CipSoft</label>
@@ -1469,12 +1476,19 @@
           <label><input type="checkbox" name="type" value="ticker" checked> News Ticker</label>
           <label><input type="checkbox" name="type" value="article" checked> Featured Article</label>
         </fieldset>
-        <input id="cmsQ" type="search" maxlength="80" placeholder="Pesquisar (ex.: double xp, rotten blood)" aria-label="Pesquisar nas notícias">
+        <input id="archQ" type="search" maxlength="80" placeholder="Pesquisar (ex.: double xp, rotten blood)" aria-label="Pesquisar nas notícias">
         <div class="row" style="gap:8px; justify-content:flex-start; margin-top:8px">
           <button class="btn" type="submit" style="margin:0; width:auto; padding:10px 22px">Filtrar</button>
-          <button class="btn2" type="button" id="cmsReset">Última semana</button>
+          <button class="btn2" type="button" id="archReset">Última semana</button>
         </div>
       </form>
+      <div id="archBody"></div>
+    </div>
+
+    <!-- 0.36.6: 💬 o que os CMs escreveram no fórum do tibia.com (o administrador traz as páginas pelo painel) -->
+    <div id="pageCms" class="hidden">
+      <h1>O que os CMs estão falando?</h1>
+      <p class="muted" style="margin-top:-4px">O que os Community Managers da CipSoft escreveram no fórum do tibia.com, tópico por tópico, no seu idioma.</p>
       <div id="cmsBody"></div>
     </div>
 

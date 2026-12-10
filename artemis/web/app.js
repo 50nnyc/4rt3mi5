@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.36.5";
+const APP_VERSION = "0.36.6";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -1076,7 +1076,7 @@ async function savePendingPlayerType() {
 I18N.onChange(async () => {
   if (S.page === "news" && $("#newsList").innerHTML) loadNews();
   // 0.22.2: notícias, CMs e calendário vêm traduzidos do servidor no idioma escolhido
-  if (S.page === "tnews") loadTnews();
+  if (S.page === "tnews") { loadTnews(); loadArchive(); }
   if (S.page === "cms") loadCms();
   if (S.page === "cal") loadCal();
   if (S.page === "home") loadHome();
@@ -1274,7 +1274,8 @@ function go(page, opts = {}) {
   if (page === "news") loadNews();
   if (page === "tnews") loadTnews();
   if (page === "cal") loadCal();
-  if (page === "cms") { if (!$("#cmsFrom").value) cmsDefaults(); loadCms(); }
+  if (page === "cms") loadCms();
+  if (page === "tnews") { if (!$("#archFrom").value) archDefaults(); loadArchive(); }  // 0.36.6: a busca no arquivo fica em Novidades
   if (page === "ach") loadAch();
   window.scrollTo(0, 0);
   if (page === "home") loadHome();
@@ -1892,7 +1893,7 @@ function tnBody(n) {
 function tnCard(n, big = false, open = false) {
   return `<details class="card tn-card${big ? " news-new" : ""}" data-k="tn:${esc(String(n.id || n.title))}"${open ? " open" : ""}><summary>
     <div class="row" style="align-items:flex-start"><b data-i18n-skip style="font-size:${big ? 18 : 16}px">${esc(n.title)}</b><span class="muted" style="font-size:13px; white-space:nowrap">${esc(tnDate(n.date))} ▾</span></div>
-    <div style="margin:4px 0 2px">${tnTags(n)}</div></summary>${tnBody(n)}<div>${tnSource(n)}</div></details>`;
+    <div style="margin:4px 0 2px">${tnTags(n)}${cmLink(n)}</div></summary>${tnBody(n)}<div>${tnSource(n)}</div></details>`;
 }
 async function loadTnews() {
   const el = $("#tnewsBody");
@@ -1906,33 +1907,151 @@ async function loadTnews() {
       <div class="tn-open">${tnBody(t)}</div></details>`).join("")}</div>` : ""}
     ${d.featured ? `<h2>⭐ Featured Article</h2>${tnCard(d.featured, true)}` : ""}
     <h2>📰 News</h2>${d.news.map((n, i) => tnCard(n, false, i === 0)).join("") || `<p class="muted">Nenhuma notícia nos últimos 90 dias.</p>`}
-    <p class="hint">Quer ver notícias mais antigas ou pesquisar? Use 💬 <button class="link" data-page-link="cms">O que os CMs estão falando?</button></p>`;
+    <p class="hint">Quer ver notícias mais antigas ou pesquisar? Use a busca no arquivo logo abaixo.</p>`;
 }
-/* filtro igual ao News Archive do tibia.com; abre com a última semana e tudo marcado */
+/* 0.36.6: 🔎 busca no arquivo de notícias (filtro igual ao News Archive do tibia.com), agora dentro de 📰 Novidades do Tibia.
+   Abre com a última semana e tudo marcado. */
 const isoDay = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-function cmsDefaults() {
+function archDefaults() {
   const to = new Date(), from = new Date(Date.now() - 7 * 864e5);
-  $("#cmsFrom").value = isoDay(from); $("#cmsTo").value = isoDay(to); $("#cmsQ").value = "";
-  document.querySelectorAll("#cmsForm input[type=checkbox]").forEach((c) => { c.checked = true; });
+  $("#archFrom").value = isoDay(from); $("#archTo").value = isoDay(to); $("#archQ").value = "";
+  document.querySelectorAll("#archForm input[type=checkbox]").forEach((c) => { c.checked = true; });
 }
-async function loadCms() {
-  const el = $("#cmsBody");
-  const vals = (name) => [...document.querySelectorAll(`#cmsForm input[name=${name}]:checked`)].map((c) => c.value).join(",");
-  const qs = new URLSearchParams({ from: $("#cmsFrom").value, to: $("#cmsTo").value, categories: vals("cat"), types: vals("type"),
-                                   q: $("#cmsQ").value.trim(), lang: I18N.lang });
+/** 0.36.6: a notícia que os CMs comentaram no fórum leva direto às falas deles. */
+const cmLink = (n) => (n.cm ? ` <button class="link cm-link" type="button" data-cm-q="${esc(n.title)}">${esc(n.cm === 1 ? T("💬 Os CMs comentaram isto (1)") : tf("💬 Os CMs comentaram isto ({0})", n.cm))}</button>` : "");
+async function loadArchive() {
+  const el = $("#archBody");
+  if (!el) return;
+  const vals = (name) => [...document.querySelectorAll(`#archForm input[name=${name}]:checked`)].map((c) => c.value).join(",");
+  const qs = new URLSearchParams({ from: $("#archFrom").value, to: $("#archTo").value, categories: vals("cat"), types: vals("type"),
+                                   q: $("#archQ").value.trim(), lang: I18N.lang });
   el.innerHTML = skeleton("list");
   let d;
   try { d = await api("GET", "/api/tibia/archive?" + qs); } catch (err) { el.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
   const none = !vals("cat") || !vals("type") ? "Marque pelo menos uma categoria e um tipo." : "Nenhuma notícia com esse filtro.";
-  el.innerHTML = `${tnStatus(d)}<div class="muted" style="margin:4px 0 6px">${d.count} ${d.count === 1 ? "resultado" : "resultados"} de ${esc(tnDate(d.from))} a ${esc(tnDate(d.to))}${d.count > d.rows.length ? ` (mostrando os ${d.rows.length} mais novos)` : ""}</div>
+  el.innerHTML = `<div class="muted" style="margin:4px 0 6px">${d.count} ${d.count === 1 ? "resultado" : "resultados"} de ${esc(tnDate(d.from))} a ${esc(tnDate(d.to))}${d.count > d.rows.length ? ` (mostrando os ${d.rows.length} mais novos)` : ""}</div>
     ${d.rows.length ? `<div class="card" style="padding:4px 14px">${d.rows.map((n) => `<details class="tn-row" style="display:block" data-tn="${n.id}">
       <summary class="row" style="justify-content:flex-start; gap:10px; flex-wrap:wrap"><span class="tn-date">${esc(tnDate(n.date))}</span>
         <span class="tn-title" data-i18n-skip>${esc(n.title)}</span><span>${tnTags(n)}</span></summary>
-      <div class="tn-open" data-tn-body="${n.id}"><span class="muted">Carregando…</span></div></details>`).join("")}</div>`
+      <div class="tn-open" data-tn-body="${n.id}"><span class="muted">Carregando…</span></div>${cmLink(n)}</details>`).join("")}</div>`
       : `<div class="card muted">${none}</div>`}`;
 }
-$("#cmsForm").addEventListener("submit", (e) => { e.preventDefault(); loadCms(); });
-$("#cmsReset").addEventListener("click", () => { cmsDefaults(); loadCms(); });
+$("#archForm").addEventListener("submit", (e) => { e.preventDefault(); loadArchive(); });
+$("#archReset").addEventListener("click", () => { archDefaults(); loadArchive(); });
+
+/* ---------- 0.36.6: 💬 O que os CMs estão falando? (📡 Radar dos CMs) ----------
+   Os posts dos Community Managers no fórum do tibia.com (o administrador cola as páginas no painel). Cada tópico junta as
+   falas em ordem de conversa; cada fala tem selos de assunto; o tópico de uma notícia leva a ela; e há o resumo da semana. */
+const CMR = { days: 30, q: "", topic: "", data: null, seq: 0 };
+const CM_DAYS = [[7, "7d"], [30, "30d"], [90, "90d"], [365, "1 ano"]];
+const CM_TOPIC = { bug: "🐞 Correção de bug", update: "⚔️ Atualização", event: "🎉 Evento", rules: "⚖️ Regras", maintenance: "🛠️ Manutenção", ticker: "📢 News Ticker" };
+const CM_SEEN = "4rt3mi5.cm.seen";
+const cmWhen = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const cmTitle = (t) => String(t || "").replace(/^thread:\s*/i, "") || T("Tópico sem título");
+const cmPlain = (h) => { const d = document.createElement("div"); d.innerHTML = h || ""; d.querySelectorAll("blockquote").forEach((b) => b.remove()); return d.textContent.replace(/\s+/g, " ").trim(); };
+/** Os posts agrupados por tópico; o tópico com a fala mais nova vem primeiro; dentro dele, em ordem de conversa. */
+function cmThreads(posts) {
+  const by = new Map();
+  for (const p of posts) {
+    const k = cmTitle(p.thread).toLowerCase();
+    if (!by.has(k)) by.set(k, { title: cmTitle(p.thread), board: p.board, news: p.news, topics: p.thread_topics || [], posts: [] });
+    by.get(k).posts.push(p);
+  }
+  return [...by.values()].map((t) => ({ ...t, posts: t.posts.sort((a, b) => a.posted_at.localeCompare(b.posted_at)),
+    last: t.posts.reduce((m, p) => (p.posted_at > m ? p.posted_at : m), "") })).sort((a, b) => b.last.localeCompare(a.last));
+}
+function cmPostHtml(p, skip = []) {
+  const tags = p.topics.filter((t) => !skip.includes(t)).map((t) => `<span class="tn-tag cm-topic">${esc(T(CM_TOPIC[t] || t))}</span>`).join(" ");
+  return `<div class="cm-post">
+    <div class="row cm-meta"><b data-i18n-skip>🛡️ ${esc(p.author || "CM")}</b><span class="muted">${esc(cmWhen(p.posted_at))}${p.edited_at ? ` · ${esc(T("editado"))}` : ""}</span></div>
+    ${tags ? `<div style="margin:2px 0 4px">${tags}</div>` : ""}
+    ${p.html != null ? `<div class="tn-body" data-i18n-skip>${p.html}</div>`
+      : `<p class="muted">${esc(T("O texto deste post ainda não foi trazido para cá."))}</p>`}
+    <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" style="font-size:13px; color:var(--accent)">${esc(T("Ver no fórum do tibia.com ↗"))}</a></div>`;
+}
+function cmThreadCard(t, open) {
+  const today = new Date().toDateString(), nToday = t.posts.filter((p) => new Date(p.posted_at).toDateString() === today).length;
+  const n = t.posts.length;
+  return `<details class="card cm-thread" data-k="cm:${esc(t.title)}"${open ? " open" : ""}><summary>
+      <div class="row" style="align-items:flex-start"><b data-i18n-skip style="font-size:16px">${esc(t.title)}</b><span class="muted" style="font-size:13px; white-space:nowrap">${esc(cmWhen(t.last))} ▾</span></div>
+      <div class="muted" style="font-size:13px; margin-top:2px"><span data-i18n-skip>${esc(t.board || "")}</span> · ${esc(n === 1 ? T("1 fala") : tf("{0} falas", n))}${nToday > 1 ? ` · <b class="gold">${esc(tf("respondeu {0} vezes hoje", nToday))}</b>` : ""}</div>
+      ${t.news ? `<div style="margin-top:4px"><a href="${esc(t.news.url)}" target="_blank" rel="noopener noreferrer" class="cm-news">📰 ${esc(T("Notícia:"))} <span data-i18n-skip>${esc(t.news.title)}</span> ↗</a></div>` : ""}
+    ${t.topics.length ? `<div style="margin-top:4px">${t.topics.map((x) => `<span class="tn-tag cm-topic">${esc(T(CM_TOPIC[x] || x))}</span>`).join(" ")}</div>` : ""}
+    </summary>${t.posts.map((p) => cmPostHtml(p, t.topics)).join("")}</details>`;
+}
+/** 📋 Resumo da semana: o que os CMs disseram nos últimos 7 dias, por tópico, pronto para colar no Discord da guild. */
+function cmWeekText(posts) {
+  const since = Date.now() - 7 * 864e5, week = posts.filter((p) => Date.parse(p.posted_at) >= since);
+  if (!week.length) return "";
+  const lines = [`💬 ${T("O que os CMs falaram no fórum (últimos 7 dias)")}`, ""];
+  for (const t of cmThreads(week)) {
+    const topics = [...new Set([...t.topics, ...t.posts.flatMap((p) => p.topics)])].map((k) => T(CM_TOPIC[k] || k));
+    const lastText = cmPlain([...t.posts].reverse().find((p) => p.html) ? [...t.posts].reverse().find((p) => p.html).html : "");
+    const short = lastText.length > 160 ? lastText.slice(0, 157).trimEnd() + "…" : lastText;
+    lines.push(`• ${t.title} — ${t.posts.length === 1 ? T("1 fala") : tf("{0} falas", t.posts.length)}${topics.length ? ` (${topics.join(", ")})` : ""}`);
+    if (short) lines.push(`  "${short}"`);
+  }
+  lines.push("", "— 4rt3mi5 · artemishunt.com.br");
+  return lines.join("\n");
+}
+function paintCms() {
+  const el = $("#cmsBody"), d = CMR.data;
+  if (!el || !d) return;
+  const tps = (p) => [...p.topics, ...(p.thread_topics || [])];  // selo da fala ou do tópico
+  const present = [...new Set(d.posts.flatMap(tps))];
+  const shown = CMR.topic ? d.posts.filter((p) => tps(p).includes(CMR.topic)) : d.posts;
+  const threads = cmThreads(shown);
+  const week = cmWeekText(d.posts);
+  const seg = `<div class="seg" role="tablist">${CM_DAYS.map(([v, l]) => `<button type="button" data-cm-days="${v}" class="${v === CMR.days ? "on" : ""}" aria-selected="${v === CMR.days}">${esc(T(l))}</button>`).join("")}</div>`;
+  const chips = present.length ? `<div class="hl-chips cm-chips">${[["", T("Todos")], ...present.map((t) => [t, T(CM_TOPIC[t] || t)])].map(([v, l]) =>
+    `<button type="button" data-cm-topic="${esc(v)}" class="${v === CMR.topic ? "on" : ""}">${esc(l)}</button>`).join("")}</div>` : "";
+  const when = d.updated_at ? `<div class="hint" style="margin:0 0 8px">${esc(tf("Atualizado em {0}", cmWhen(d.updated_at)))} · ${esc(T("posts do fórum do tibia.com © CipSoft GmbH"))}${d.translated ? ` · 🌐 ${esc(T("tradução automática"))}` : ""}</div>` : "";
+  el.innerHTML = `<form class="card cm-tools" id="cmForm">${seg}
+      <input id="cmQ" type="search" maxlength="80" value="${esc(CMR.q)}" placeholder="${esc(T("Pesquisar nas falas (ex.: bug, winter update)"))}" aria-label="${esc(T("Pesquisar nas falas dos CMs"))}">
+      ${chips}
+      ${week ? `<button class="btn2" type="button" data-copy="${esc(week)}">📋 ${esc(T("Copiar o resumo da semana"))}</button>` : ""}</form>
+    ${when}
+    ${threads.length ? threads.map((t, i) => cmThreadCard(t, i === Math.max(0, threads.findIndex((x) => x.posts.some((p) => p.html))))).join("")
+      : `<div class="card muted">${esc(d.total ? T("Nenhuma fala dos CMs com esse filtro.") : T("As falas dos CMs ainda não foram trazidas para cá. Volte em breve."))}</div>`}`;
+}
+async function loadCms(opts = {}) {
+  const el = $("#cmsBody");
+  if (!el) return;
+  const seq = ++CMR.seq;
+  if (!opts.quiet && !Keep.active()) el.innerHTML = skeleton("list");
+  let d;
+  try { d = await api("GET", `/api/tibia/cms?${new URLSearchParams({ days: CMR.days, q: CMR.q, lang: I18N.lang })}`); }
+  catch (err) { if (seq === CMR.seq && err.status !== 401) el.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
+  if (seq !== CMR.seq || S.page !== "cms") return;
+  CMR.data = d;
+  if (CMR.topic && !d.posts.some((p) => [...p.topics, ...(p.thread_topics || [])].includes(CMR.topic))) CMR.topic = "";
+  paintCms();
+  try { if (d.latest_id) localStorage.setItem(CM_SEEN, String(d.latest_id)); } catch {}  // viu: o aviso do Início some
+}
+document.addEventListener("click", (e) => {
+  const days = e.target.closest("[data-cm-days]");
+  if (days) { CMR.days = +days.dataset.cmDays; return loadCms({ quiet: true }); }
+  const tp = e.target.closest("[data-cm-topic]");
+  if (tp) { CMR.topic = tp.dataset.cmTopic; return paintCms(); }
+  const q = e.target.closest("[data-cm-q]");
+  if (q) { CMR.q = cmTitle(q.dataset.cmQ); CMR.topic = ""; CMR.days = 365; closeDrawer(); return S.page === "cms" ? loadCms() : go("cms"); }
+});
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "cmForm") return;
+  e.preventDefault(); CMR.q = $("#cmQ").value.trim(); loadCms({ quiet: true });
+});
+/** Aviso do Início: falas novas desde a última visita à tela (na 1ª vez, as dos últimos 3 dias). */
+async function cmNewCount() {
+  let seen = null;
+  try { seen = localStorage.getItem(CM_SEEN); } catch {}
+  try { return { ...(await api("GET", `/api/tibia/cms/new?after=${seen ? +seen : -1}`)), first: !seen }; } catch { return null; }
+}
+function cmHomeCard(c) {
+  if (!c || !c.count) return "";
+  return `<div class="card cm-home"><div class="row"><b>💬 ${esc(c.count === 1 ? T("1 fala nova dos CMs no fórum") : tf("{0} falas novas dos CMs no fórum", c.count))}</b>
+      <span class="muted" style="font-size:13px">${esc(T(c.first ? "nos últimos 3 dias" : "desde a sua última visita"))}</span></div>
+    <button class="btn2" type="button" data-page-link="cms" style="margin-top:8px">${esc(T("Ver o que os CMs disseram →"))}</button></div>`;
+}
 /* ---------- 0.22.1: 📅 calendário de eventos (o administrador cola do tibia.com; aqui vêm só os dados) ---------- */
 const CAL_COLOR = /^(#[0-9a-f]{3,8}|white)$/i;
 const calColor = (c, d) => (CAL_COLOR.test(c || "") ? c : d);
@@ -2030,9 +2149,10 @@ function expiryNotice(streak) {
       (suas hunts e sessões continuam salvas). Enviar uma hunt por dia também ajuda: a cada 30 dias seguidos o código ganha +7 dias.</div></div>`;
 }
 /** 0.22.2: destaque do Início — a notícia mais nova do Tibia, no idioma escolhido. */
-function headlineCard(n) {
-  if (!n) return "";
-  return `<article class="card news-new home-news">
+function headlineCard(h) {
+  const n = h && h.news, cm = cmHomeCard(h && h.cm);  // 0.36.6: o aviso das falas novas dos CMs vem junto
+  if (!n) return cm;
+  return `${cm}<article class="card news-new home-news">
     <div class="row" style="align-items:flex-start"><span class="muted" style="font-size:13px">📰 Novidades do Tibia · ${esc(tnDate(n.date))}</span>${tnTags(n)}</div>
     <b data-i18n-skip style="display:block; font-size:18px; margin-top:4px">${esc(n.title)}</b>
     <div class="home-news-body">${tnBody(n)}</div>
@@ -2091,7 +2211,8 @@ async function loadHome() {
   if (!Keep.active()) el.innerHTML = skeleton("home");
   await ensurePlaces();  // 0.33.1: placeLink precisa saber quais hunts são da wiki
   const mode = S.mode;
-  const headline = api("GET", `/api/tibia/headline?lang=${encodeURIComponent(I18N.lang)}`).catch(() => null);
+  const headline = Promise.all([api("GET", `/api/tibia/headline?lang=${encodeURIComponent(I18N.lang)}`).catch(() => null), cmNewCount()])
+    .then(([news, cm]) => ({ news, cm }));
   if (mode !== "party") return loadHomeSolo(el, headline);
   let data;
   try { data = await api("GET", `/api/hunts/${encodeURIComponent(S.nick)}`); }

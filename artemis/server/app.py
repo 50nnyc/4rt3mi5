@@ -52,7 +52,7 @@ from artemis.core.parser import ParseError
 from artemis.core.report import profit_of, report_from_text
 from artemis.core.session import item_key, parse_solo_session
 from artemis.core.levels import level_for_xp, xp_at, xp_to_next_level
-from artemis.core import tibiacal, tibianews, tibiaboosted, tibialibrary
+from artemis.core import cmposts, tibiacal, tibianews, tibiaboosted, tibialibrary
 from artemis.core import translate as translate_core
 from artemis.core import rankscan
 from artemis.core import vocation as vocation_core
@@ -650,9 +650,18 @@ def tibia_latest(lang: str = "", _: dict = Depends(require_session)):
     tickers = _news_with_content(store.tibia_news_latest(("ticker",), 8))
     featured = _news_with_content(store.tibia_news_latest(("article",), 1))
     news = _news_with_content(store.tibia_news_latest(("news",), 30, since) or store.tibia_news_latest(("news",), 10))
+    cm = _cm_counts(featured + news)  # antes da tradução: a ligação é pelo título original
     _translate_news(tickers + featured + news, _lang(lang))
     return {**_news_status(), "tickers": [_news_out(r) for r in tickers],
-            "featured": _news_out(featured[0]) if featured else None, "news": [_news_out(r) for r in news]}
+            "featured": {**_news_out(featured[0]), "cm": cm.get(featured[0]["id"], 0)} if featured else None,
+            "news": [{**_news_out(r), "cm": cm.get(r["id"], 0)} for r in news]}
+
+
+def _cm_counts(rows: list[dict]) -> dict[int, int]:
+    """0.36.6: quantos posts dos CMs há no tópico do fórum de cada notícia ("Thread: <título>")."""
+    keys = {r["id"]: cmposts.thread_key(r["title"]) for r in rows}
+    counts = store.cm_thread_counts(list(keys.values()))
+    return {i: counts.get(k, 0) for i, k in keys.items()}
 
 
 @app.get("/api/tibia/headline")
@@ -805,7 +814,7 @@ def detail_card(kind: str = Query(..., pattern="^(item|creature|npc|hunt)$"), na
 def tibia_archive(date_from: str = Query("", alias="from"), date_to: str = Query("", alias="to"),
                   categories: str = ",".join(tibianews.CATEGORIES), types: str = ",".join(tibianews.TYPES),
                   q: str = Query("", max_length=80), lang: str = "", _: dict = Depends(require_session)):
-    """💬 O que os CMs estão falando: o filtro do News Archive (padrão: última semana, tudo marcado)."""
+    """📰 Busca no News Archive (padrão: última semana, tudo marcado). 0.36.6: fica em Novidades do Tibia."""
     today = date.today()
     try:
         d_to = date.fromisoformat(date_to) if date_to else today
@@ -817,9 +826,56 @@ def tibia_archive(date_from: str = Query("", alias="from"), date_to: str = Query
     cats = [c for c in categories.lower().split(",") if c in tibianews.CATEGORIES]
     typs = [t for t in types.lower().split(",") if t in tibianews.TYPES]
     rows, total = store.tibia_news_search(d_from.isoformat(), d_to.isoformat(), cats, typs, q.strip())
+    cm = _cm_counts(rows)
     _translate_news(rows, _lang(lang), content=False)  # na lista só os títulos; o texto traduz ao abrir
     return {**_news_status(), "from": d_from.isoformat(), "to": d_to.isoformat(), "count": total,
-            "rows": [_news_out(r) for r in rows]}
+            "rows": [{**_news_out(r), "cm": cm.get(r["id"], 0)} for r in rows]}
+
+
+CM_DAYS = (7, 30, 90, 365)
+
+
+def _cm_out(r: dict, news: dict) -> dict:
+    return {"id": r["post_id"], "posted_at": r["posted_at"], "edited_at": r["edited_at"], "board": r["board"],
+            "thread": r["thread"], "author": r["author"], "html": r["content_html"], "topics": [t for t in r["topics"].split(",") if t],
+            "thread_topics": cmposts.topics(r["thread"], ""),  # do título: aparece uma vez, no tópico
+            "url": cmposts.POST_URL.format(id=r["post_id"]), "news": news.get(r["thread_key"])}
+
+
+@app.get("/api/tibia/cms")
+def tibia_cms(days: int = 30, q: str = Query("", max_length=80), lang: str = "", _: dict = Depends(require_session)):
+    """💬 O que os CMs estão falando: os posts dos CMs no fórum (o que o administrador colou), do mais novo ao mais velho.
+    Cada post vem com os selos de assunto e, quando o tópico é de uma notícia, o link para ela."""
+    days = days if days in CM_DAYS else 30
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    rows = store.cm_posts(since, q.strip())
+    keys = {r["thread_key"] for r in rows if r["thread_key"]}
+    news = {}
+    for n in store.tibia_news_latest(("news", "article"), 400):
+        k = cmposts.thread_key(n["title"])
+        if k in keys and k not in news:
+            news[k] = {"id": n["id"], "title": n["title"], "date": n["date"], "url": tibianews.TIBIA_NEWS_URL.format(id=n["id"])}
+    lg = _lang(lang)
+    translated = False
+    if lg and rows:
+        with_text = [r for r in rows if r["content_html"]]
+        bodies, b_ok = _translate([r["content_html"] for r in with_text], lg, html=True)
+        for r, b in zip(with_text, bodies):
+            r["content_html"] = b
+        translated = b_ok
+    return {**store.cm_stats(), "days": days, "translated": translated, "posts": [_cm_out(r, news) for r in rows]}
+
+
+@app.get("/api/tibia/cms/new")
+def tibia_cms_new(after: int = -1, _: dict = Depends(require_session)):
+    """Quantas falas novas dos CMs desde a última visita (para o aviso no Início). Sem visita ainda (after < 0): as dos
+    últimos 3 dias."""
+    st = store.cm_stats()
+    if after < 0:
+        count = store.cm_count_since((datetime.now(timezone.utc) - timedelta(days=3)).isoformat())
+    else:
+        count = store.cm_new_after(after)
+    return {"count": count, "latest_id": st["latest_id"] or 0}
 
 
 @app.get("/api/tibia/calendar")
@@ -6342,6 +6398,45 @@ def admin_calendar_undo(month: str):
     if not re.fullmatch(r"\d{4}-\d{2}", month) or not store.delete_calendar_latest(month):
         raise HTTPException(404, "Nenhum calendário desse mês.")
     return {"ok": True}
+
+
+# 0.36.6: 💬 posts dos CMs — o administrador cola a página do CM Post Archive ou de um tópico (Ctrl+U, Ctrl+A, Ctrl+C)
+class CmPostsIn(BaseModel):
+    raw_html: Annotated[str, Field(min_length=20, max_length=480_000)]
+
+
+def _cm_admin_view() -> dict:
+    return {**store.cm_stats(), "missing": [{**m, "url": cmposts.POST_URL.format(id=m["post_id"])} for m in store.cm_missing()]}
+
+
+@app.get("/api/admin/cmposts", dependencies=[Depends(require_admin)])
+def admin_cmposts():
+    return _cm_admin_view()
+
+
+@app.post("/api/admin/cmposts", dependencies=[Depends(require_admin)])
+def admin_cmposts_save(body: CmPostsIn):
+    try:
+        data = cmposts.parse(body.raw_html)
+    except cmposts.CmPostsError as e:
+        raise HTTPException(422, str(e))
+    if data["kind"] == "list":
+        added, updated = store.save_cm_list(data["rows"], cmposts.thread_key)
+        found = len(data["rows"])
+    else:
+        if not data["posts"]:
+            raise HTTPException(422, f"Este tópico não tem post de CM nesta página ({data['all_posts']} posts de jogadores). "
+                                     "Abra o tópico pelo link View do CM Post Archive.")
+        added, updated = store.save_cm_thread(data["thread"], data["board"], data["thread_id"], data["posts"], cmposts.thread_key)
+        found = len(data["posts"])
+    return {"kind": data["kind"], "thread": data.get("thread"), "found": found, "added": added, "updated": updated, **_cm_admin_view()}
+
+
+@app.delete("/api/admin/cmposts/{post_id}", dependencies=[Depends(require_admin)])
+def admin_cmposts_delete(post_id: int):
+    if not store.delete_cm_post(post_id):
+        raise HTTPException(404, "Esse post não está guardado.")
+    return _cm_admin_view()
 
 
 @app.get("/api/admin/places", dependencies=[Depends(require_admin)])

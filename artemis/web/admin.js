@@ -68,8 +68,9 @@ async function enter() {
   loadContacts();
   loadReport();
   loadCalendar();
+  loadCmPosts();
 }
-async function reload() { KEYS = await api("GET", "/api/admin/keys"); render(); loadStatus(); loadScreens(); loadRecovery(); loadContacts(); loadReport(); loadCalendar(); loadScan(); }
+async function reload() { KEYS = await api("GET", "/api/admin/keys"); render(); loadStatus(); loadScreens(); loadRecovery(); loadContacts(); loadReport(); loadCalendar(); loadCmPosts(); loadScan(); }
 
 // 0.26.0: tempos da varredura (primeira carga, última e média) e as execuções recentes
 const fmtSec = (s) => (s == null ? "–" : s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
@@ -118,6 +119,48 @@ $("#calMonths").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-cal-undo]");
   if (!b || !confirm(`Desfazer a última colagem de ${b.dataset.calUndo}? Volta a valer a anterior (se houver).`)) return;
   try { await api("DELETE", `/api/admin/calendar/${b.dataset.calUndo}`); toast("Última colagem desfeita"); loadCalendar(); }
+  catch (err) { if (err.message !== "401") toast(err.message); }
+});
+
+/* 0.36.6: 💬 posts dos CMs (página do CM Post Archive ou de um tópico colada daqui; o servidor guarda só os posts dos CMs) */
+function cmStatus(d) {
+  const miss = d.missing || [];
+  $("#cmStatus").innerHTML = `<div class="muted">${d.total} posts guardados · ${d.with_text} com texto${d.updated_at ? ` · última colagem ${esc(when(d.updated_at))}` : ""}</div>
+    ${miss.length ? `<div style="margin-top:6px"><b>Falta o texto destes (abra o View, Ctrl+U, Ctrl+A, Ctrl+C e cole acima):</b>
+      <table><tr><th>Data</th><th>Tópico</th><th></th><th></th></tr>${miss.map((m) => `<tr><td>${esc(when(m.posted_at))}</td><td>${esc(m.thread)}</td>
+        <td><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">View ↗</a></td>
+        <td><button class="danger" data-cm-del="${m.post_id}">Apagar</button></td></tr>`).join("")}</table></div>`
+      : d.total ? `<div class="muted" style="margin-top:6px">✔ Todos os posts guardados têm texto.</div>` : ""}`;
+}
+async function loadCmPosts() {
+  try { cmStatus(await api("GET", "/api/admin/cmposts")); } catch {}
+}
+// Ctrl+A / Ctrl+C na página (sem o Ctrl+U) também serve quando o navegador copia o HTML junto
+$("#cmHtml").addEventListener("paste", (e) => {
+  const h = e.clipboardData && e.clipboardData.getData("text/html");
+  const t = e.clipboardData && e.clipboardData.getData("text/plain");
+  if (h && !/^\s*</.test(t || "") && /Post_\d+|postid=\d+/.test(h)) { e.preventDefault(); $("#cmHtml").value = h; }
+});
+$("#cmSave").addEventListener("click", async () => {
+  const raw = $("#cmHtml").value.trim(), btn = $("#cmSave");
+  $("#cmErr").textContent = ""; $("#cmMsg").textContent = "";
+  if (!raw) { $("#cmErr").textContent = "Cole a página do CM Post Archive ou de um tópico primeiro."; return; }
+  if (raw.length > 480000) { $("#cmErr").textContent = "Página grande demais: cole uma página por vez."; return; }
+  btn.disabled = true;
+  try {
+    const r = await api("POST", "/api/admin/cmposts", { raw_html: raw });
+    $("#cmHtml").value = "";
+    $("#cmMsg").textContent = r.kind === "list"
+      ? `✔ Lista: ${r.found} posts (${r.added} novos, ${r.updated} atualizados).`
+      : `✔ Tópico "${r.thread}": ${r.found} posts de CM (${r.added} novos, ${r.updated} com texto atualizado).`;
+    cmStatus(r);
+  } catch (e) { if (e.message !== "401") $("#cmErr").textContent = e.message; }
+  finally { btn.disabled = false; }
+});
+$("#cmStatus").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-cm-del]");
+  if (!b || !confirm("Apagar este post da lista? (dá para colar de novo depois)")) return;
+  try { cmStatus(await api("DELETE", `/api/admin/cmposts/${b.dataset.cmDel}`)); toast("Post apagado"); }
   catch (err) { if (err.message !== "401") toast(err.message); }
 });
 
