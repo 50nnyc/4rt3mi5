@@ -75,26 +75,21 @@ class CardTests(unittest.TestCase):
     def setUp(self):
         self.js = (WEB / "app.js").read_text(encoding="utf-8")
 
+    # 0.36.5: os cards viraram o card personalizável (o XP, o raw e os por hora estão nos filtros; ver test_v0365)
     def test_hunt_card_has_all_xp_numbers(self):
-        start = self.js.index("function drawHuntCard(")
+        start = self.js.index("function cardXpTiles(")
         body = self.js[start:self.js.index("\n}\n", start)]
         for label in ('["XP", ', '["XP/h", ', '["Raw XP", ', '["Raw XP/h", '):
             self.assertIn(label, body)
-        self.assertIn("myHuntXp(h)", body)
-
-    def test_solo_card_has_raw(self):
-        start = self.js.index("function drawSoloCard(")
-        body = self.js[start:self.js.index("\n}\n", start)]
-        self.assertIn('["Raw XP", ', body)
-        self.assertIn('["Raw XP/h", ', body)
+        self.assertIn("myHuntXp(h)", self.js[self.js.index("function cardHunt("):])
 
     def test_card_one_tap_and_subs_card(self):
         self.assertIn('data-share="${img}">🖼️ Card</button>', self.js)
-        self.assertIn("subs: drawSubsCard", self.js)
+        self.assertIn("subs: cardSubs", self.js)
         self.assertIn("data-ms-card", self.js)
 
     def test_new_texts_translated(self):
-        keys = ["XP DE {0}", "CONTA · MAIN + SUBSTITUTOS", "NO LUGAR DE QUEM", "Card dos substitutos", "Main + substitutos",
+        keys = ["Card dos substitutos", "Main + substitutos",
                 "↪ no lugar de {0}", "Quando dois personagens da conta dividem a vaga, o lucro entra uma vez só no total."]
         for lang in ("en", "es", "ja", "de", "pl", "fr", "ru"):
             d = json.loads((WEB / f"i18n-{lang}.json").read_text(encoding="utf-8"))

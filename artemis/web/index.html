@@ -504,6 +504,28 @@
   .modal .box { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; width: 100%; max-width: 440px; margin: auto 0; }
   .modal h3 { margin: 0 0 8px; }
   .modal canvas { width: 100%; max-width: calc(62vh * .8); height: auto; margin: 0 auto; border-radius: 12px; border: 1px solid var(--line); display: block; }
+  /* 0.36.5: 🎨 card personalizável (prévia + filtros; lado a lado na tela larga) */
+  .modal .box.box-wide { max-width: 980px; }
+  .cs { display: grid; gap: 14px; }
+  @media (min-width: 820px) { .cs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .cs-prev { position: sticky; top: 0; } }
+  .modal canvas.cs-square { max-width: 62vh; }
+  .modal canvas.cs-story { max-width: calc(62vh * .5625); }
+  /* no celular a prévia fica presa no alto enquanto os filtros rolam embaixo: cada toque mostra o resultado */
+  @media (max-width: 819px) {
+    .cs-prev { display: contents; }
+    .cs-stage { position: sticky; top: -16px; z-index: 3; margin: 0 -16px; padding: 8px 16px 10px; background: var(--card); border-bottom: 1px solid var(--line); }
+    .modal .cs canvas { height: 40vh; width: auto; max-width: 100%; }
+  }
+  .cs-side .row { align-items: center; }
+  .cs-group { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .cs-group > b { display: block; font-size: 14px; margin-bottom: 6px; }
+  .cs-opt { margin: 6px 0 8px; }
+  .cs-lbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .cs-seg { flex-wrap: wrap; }
+  .cs-seg button[disabled] { opacity: .4; cursor: not-allowed; }
+  .cs-togs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .cs-tog { border: 1px solid var(--line); background: var(--card2); color: var(--muted); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .cs-tog.on { border-color: var(--gold); color: var(--gold); }
   .modal .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .modal .actions .btn { margin-top: 0; flex: 1 1 140px; width: auto; }
   .modal .actions .btn2 { flex: 1 1 120px; }

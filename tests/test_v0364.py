@@ -79,11 +79,10 @@ class FrontTests(unittest.TestCase):
                 self.assertTrue(d.get(k), f"{lang}: {k}")
 
     def test_changelog_and_version(self):
-        rel = json.loads((ROOT / "artemis" / "data" / "changelog.json").read_text(encoding="utf-8"))["releases"][0]
-        self.assertEqual(rel["version"], "0.36.4")
+        rels = json.loads((ROOT / "artemis" / "data" / "changelog.json").read_text(encoding="utf-8"))["releases"]
+        rel = next(r for r in rels if r["version"] == "0.36.4")  # a versão do app é conferida no test_v0351
         for lang in LANGS:
             self.assertEqual(len(rel["tr"][lang]["changes"]), len(rel["changes"]), lang)
-        self.assertEqual(re.search(r'APP_VERSION = "([^"]+)"', APP).group(1), "0.36.4")
 
 
 if __name__ == "__main__":

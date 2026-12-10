@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.36.4";
+const APP_VERSION = "0.36.5";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -1211,6 +1211,13 @@ function restoreNav() {
   go(st.page, { noPush: true });
 }
 window.addEventListener("popstate", () => {
+  // 0.36.5: "voltar" com o card aberto fecha o card (e não troca a página por trás)
+  if (CS.skipPop) {  // era a marca do card saindo; se outro card abriu nesse meio-tempo, marca de novo para ele
+    CS.skipPop = false;
+    if (CS.wantHist && CS.kind) { CS.wantHist = false; CS.hist = true; try { history.pushState({ card: 1 }, ""); } catch { CS.hist = false; } }
+    return;
+  }
+  if (CS.hist) { CS.hist = false; closeModal(); return; }
   if (Overlay.closeTop()) return;  // 0.21.0: "voltar" fecha primeiro a tela de contato/créditos
   if ($("#app").classList.contains("hidden")) return;
   if ($("#drawer").classList.contains("open")) { closeDrawer(); }
@@ -7264,158 +7271,580 @@ function fitFont(ctx, text, weight, max, maxW, family = "system-ui, Segoe UI, sa
   let size = max;
   do { ctx.font = `${weight} ${size}px ${family}`; size -= 4; } while (ctx.measureText(text).width > maxW && size > 20);
 }
-function drawBase(ctx, W, H, kicker, when) {
-  ctx.fillStyle = "#0b0d12"; ctx.fillRect(0, 0, W, H);
-  let g = ctx.createRadialGradient(W / 2, 250, 0, W / 2, 250, 900);
-  g.addColorStop(0, "rgba(242,201,76,0.13)"); g.addColorStop(1, "rgba(242,201,76,0)");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  g = ctx.createRadialGradient(W / 2, H + 100, 0, W / 2, H + 100, 800);
-  g.addColorStop(0, "rgba(124,140,255,0.08)"); g.addColorStop(1, "rgba(124,140,255,0)");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  // runa de fundo
-  ctx.save(); ctx.translate(W - 150, H - 230); ctx.rotate(0.3); ctx.strokeStyle = "rgba(242,201,76,0.07)"; ctx.lineWidth = 3;
-  for (const r of [300, 262, 180]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.stroke(); }
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.283; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 268, Math.sin(a) * 268); ctx.lineTo(Math.cos(a) * 294, Math.sin(a) * 294); ctx.stroke(); }
-  ctx.restore();
-  // moldura
-  ctx.strokeStyle = "rgba(242,201,76,0.22)"; ctx.lineWidth = 2; rr(ctx, 36, 36, W - 72, H - 72, 36); ctx.stroke();
-  // marca
-  ctx.font = "800 64px Cinzel, Georgia, serif";
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "6px";
-  g = ctx.createLinearGradient(0, 100, 0, 160);
-  g.addColorStop(0, "#fff1c1"); g.addColorStop(0.55, "#f2c94c"); g.addColorStop(1, "#b8861b");
-  ctx.fillStyle = g; ctx.textAlign = "left"; ctx.fillText("4rt3mi5", 84, 158);
-  ctx.font = "600 24px system-ui, Segoe UI, sans-serif";
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "5px";
-  ctx.fillStyle = "#f2c94c"; ctx.textAlign = "right"; ctx.fillText(kicker, W - 84, 122);
-  ctx.fillStyle = "#98a1b3"; if ("letterSpacing" in ctx) ctx.letterSpacing = "1px"; ctx.fillText(when, W - 84, 160);
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-}
-function drawHero(ctx, W, label, value, positive, sub) {
-  ctx.textAlign = "left";
-  ctx.font = "600 26px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "4px";
-  ctx.fillText(label, 84, 292);
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-  fitFont(ctx, value, 800, 124, W - 168);
-  const g = ctx.createLinearGradient(0, 310, 0, 430);
-  if (positive) { g.addColorStop(0, "#fff1c1"); g.addColorStop(1, "#f2c94c"); } else { g.addColorStop(0, "#ffb3a8"); g.addColorStop(1, "#ff7a6b"); }
-  ctx.fillStyle = g; ctx.fillText(value, 80, 418);
-  ctx.font = "500 30px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#c9cfdb"; ctx.fillText(sub, 84, 474);
-  const line = ctx.createLinearGradient(84, 0, W - 84, 0);
-  line.addColorStop(0, "rgba(242,201,76,0.7)"); line.addColorStop(1, "rgba(242,201,76,0)");
-  ctx.fillStyle = line; ctx.fillRect(84, 520, W - 168, 2);
-}
-function drawFooter(ctx, W, H) {
-  ctx.textAlign = "center"; ctx.font = "500 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
-  ctx.fillText("4rt3mi5 · divida o loot e guarde suas hunts", W / 2, H - 78);
-}
-/** Rótulo pequeno em caixa alta (títulos de seção do card). */
-function drawKicker(ctx, text, x, y) {
-  ctx.textAlign = "left"; ctx.font = "600 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "4px";
-  ctx.fillText(text, x, y);
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-}
-/** 0.36.3: faixa de números lado a lado (XP, XP/h, Raw XP, Raw XP/h). O primeiro par sai em dourado. */
-function drawTiles(ctx, W, y, tiles, h = 104) {
-  const gap = 14, w = (W - 168 - gap * (tiles.length - 1)) / tiles.length;
-  tiles.forEach(([label, value], i) => {
-    const x = 84 + i * (w + gap);
-    ctx.fillStyle = "#1d212d"; rr(ctx, x, y, w, h, 20); ctx.fill();
-    ctx.strokeStyle = "#2a2f3d"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.textAlign = "left"; ctx.font = "600 22px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
-    ctx.fillText(T(label), x + 22, y + 38);
-    fitFont(ctx, value, 800, 40, w - 44);
-    ctx.fillStyle = i < 2 ? "#f2c94c" : "#e9ecf2"; ctx.fillText(value, x + 22, y + h - 24);
-  });
-}
 const perHour = (v, secs) => (secs ? Math.round((v || 0) * 3600 / secs) : 0);
 /** XP do meu personagem nesta hunt: só existe quando o Hunt Analyser dele foi juntado à hunt (fica guardado). */
 function myHuntXp(h) {
   const list = (h.member_sessions || []).filter((s) => isMine(s.name) && (s.xp || s.raw_xp));
   return list.find((s) => nk(s.name) === nk(S.nick)) || list[0] || null;
 }
-function drawHuntCard(ctx, W, H, h) {
-  const me = nk(S.nick), xpOf = new Map((h.member_sessions || []).map((s) => [nk(s.name), s]));
-  drawBase(ctx, W, H, h.kind === "boss" ? "PARTY BOSSES" : "PARTY HUNT",`${new Date(h.started_at).toLocaleDateString("pt-BR")} · ${dur(h.duration_seconds)}`);
-  drawHero(ctx, W, "RENDEU PARA CADA UM", `${h.profit_each >= 0 ? "+" : "−"}${fmt(Math.abs(h.profit_each))} gp`, h.profit_each >= 0,
-           `${fmt(h.profit_each_per_hour)} gp/h por pessoa · PT de ${h.players_count}`);
-  // 0.36.3: XP do Hunt Analyser (o seu); sem ele, o card fica como antes
-  const mx = myHuntXp(h);
-  let top = 590, step = 116, max = 5;
-  if (mx) {
-    drawKicker(ctx, tf("XP DE {0}", mx.name.toUpperCase()), 84, 572);
-    drawTiles(ctx, W, 592, [["XP", kk(mx.xp)], ["XP/h", kk(perHour(mx.xp, mx.duration_seconds))],
-                            ["Raw XP", kk(mx.raw_xp)], ["Raw XP/h", kk(perHour(mx.raw_xp, mx.duration_seconds))]]);
-    top = 752; step = 92;
-  }
-  const totalDmg = h.players.reduce((a, p) => a + Math.max(0, p.damage || 0), 0) || 1;
-  const totalHeal = h.players.reduce((a, p) => a + Math.max(0, p.healing || 0), 0) || 1;
-  const rows = [...h.players].sort((a, b) => (b.damage || 0) - (a.damage || 0)).slice(0, max);
-  step = Math.min(116, (1178 - (top + 60)) / Math.max(1, rows.length - 1));  // usa o espaço até o rodapé
-  drawKicker(ctx, "QUEM FEZ O QUÊ", 84, top);
-  rows.forEach((p, i) => {
-    const y = top + 60 + i * step, mine = nk(p.name) === me, col = VOC_HEX[vocKey(S.voc[nk(p.name)])];
-    const dmg = Math.round((Math.max(0, p.damage || 0) / totalDmg) * 100), heal = Math.round((Math.max(0, p.healing || 0) / totalHeal) * 100);
-    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(96, y - 11, 10, 0, 6.283); ctx.fill();
-    ctx.textAlign = "left"; ctx.font = `${mine ? 800 : 700} 36px system-ui, Segoe UI, sans-serif`; ctx.fillStyle = mine ? "#f2c94c" : "#e9ecf2";
-    ctx.fillText(p.name + (p.is_leader ? " 👑" : "") + (p.merged_into ? " 🔁" : ""), 120, y);
-    ctx.textAlign = "right"; ctx.font = "600 28px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#e9ecf2";
-    ctx.fillText(`${dmg}% do dano`, W - 84, y);
-    ctx.fillStyle = "#232836"; rr(ctx, 84, y + 16, W - 168, 12, 6); ctx.fill();
-    ctx.fillStyle = col; rr(ctx, 84, y + 16, Math.max(12, (W - 168) * dmg / 100), 12, 6); ctx.fill();
-    if (mine) { ctx.strokeStyle = "#f2c94c"; ctx.lineWidth = 2; rr(ctx, 84, y + 16, Math.max(12, (W - 168) * dmg / 100), 12, 6); ctx.stroke(); }
-    const s = xpOf.get(nk(p.name));
-    const bits = [tf("cura {0}%", heal), `balance ${kk(p.balance)}`];
-    if (s && s.xp) bits.push(tf("XP/h {0}", kk(perHour(s.xp, s.duration_seconds))));
-    if (p.merged_into) bits.push(tf("🔁 no lugar de {0}", p.merged_into));
-    else if (S.voc[nk(p.name)]) bits.push(T(S.voc[nk(p.name)]));
-    const line = bits.join(" · ");
-    ctx.textAlign = "left"; fitFont(ctx, line, 500, 24, W - 168); ctx.fillStyle = "#98a1b3";
-    ctx.fillText(line, 84, y + 58);
-  });
-  if (h.players.length > max) { ctx.fillStyle = "#98a1b3"; ctx.font = "500 24px system-ui, Segoe UI, sans-serif"; ctx.textAlign = "right"; ctx.fillText(tf("+{0} jogadores", h.players.length - max), W - 84, top); }
-  drawFooter(ctx, W, H);
+/* ---------- 0.36.5: 🎨 card personalizável ----------
+   O card é montado por filtros: cada pessoa escolhe o que aparece (tempo, XP, raw, lucro bruto/líquido, combate, loot,
+   PT...), o formato (feed, quadrado, story) e o tema. O nome da hunt e a marca do 4rt3mi5 ficam sempre.
+   As escolhas ficam guardadas neste aparelho, uma para cada tipo de card. */
+const CARD_FMT = { feed: [1080, 1350], square: [1080, 1080], story: [1080, 1920] };
+const CARD_THEME = {
+  ouro: { a: "#f2c94c", a2: "#fff1c1", glow: "242,201,76", glow2: "124,140,255" },
+  arcano: { a: "#b4a7ff", a2: "#f0ecff", glow: "150,130,255", glow2: "64,200,255" },
+  gelo: { a: "#7fd6ff", a2: "#e6f8ff", glow: "90,190,255", glow2: "169,155,255" },
+  esmeralda: { a: "#3ddc97", a2: "#dcffef", glow: "61,220,151", glow2: "242,201,76" },
+};
+const CARD_NEG = "#ff7a6b", CARD_TXT = "#e9ecf2", CARD_MUTED = "#98a1b3", CARD_SOFT = "#c9cfdb";
+const CARD_FONT = "system-ui, Segoe UI, sans-serif";
+const signGp = (v) => `${v >= 0 ? "+" : "−"}${fmt(Math.abs(v || 0))} gp`;
+const signKk = (v) => `${v < 0 ? "−" : ""}${kk(Math.abs(v || 0))}`;
+const titleCase = (s) => String(s || "").replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+
+/* --- o que dá para escolher (g = grupo na tela; need = só aparece quando existe o dado; why = opção sem o dado) --- */
+const XP_CH = [["both", "XP e Raw"], ["xp", "Só XP"], ["raw", "Só Raw"], ["off", "Esconder"]];
+const PROFIT_CH = [["full", "Completo"], ["net", "Líquido"], ["gross", "Bruto"], ["off", "Esconder"]];
+const TIME_CH = [["total", "Total"], ["active", "Sem pausa"], ["off", "Esconder"]];
+const COUNT_CH = [["0", "Nenhum"], ["3", "3"], ["5", "5"]];
+const noGearWhy = (cost) => (v) => (["full", "net"].includes(v) && !cost ? "Sem gasto invisível registrado: cadastre o set usado em ⚔️ Equipamentos." : "");
+const CARD_LOOK = [
+  { g: "🖼️ Visual", k: "fmt", label: "Formato", def: "feed", ch: [["feed", "Feed 4:5"], ["square", "Quadrado"], ["story", "Story 9:16"]] },
+  { g: "🖼️ Visual", k: "theme", label: "Tema", def: "ouro", ch: [["ouro", "Ouro"], ["arcano", "Arcano"], ["gelo", "Gelo"], ["esmeralda", "Esmeralda"]] },
+  { g: "🖼️ Visual", k: "date", label: "Data", def: true },
+];
+const CARD_OPTS = {
+  solo: [
+    { g: "📌 Destaque", k: "hero", label: "Número em destaque", def: "profit", ch: [["profit", "Lucro"], ["profith", "Lucro/h"], ["xp", "XP"], ["xph", "XP/h"]] },
+    { g: "👤 Personagem", k: "name", label: "Nome do personagem", def: true },
+    { g: "👤 Personagem", k: "set", label: "Set usado", def: false, need: (s) => !!(s.gear && s.gear.set_name) },
+    { g: "⏱️ Tempo", k: "time", label: "Tempo", def: "total", ch: TIME_CH,
+      why: (s) => (v) => (v === "active" && !(s.gear && s.gear.pause_minutes) ? "Sem pausa informada nesta sessão (ela entra junto com o set)." : "") },
+    { g: "✨ Experiência", k: "xp", label: "Experiência", def: "both", ch: XP_CH },
+    { g: "✨ Experiência", k: "xpRate", label: "Por hora", def: true },
+    { g: "💰 Lucro", k: "profit", label: "Lucro", def: "full", ch: PROFIT_CH, why: (s) => noGearWhy((s.gear && s.gear.cost) || 0) },
+    { g: "💰 Lucro", k: "profitRate", label: "Por hora", def: true },
+    { g: "💰 Lucro", k: "lootSup", label: "Loot e supplies", def: false },
+    { g: "💰 Lucro", k: "balance", label: "Balance do Tibia", def: false },
+    { g: "⚔️ Combate", k: "combat", label: "Dano e cura", def: "rate", ch: [["rate", "Por hora"], ["total", "Total"], ["both", "Os dois"], ["off", "Esconder"]] },
+    { g: "🎒 Loot", k: "items", label: "Itens que mais renderam", def: "3", ch: COUNT_CH, need: (s) => (s.loot || []).some((i) => i.value > 0) },
+    { g: "🎒 Loot", k: "kills", label: "Mais mortos", def: "3", ch: COUNT_CH, need: (s) => (s.kills || []).length > 0 },
+  ],
+  hunt: [
+    { g: "📌 Destaque", k: "hero", label: "Número em destaque", def: "each", ch: [["each", "Cada um"], ["mine", "Minha parte"], ["total", "Lucro da PT"], ["xp", "Meu XP"]],
+      why: (h) => (v) => (v === "xp" && !myHuntXp(h) ? "Junte o seu Hunt Analyser a esta hunt para ter o seu XP." : v === "mine" && !cardMe(h) ? "Nenhum personagem seu nesta PT." : "") },
+    { g: "👤 Personagem", k: "name", label: "Meu personagem em destaque", def: true, need: (h) => !!cardMe(h) },
+    { g: "⏱️ Tempo", k: "time", label: "Tempo", def: "total", ch: TIME_CH,
+      why: (h) => (v) => (v === "active" && !cardGear(h).pause_minutes ? "Sem pausa informada no seu set desta hunt." : "") },
+    { g: "✨ Experiência", k: "xp", label: "Meu XP", def: "both", ch: XP_CH, need: (h) => !!myHuntXp(h) },
+    { g: "✨ Experiência", k: "xpRate", label: "Por hora", def: true, need: (h) => !!myHuntXp(h) },
+    { g: "💰 Lucro", k: "profit", label: "Minha parte", def: "full", ch: PROFIT_CH, need: (h) => !!cardMe(h), why: (h) => noGearWhy(cardGear(h).cost) },
+    { g: "💰 Lucro", k: "profitRate", label: "Por hora", def: true },
+    { g: "💰 Lucro", k: "each", label: "Quanto rendeu para cada um", def: true },
+    { g: "💰 Lucro", k: "totals", label: "Loot, supplies e balance da PT", def: false },
+    { g: "👥 PT", k: "players", label: "Tamanho da PT", def: true },
+    { g: "👥 PT", k: "members", label: "Quem fez o quê", def: "5", ch: [["0", "Esconder"], ["3", "3"], ["5", "5"], ["10", "Todos"]] },
+    { g: "👥 PT", k: "mDmg", label: "Dano", def: true, need: (h) => (h.players || []).some((p) => p.damage > 0) },  // sem dano no lootsplit: "0%" não diz nada
+    { g: "👥 PT", k: "mHeal", label: "Cura", def: true, need: (h) => (h.players || []).some((p) => p.healing > 0) },
+    { g: "👥 PT", k: "mBal", label: "Balance", def: true },
+    { g: "👥 PT", k: "mXph", label: "XP/h de cada um", def: true, need: (h) => (h.member_sessions || []).some((s) => s.xp) },
+    { g: "👥 PT", k: "mProfit", label: "Lucro de cada um", def: false },
+    { g: "👥 PT", k: "transfers", label: "Quem paga quem", def: false, need: (h) => (h.transfers || []).length > 0 },
+  ],
+  subs: [
+    { g: "📌 Destaque", k: "hero", label: "Número em destaque", def: "profit", ch: [["profit", "Lucro da conta"], ["xp", "XP da conta"]],
+      why: (d) => (v) => (v === "xp" && !d.account.xp ? "Ninguém da conta juntou o Hunt Analyser no período." : "") },
+    { g: "⏱️ Tempo", k: "time", label: "Horas", def: true },
+    { g: "✨ Experiência", k: "xp", label: "Experiência", def: "both", ch: XP_CH },
+    { g: "✨ Experiência", k: "xpRate", label: "Por hora", def: true },
+    { g: "💰 Lucro", k: "profit", label: "Lucro", def: true },
+    { g: "💰 Lucro", k: "profitRate", label: "Por hora", def: true },
+    { g: "👥 Personagens", k: "chars", label: "Personagens", def: "4", ch: [["0", "Esconder"], ["2", "2"], ["4", "4"], ["10", "Todos"]] },
+    { g: "👥 Personagens", k: "replaced", label: "No lugar de quem", def: true },
+  ],
+};
+/** Meu personagem nesta PT (o ativo, se estiver nela). */
+const cardMe = (h) => {
+  const mine = (h.players || []).filter((p) => isMine(p.name));
+  return (mine.find((p) => nk(p.name) === nk(S.nick)) || mine[0] || {}).name || null;
+};
+/** Gasto invisível (imbuements) do meu personagem nesta hunt. */
+const cardGear = (h) => {
+  const me = cardMe(h);
+  return (h.my_gear || []).find((g) => me && nk(g.name) === nk(me)) || { cost: 0, pause_minutes: 0 };
+};
+
+/* --- escolhas: guardadas por tipo de card; a opção sem dado (ex.: "sem pausa" sem pausa informada) cai na próxima --- */
+const CS = { kind: null, obj: null, pref: {}, seq: 0, paintSeq: 0, blob: null, blobSeq: 0, blobPromise: null, blobTimer: 0, hist: false, skipPop: false, wantHist: false };
+const cardPrefKey = (kind) => `4rt3mi5.card.${kind}`;
+function cardPrefLoad(kind) {
+  try {
+    const v = JSON.parse(localStorage.getItem(cardPrefKey(kind)) || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};  // salvo estragado: começa do padrão
+  } catch { return {}; }
 }
-function drawSoloCard(ctx, W, H, s) {
-  drawBase(ctx, W, H, "HUNT SESSION", `${new Date(s.started_at).toLocaleDateString("pt-BR")} · ${dur(s.duration_seconds)}`);
-  const xph = s.duration_seconds ? Math.round(s.xp * 3600 / s.duration_seconds) : 0;
-  drawHero(ctx, W, "LUCRO LÍQUIDO", `${s.net_profit >= 0 ? "+" : "−"}${fmt(Math.abs(s.net_profit))} gp`, s.net_profit >= 0,
-           `${S.nick}${s.place ? " · " + s.place.name : ""}`);
-  // 0.36.3: Raw XP e Raw XP/h entram junto do XP
-  const stats = [["XP", kk(s.xp)], ["XP/h", kk(xph)], ["Raw XP", kk(s.raw_xp)], ["Raw XP/h", kk(perHour(s.raw_xp, s.duration_seconds))],
-                 ["Damage/h", kk(s.damage_h)], ["Healing/h", kk(s.healing_h)]];
-  const bw = (W - 168 - 24) / 2;
-  stats.forEach(([k, v], i) => {
-    const x = 84 + (i % 2) * (bw + 24), y = 560 + Math.floor(i / 2) * 136;
-    ctx.fillStyle = "#1d212d"; rr(ctx, x, y, bw, 116, 22); ctx.fill();
-    ctx.strokeStyle = "#2a2f3d"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.textAlign = "left"; ctx.font = "600 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3"; ctx.fillText(T(k), x + 28, y + 42);
-    ctx.font = "800 46px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = i < 2 ? "#f2c94c" : "#e9ecf2"; ctx.fillText(v, x + 28, y + 96);
+function cardPrefSave() { try { localStorage.setItem(cardPrefKey(CS.kind), JSON.stringify(CS.pref)); } catch {} }
+const cardOptList = (kind) => [...CARD_LOOK, ...CARD_OPTS[kind]];
+function cardResolve(kind, obj, pref) {
+  const o = {};
+  for (const opt of cardOptList(kind)) {
+    let v = Object.prototype.hasOwnProperty.call(pref, opt.k) ? pref[opt.k] : opt.def;
+    if (opt.need && !opt.need(obj)) v = opt.ch ? (opt.ch.find(([c]) => c === "off" || c === "0") || opt.ch[0])[0] : false;
+    else if (opt.ch) {
+      const why = opt.why ? opt.why(obj) : () => "";
+      if (!opt.ch.some(([c]) => c === v)) v = opt.def;  // valor que não existe (salvo antigo ou estragado): o padrão
+      if (why(v)) v = (opt.ch.find(([c]) => !why(c)) || opt.ch[0])[0];
+    } else if (typeof v !== "boolean") v = opt.def;
+    o[opt.k] = v;
+  }
+  return o;
+}
+
+/* --- blocos de números --- */
+function cardXpTiles(xp, raw, secs, o, skip) {
+  if (o.xp === "off") return [];
+  const t = [];
+  if (o.xp !== "raw") t.push(["XP", kk(xp), "a"]);
+  if (o.xp !== "xp") t.push(["Raw XP", kk(raw)]);
+  if (o.xpRate) {
+    if (o.xp !== "raw") t.push(["XP/h", kk(perHour(xp, secs)), "a"]);
+    if (o.xp !== "xp") t.push(["Raw XP/h", kk(perHour(raw, secs))]);
+  }
+  return t.filter(([l]) => !skip.has(l));
+}
+function cardProfitTiles(gross, cost, secs, o, skip) {
+  if (o.profit === "off" || o.profit === false) return [];
+  const net = gross - cost, t = [];
+  const tone = (v, hi) => (v < 0 ? "neg" : hi ? "a" : "");
+  if (o.profit === "full") t.push(["Lucro bruto", signKk(gross), tone(gross)], ["Gasto invisível", `−${kk(cost)}`, "neg"], ["Lucro líquido", signKk(net), tone(net, true)]);
+  else if (o.profit === "net") t.push(["Lucro líquido", signKk(net), tone(net, true)]);
+  else t.push(["Lucro bruto", signKk(gross), tone(gross, true)]);
+  if (o.profitRate) {
+    const v = o.profit === "gross" ? gross : net;
+    t.push([o.profit === "gross" ? "Lucro bruto/h" : "Lucro líquido/h", signKk(perHour(v, secs)), tone(v)]);
+  }
+  return t.filter(([l]) => !skip.has(l));
+}
+/** Número em destaque: o escolhido, ou o que sobrar quando aquele foi escondido. Devolve o que não deve repetir. */
+function cardHero(o, v) {
+  let hero = o.hero;
+  const profitOff = o.profit === "off" || o.profit === false, xpOff = o.xp === "off";
+  if (["profit", "profith", "mine"].includes(hero) && profitOff) hero = xpOff ? "time" : "xp";
+  if (["xp", "xph"].includes(hero) && (xpOff || !v.xpOk)) hero = profitOff ? "time" : "profit";
+  const raw = o.xp === "raw", xl = raw ? "Raw XP" : "XP", xv = raw ? v.raw : v.xp;
+  const pl = o.profit === "gross" ? "Lucro bruto" : "Lucro líquido", pv = o.profit === "gross" ? v.gross : v.gross - v.cost;
+  const skip = new Set();
+  if (hero === "profit" || hero === "profith") {
+    const rate = perHour(pv, v.secs);
+    skip.add(pl).add(`${pl}/h`);
+    return { skip, hero: hero === "profit"
+      ? { label: v.profitLabel || pl, value: signGp(pv), pos: pv >= 0, sub: o.profitRate ? `${signKk(rate)} gp/h` : "" }
+      : { label: tf("{0} por hora", T(v.profitLabel || pl)), value: `${signKk(rate)} gp/h`, pos: rate >= 0, sub: tf("{0} no total", signGp(pv)) } };
+  }
+  if (hero === "xp" || hero === "xph") {
+    const rate = perHour(xv, v.secs);
+    skip.add(xl).add(`${xl}/h`);
+    return { skip, hero: hero === "xp"
+      ? { label: v.xpLabel || xl, value: `${fmt(xv)} ${raw ? "raw XP" : "XP"}`, pos: true, sub: o.xpRate ? `${kk(rate)} ${xl}/h` : "" }
+      : { label: tf("{0} por hora", xl), value: `${kk(rate)} ${xl}/h`, pos: true, sub: tf("{0} no total", `${kk(xv)} ${xl}`) } };
+  }
+  skip.add("Tempo").add("Tempo sem pausa");
+  if (o.time === "off" || o.time === false) return { skip, hero: null };  // tudo escondido: o card fica sem destaque
+  return { skip, hero: { label: "Tempo de hunt", value: dur(v.secs), pos: true, sub: "" } };
+}
+const cardTimeTile = (o, secs, skip) => (o.time === "off" || o.time === false ? [] :
+  [[o.time === "active" ? "Tempo sem pausa" : "Tempo", dur(secs)]].filter(([l]) => !skip.has(l)));
+
+/* --- os três cards --- */
+function cardSolo(s, o) {
+  const pause = (s.gear && s.gear.pause_minutes) || 0;
+  const secs = o.time === "active" ? Math.max(60, s.duration_seconds - pause * 60) : s.duration_seconds;
+  const cost = (s.gear && s.gear.cost) || 0, gross = s.net_profit || 0;
+  const { hero, skip } = cardHero(o, { secs, gross, cost, xp: s.xp, raw: s.raw_xp, xpOk: true });
+  const money = cardProfitTiles(gross, cost, secs, o, skip);
+  if (o.lootSup) money.push(["Loot (NPC)", kk(s.loot_value)], ["Supplies", `−${kk(s.supplies)}`, "neg"]);
+  if (o.balance) money.push(["Balance do Tibia", signKk(s.balance), s.balance < 0 ? "neg" : ""]);
+  const fight = cardTimeTile(o, secs, skip);
+  if (o.combat === "total" || o.combat === "both") fight.push(["Damage", kk(s.damage)], ["Healing", kk(s.healing)]);
+  if (o.combat === "rate" || o.combat === "both") fight.push(["Damage/h", kk(s.damage_h)], ["Healing/h", kk(s.healing_h)]);
+  const items = (s.loot || []).filter((i) => i.value > 0).slice(0, +o.items), topV = Math.max(1, ...items.map((i) => i.value));
+  const kills = (s.kills || []).slice(0, +o.kills), topK = Math.max(1, ...kills.map((k) => k.count));
+  const who = s.name || S.nick, voc = S.voc[nk(who)];  // a sessão é do personagem dela (não do que está ativo)
+  return {
+    kicker: "HUNT SESSION", when: o.date ? new Date(s.started_at).toLocaleDateString("pt-BR") : "",
+    title: s.place ? s.place.name : T("Hunt sem local"),
+    sub: [o.name ? who : null, o.name && s.level ? tf("Level {0}", s.level) : null, o.name && voc ? T(voc) : null,
+          o.set && s.gear ? `⚔️ ${s.gear.set_name}` : null].filter(Boolean),
+    hero,
+    blocks: [
+      { title: "Experiência", tiles: cardXpTiles(s.xp, s.raw_xp, secs, o, skip) },
+      { title: "Lucro", tiles: money },
+      { title: "Sessão", tiles: fight },
+      { title: "Itens que mais renderam", rows: items.map((i) => ({ name: `${fmt(i.count)}x ${(S.prices[i.key] || {}).name || i.key}`, right: `${kk(i.value)} gp`, bar: i.value / topV })) },
+      { title: "Mais mortos", rows: kills.map((k) => ({ name: titleCase(k.key), right: `${fmt(k.count)}x`, bar: k.count / topK, alt: true })) },
+    ],
+  };
+}
+function cardHunt(h, o) {
+  const me = cardMe(h), g = cardGear(h), mx = myHuntXp(h);
+  const secs = o.time === "active" ? Math.max(60, h.duration_seconds - (g.pause_minutes || 0) * 60) : h.duration_seconds;
+  // quem dividiu a vaga (substituto) fica com a parte da vaga, não com o 0 da linha dele
+  const meP = me && h.players.find((p) => nk(p.name) === nk(me));
+  const slotP = meP && meP.merged_into ? h.players.find((p) => nk(p.name) === nk(meP.merged_into)) : null;
+  const mine = !me ? h.profit_each : slotP ? (slotP.profit != null ? slotP.profit : h.profit_each) : view(h, me).profit;
+  const total = (h.players || []).reduce((a, p) => a + (p.balance || 0), 0);
+  let hv;
+  if (o.hero === "each" || o.hero === "total") {  // números da PT: não dependem do filtro "Minha parte"
+    const v = o.hero === "each" ? h.profit_each : total, rate = o.hero === "each" ? h.profit_each_per_hour : perHour(total, h.duration_seconds);
+    hv = { skip: new Set(o.hero === "each" ? ["Cada um", "Cada um/h"] : []),
+           hero: { label: o.hero === "each" ? "Rendeu para cada um" : "Lucro da PT", value: signGp(v), pos: v >= 0, sub: o.profitRate ? `${signKk(rate)} gp/h` : "" } };
+  } else {
+    const o2 = o.hero === "mine" ? { ...o, hero: "profit" } : o;
+    hv = cardHero(o2, { secs, gross: mine, cost: g.cost || 0, xp: mx ? mx.xp : 0, raw: mx ? mx.raw_xp : 0, xpOk: !!mx,
+                        profitLabel: o.profit === "gross" ? "Minha parte (bruto)" : "Minha parte (líquido)",
+                        xpLabel: mx ? tf("XP de {0}", mx.name) : "" });
+  }
+  const { hero, skip } = hv;
+  // sem regra especial e sem gasto invisível, "minha parte" é o mesmo número de "cada um": aparece uma vez só
+  const same = me && mine === h.profit_each && !g.cost;
+  if (same && o.hero === "mine") skip.add("Cada um").add("Cada um/h");
+  const money = me && !(same && (o.hero === "each" || o.each)) ? cardProfitTiles(mine, g.cost || 0, secs, o, skip) : [];
+  const pt = cardTimeTile(o, secs, skip);
+  if (o.each) {
+    if (!skip.has("Cada um")) pt.push(["Cada um", signKk(h.profit_each), h.profit_each < 0 ? "neg" : ""]);
+    if (o.profitRate && !skip.has("Cada um/h")) pt.push(["Cada um/h", signKk(h.profit_each_per_hour)]);
+  }
+  if (o.totals) pt.push(["Loot da PT", kk(h.loot)], ["Supplies da PT", `−${kk(h.supplies)}`, "neg"], ["Balance da PT", signKk(total), total < 0 ? "neg" : ""]);
+  const xpOf = new Map((h.member_sessions || []).map((s) => [nk(s.name), s]));
+  const dmgT = (h.players || []).reduce((a, p) => a + Math.max(0, p.damage || 0), 0) || 1;
+  const healT = (h.players || []).reduce((a, p) => a + Math.max(0, p.healing || 0), 0) || 1;
+  const members = [...(h.players || [])].sort((a, b) => (b.damage || 0) - (a.damage || 0)).slice(0, +o.members).map((p) => {
+    const dmg = Math.round((Math.max(0, p.damage || 0) / dmgT) * 100), heal = Math.round((Math.max(0, p.healing || 0) / healT) * 100);
+    const s = xpOf.get(nk(p.name)), parts = [];
+    if (o.mProfit && !p.merged_into) parts.push(tf("lucro {0}", signKk(p.profit != null ? p.profit : h.profit_each)));  // vaga dividida: o lucro está no outro
+    if (o.mDmg) parts.push(tf("{0}% do dano", dmg));
+    if (o.mHeal) parts.push(tf("cura {0}%", heal));
+    if (o.mBal) parts.push(`balance ${signKk(p.balance)}`);
+    if (o.mXph && s && s.xp) parts.push(tf("XP/h {0}", kk(perHour(s.xp, s.duration_seconds))));
+    if (p.merged_into) parts.push(tf("🔁 no lugar de {0}", p.merged_into));
+    else if (S.voc[nk(p.name)]) parts.push(T(S.voc[nk(p.name)]));
+    return { name: p.name + (p.is_leader ? " 👑" : ""), mine: o.name && me && nk(p.name) === nk(me),
+             dot: VOC_HEX[vocKey(S.voc[nk(p.name)])], right: parts.shift() || "", sub: parts.join(" · "),
+             bar: o.mDmg ? dmg / 100 : o.mHeal ? heal / 100 : null };
   });
-  const top = (s.loot || []).filter((i) => i.value > 0).slice(0, 3);
-  let y = 1010;
-  if (top.length) {
-    ctx.font = "600 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
-    if ("letterSpacing" in ctx) ctx.letterSpacing = "4px";
-    ctx.fillText("LOOT QUE MAIS RENDEU", 84, y);
-    if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-    top.forEach((it, i) => {
-      const yy = y + 52 + i * 50, name = (S.prices[it.key] || {}).name || it.key;
-      ctx.textAlign = "left"; ctx.font = "600 30px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#e9ecf2";
-      ctx.fillText(`${fmt(it.count)}x ${name}`, 84, yy);
-      ctx.textAlign = "right"; ctx.fillStyle = "#f2c94c"; ctx.fillText(kk(it.value) + " gp", W - 84, yy);
+  const pays = o.transfers ? h.transfers.map((t) => ({ name: `${t.payer} → ${t.receiver}`, right: `${kk(t.amount)} gp`, sub: t.paid_at ? T("✔ pago") : "" })) : [];
+  return {
+    kicker: h.kind === "boss" ? "PARTY BOSSES" : "PARTY HUNT", when: o.date ? new Date(h.started_at).toLocaleDateString("pt-BR") : "",
+    title: h.place ? h.place.name : T(h.kind === "boss" ? "Lootsplit de bosses" : "Party hunt"),
+    sub: [o.name && me ? me : null, o.players ? tf("PT de {0}", h.players_count) : null].filter(Boolean),
+    hero,
+    blocks: [
+      { title: me ? "Minha parte" : "Lucro", tiles: money },
+      { title: mx ? tf("XP de {0}", mx.name) : "Experiência", tiles: mx ? cardXpTiles(mx.xp, mx.raw_xp, o.time === "active" ? secs : mx.duration_seconds || secs, o, skip) : [] },
+      { title: "A PT", tiles: pt },
+      { title: "Quem fez o quê", rows: members, more: Math.max(0, h.players.length - members.length) * (+o.members > 0) },
+      { title: "Quem paga quem", rows: pays },
+    ],
+  };
+}
+function cardSubs(d, o) {
+  const a = d.account;
+  const heroXp = (o.hero === "xp" || !o.profit) && !!a.xp && o.xp !== "off";  // sem lucro no card, o XP vira o destaque
+  const raw = o.xp === "raw";
+  const hero = !heroXp && !o.profit ? null : heroXp
+    ? { label: "XP da conta", value: `${fmt(raw ? a.raw_xp : a.xp)} ${raw ? "raw XP" : "XP"}`, pos: true, sub: o.xpRate && a.xp_h != null ? `${kk(raw ? a.raw_h : a.xp_h)} ${raw ? "Raw XP" : "XP"}/h` : "" }
+    : { label: "Conta · main + substitutos", value: signGp(a.gross), pos: a.gross >= 0, sub: o.profitRate && a.gp_h != null ? `${signKk(a.gp_h)} gp/h` : "" };
+  const conta = [];
+  if (o.time) conta.push(["Horas", dur(a.seconds)]);
+  conta.push(["Hunts", fmt(a.hunts)]);
+  if (heroXp && o.profit) conta.push(["Lucro", signKk(a.gross), a.gross < 0 ? "neg" : "a"]);
+  // o que já está no destaque não repete (com XP no destaque, o raw ainda aparece aqui)
+  const xpSkip = new Set(heroXp ? (raw ? ["Raw XP", "Raw XP/h"] : ["XP", "XP/h"]) : []);
+  if (a.xp) conta.push(...cardXpTiles(a.xp, a.raw_xp, a.session_seconds, { ...o, xpRate: o.xpRate && a.xp_h != null }, xpSkip));
+  const chars = [{ ...d.main_stats, main: true }, ...d.subs.map((s) => ({ ...s, main: false }))];
+  const most = Math.max(1, ...chars.map((r) => Math.abs(r.gross)));
+  const rows = chars.slice(0, +o.chars).map((r) => {
+    const parts = [];
+    if (o.time) parts.push(dur(r.seconds));
+    if (o.xp !== "off" && r.xp) { if (o.xp !== "raw") parts.push(tf("{0} XP", kk(r.xp))); if (o.xp !== "xp" && r.raw_xp) parts.push(tf("raw {0}", kk(r.raw_xp))); }
+    const rh = o.xp === "raw" ? r.raw_h : r.xp_h;  // "só Raw": o por hora também é o raw
+    if (o.xpRate && o.xp !== "off" && rh != null) parts.push(`${kk(rh)} ${o.xp === "raw" ? "Raw XP" : "XP"}/h`);
+    if (o.profit && o.profitRate && r.gp_h != null) parts.push(tf("{0} gp/h", kk(r.gp_h)));
+    parts.push(r.main ? T("personagem principal") : msReplLine(r));
+    return { name: `${r.main ? "⭐" : "🔁"} ${r.name}`, right: o.profit ? `${signKk(r.gross)} gp` : huntsN(r.hunts),
+             bar: o.profit ? Math.abs(r.gross) / most : null, sub: parts.filter(Boolean).join(" · "), mine: r.main, alt: !r.main };
+  });
+  const repl = o.replaced ? d.subs.flatMap((s) => (s.replaced || []).filter((r) => r.name).map((r) => ({
+    name: `${s.name} → ${r.name}`, right: o.profit ? `${kk(r.gross)} gp` : huntsN(r.hunts),
+    sub: [huntsN(r.hunts), o.time ? dur(r.seconds) : null, o.xp !== "off" && r.xp ? tf("{0} XP", kk(r.xp)) : null].filter(Boolean).join(" · ") }))) : [];
+  return {
+    kicker: "SUBSTITUTOS", when: o.date ? msPeriod(d.days) : "", title: tf("Conta de {0}", d.main_stats.name), sub: [], hero,
+    blocks: [
+      { title: "A conta", tiles: conta },
+      { title: "Cada personagem", rows, more: Math.max(0, chars.length - rows.length) * (+o.chars > 0) },
+      { title: "No lugar de quem", rows: repl },
+      a.shared && o.profit ? { note: "Quando dois personagens da conta dividem a vaga, o lucro entra uma vez só no total." } : {},
+    ],
+  };
+}
+
+/* --- desenho: fundo, marca, título, destaque, blocos que se ajustam ao espaço e o rodapé com o site --- */
+/** Escreve sem sair do espaço: diminui a letra e, se nem assim couber, corta com "…". */
+function cardText(ctx, text, weight, max, maxW) {
+  let t = String(text);
+  fitFont(ctx, t, weight, max, maxW);
+  if (ctx.measureText(t).width <= maxW) return t;
+  while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+  return t.trimEnd() + "…";
+}
+/** Quebra um texto em linhas que cabem na largura (com a letra já escolhida). */
+function cardWrap(ctx, text, maxW) {
+  const lines = [];
+  let cur = "";
+  for (const w of String(text).split(" ")) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (cur && ctx.measureText(next).width > maxW) { lines.push(cur); cur = w; } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function cardSpaced(ctx, px) { if ("letterSpacing" in ctx) ctx.letterSpacing = `${px}px`; }
+function cardDraw(ctx, W, H, spec, th) {
+  ctx.save();
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#0a0c11"; ctx.fillRect(0, 0, W, H);
+  let g = ctx.createRadialGradient(W * 0.28, 170, 0, W * 0.28, 170, 1050);
+  g.addColorStop(0, `rgba(${th.glow},0.22)`); g.addColorStop(1, `rgba(${th.glow},0)`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  g = ctx.createRadialGradient(W, H, 0, W, H, 900);
+  g.addColorStop(0, `rgba(${th.glow2},0.14)`); g.addColorStop(1, `rgba(${th.glow2},0)`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(255,255,255,0.022)"; ctx.lineWidth = 2;  // trama diagonal
+  for (let x = -H; x < W; x += 44) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + H, H); ctx.stroke(); }
+  ctx.save(); ctx.translate(W - 140, H - 280); ctx.rotate(0.3); ctx.strokeStyle = `rgba(${th.glow},0.08)`; ctx.lineWidth = 3;  // runa
+  for (const r of [300, 262, 180]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.stroke(); }
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.283; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 268, Math.sin(a) * 268); ctx.lineTo(Math.cos(a) * 294, Math.sin(a) * 294); ctx.stroke(); }
+  ctx.restore();
+  g = ctx.createLinearGradient(0, 0, W, H);  // moldura
+  g.addColorStop(0, `rgba(${th.glow},0.6)`); g.addColorStop(0.5, `rgba(${th.glow},0.06)`); g.addColorStop(1, `rgba(${th.glow2},0.5)`);
+  ctx.strokeStyle = g; ctx.lineWidth = 3; rr(ctx, 36, 36, W - 72, H - 72, 40); ctx.stroke();
+  ctx.fillStyle = th.a; ctx.fillRect(36, 120, 6, 70); ctx.fillRect(W - 42, H - 190, 6, 70);
+  // marca (sempre)
+  ctx.font = "800 64px Cinzel, Georgia, serif"; cardSpaced(ctx, 6);
+  g = ctx.createLinearGradient(0, 100, 0, 160); g.addColorStop(0, th.a2); g.addColorStop(1, th.a);
+  ctx.fillStyle = g; ctx.textAlign = "left"; ctx.fillText("4rt3mi5", 84, 158);
+  ctx.font = `700 24px ${CARD_FONT}`; cardSpaced(ctx, 5); ctx.fillStyle = th.a; ctx.textAlign = "right"; ctx.fillText(T(spec.kicker), W - 84, 118);
+  if (spec.when) { cardSpaced(ctx, 1); ctx.fillStyle = CARD_MUTED; ctx.fillText(cardText(ctx, spec.when, 500, 24, 420), W - 84, 156); }
+  cardSpaced(ctx, 0);
+  // título (o nome da hunt fica sempre) e a linha de baixo
+  const L = H < 1200 ? { t: 236, s: 278, hl: 336, hv: 432, hs: 474, ln: 500 } : { t: 252, s: 298, hl: 368, hv: 472, hs: 518, ln: 550 };
+  ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.fillText(cardText(ctx, spec.title, 800, 66, W - 168), 84, L.t);
+  const sub = spec.sub.join(" · ");
+  if (sub) { ctx.fillStyle = CARD_SOFT; ctx.fillText(cardText(ctx, sub, 500, 30, W - 168), 84, L.s); }
+  // número em destaque
+  const hr = spec.hero;
+  if (hr) {
+    cardSpaced(ctx, 4); ctx.fillStyle = CARD_MUTED; ctx.fillText(cardText(ctx, T(hr.label).toUpperCase(), 600, 26, W - 168 - 60), 84, L.hl); cardSpaced(ctx, 0);
+    const value = cardText(ctx, hr.value, 800, H < 1200 ? 112 : 128, W - 168);
+    g = ctx.createLinearGradient(0, L.hv - 110, 0, L.hv);
+    if (hr.pos) { g.addColorStop(0, th.a2); g.addColorStop(1, th.a); } else { g.addColorStop(0, "#ffd0c8"); g.addColorStop(1, CARD_NEG); }
+    ctx.shadowColor = `rgba(${hr.pos ? th.glow : "255,122,107"},0.45)`; ctx.shadowBlur = 36;
+    ctx.fillStyle = g; ctx.fillText(value, 84, L.hv); ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+    if (hr.sub) { ctx.fillStyle = CARD_SOFT; ctx.fillText(cardText(ctx, hr.sub, 500, 30, W - 168), 84, L.hs); }
+  } else L.ln = (sub ? L.s : L.t) + 34;
+  g = ctx.createLinearGradient(84, 0, W - 84, 0); g.addColorStop(0, th.a); g.addColorStop(1, `rgba(${th.glow},0)`);
+  ctx.fillStyle = g; ctx.fillRect(84, L.ln, W - 168, 2);
+  // blocos: diminuem um pouco, depois perdem linhas das listas e, por último, o bloco do fim, até caber
+  const blocks = spec.blocks.filter((b) => (b.tiles && b.tiles.length) || (b.rows && b.rows.length) || b.note);
+  ctx.font = `500 24px ${CARD_FONT}`;
+  blocks.forEach((b) => { if (b.note) b.lines = cardWrap(ctx, T(b.note), W - 168); });
+  const cut = new Set();  // o que não coube (a tela avisa)
+  const top = L.ln + 36, bottom = H - 148, avail = bottom - top;
+  const cols = (n) => (n <= 3 ? n : n === 4 ? 2 : 3);
+  const rowH = (b, s) => (48 + (b.rows.some((r) => r.bar != null) ? 18 : 0) + (b.rows.some((r) => r.sub) ? 30 : 0) + 8) * s;
+  const twoCol = (b) => b.rows && b.rows.length > 1 && !b.rows.some((r) => r.sub || r.dot);  // listas curtas: duas colunas
+ const bh = (b, s) => (b.note ? (b.lines.length * 32 + 8) * s : 40 * s + (b.tiles ? Math.ceil(b.tiles.length / cols(b.tiles.length)) * 114 * s - 14 * s
+    : Math.ceil(b.rows.length / (twoCol(b) ? 2 : 1)) * rowH(b, s)));
+  let s = 1;
+  const need = () => blocks.reduce((a, b) => a + bh(b, s), 0) + Math.max(0, blocks.length - 1) * 30 * s;
+  if (need() > avail) s = Math.max(0.86, avail / need());  // menor que isso fica difícil de ler no celular
+  for (;;) {
+    if (need() <= avail) break;
+    const big = blocks.filter((b) => b.rows && b.rows.length > 1).sort((x, y) => y.rows.length - x.rows.length)[0];
+    if (!big) break;
+    big.rows = big.rows.slice(0, -1); big.more = (big.more || 0) + 1; cut.add(big.title);
+  }
+  while (need() > avail && blocks.length > 1) cut.add(blocks.pop().title || "");
+  const gap = 30 * s + (blocks.length > 1 ? Math.min(70, Math.max(0, avail - need()) / (blocks.length - 1)) : 0);
+  let y = top + (blocks.length > 1 ? 0 : Math.min(60, Math.max(0, avail - need()) / 3));
+  for (const b of blocks) { cardBlock(ctx, W, b, y, s, th, cols, rowH, twoCol(b)); y += bh(b, s) + gap; }
+  // rodapé: de onde vêm os dados (sempre)
+  g = ctx.createLinearGradient(84, 0, W - 84, 0); g.addColorStop(0, `rgba(${th.glow},0)`); g.addColorStop(0.5, `rgba(${th.glow},0.5)`); g.addColorStop(1, `rgba(${th.glow},0)`);
+  ctx.fillStyle = g; ctx.fillRect(84, H - 118, W - 168, 2);
+  ctx.textAlign = "center"; ctx.font = `600 26px ${CARD_FONT}`; ctx.fillStyle = CARD_SOFT;
+  ctx.fillText(tf("Dados do {0}", "4rt3mi5") + " · artemishunt.com.br", W / 2, H - 74);
+  ctx.restore();
+  return [...cut].filter(Boolean);
+}
+function cardBlock(ctx, W, b, y, s, th, cols, rowH, two) {
+  if (b.note) {
+    ctx.textAlign = "left"; ctx.fillStyle = CARD_MUTED;
+    b.lines.forEach((l, i) => ctx.fillText(cardText(ctx, l, 500, Math.round(24 * s), W - 168), 84, y + (26 + i * 32) * s));
+    return;
+  }
+  ctx.textAlign = "left"; ctx.font = `700 ${Math.round(23 * s)}px ${CARD_FONT}`; cardSpaced(ctx, 4); ctx.fillStyle = CARD_MUTED;
+  ctx.fillText(T(b.title).toUpperCase(), 84, y + 24 * s); cardSpaced(ctx, 0);
+  if (b.more) { ctx.textAlign = "right"; ctx.font = `500 ${Math.round(22 * s)}px ${CARD_FONT}`; ctx.fillText(`+${b.more}`, W - 84, y + 24 * s); }
+  y += 40 * s;
+  if (b.tiles) {
+    const n = cols(b.tiles.length), gap = 14 * s, h = 100 * s;
+    const w = (W - 168 - gap * (Math.max(n, 2) - 1)) / Math.max(n, 2);  // um número sozinho não ocupa a linha toda
+    b.tiles.forEach(([label, value, tone], i) => {
+      const x = 84 + (i % n) * (w + gap), ty = y + Math.floor(i / n) * (h + gap);
+      ctx.fillStyle = "rgba(255,255,255,0.05)"; rr(ctx, x, ty, w, h, 20 * s); ctx.fill();
+      ctx.strokeStyle = tone === "a" ? `rgba(${th.glow},0.45)` : "rgba(255,255,255,0.09)"; ctx.lineWidth = 2; ctx.stroke();
+      if (tone === "a") { ctx.fillStyle = th.a; rr(ctx, x, ty + 22 * s, 5, h - 44 * s, 3); ctx.fill(); }
+      ctx.textAlign = "left"; ctx.fillStyle = CARD_MUTED; ctx.fillText(cardText(ctx, T(label), 600, Math.round(22 * s), w - 44), x + 24, ty + 34 * s);
+      const v = cardText(ctx, value, 800, Math.round(42 * s), w - 44);
+      ctx.fillStyle = tone === "neg" ? CARD_NEG : tone === "a" ? th.a : CARD_TXT; ctx.fillText(v, x + 24, ty + h - 20 * s);
     });
-    y += 52 + top.length * 50;
+    return;
   }
-  if (s.kills && s.kills.length) {
-    ctx.textAlign = "left"; ctx.font = "500 26px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3";
-    const txt = "Mais mortos: " + s.kills.slice(0, 3).map((k) => `${fmt(k.count)}x ${k.key}`).join(" · ");
-    fitFont(ctx, txt, 500, 26, W - 168); ctx.fillText(txt, 84, Math.min(y + 30, H - 140));
-  }
-  drawFooter(ctx, W, H);
+  const rh = rowH(b, s), hasBar = b.rows.some((r) => r.bar != null);
+  const colW = two ? (W - 168 - 40) / 2 : W - 168;
+  b.rows.forEach((r, i) => {
+    const cx = two ? 84 + (i % 2) * (colW + 40) : 84, R = cx + colW;
+    const ry = y + (two ? Math.floor(i / 2) : i) * rh, base = ry + 32 * s;
+    let x = cx;
+    if (r.dot) { ctx.fillStyle = r.dot; ctx.beginPath(); ctx.arc(cx + 12, base - 11 * s, 10 * s, 0, 6.283); ctx.fill(); x = cx + 36; }
+    ctx.textAlign = "right"; ctx.font = `700 ${Math.round(28 * s)}px ${CARD_FONT}`;
+    const rw = r.right ? ctx.measureText(r.right).width : 0;
+    ctx.fillStyle = CARD_TXT; if (r.right) ctx.fillText(r.right, R, base);
+    ctx.textAlign = "left"; const name = cardText(ctx, r.name, r.mine ? 800 : 700, Math.round((two ? 30 : 34) * s), Math.max(60, R - x - rw - 20));
+    ctx.fillStyle = r.mine ? th.a : CARD_TXT; ctx.fillText(name, x, base);
+    let sy = base;
+    if (hasBar) {
+      ctx.fillStyle = "rgba(255,255,255,0.08)"; rr(ctx, cx, base + 12 * s, colW, 9 * s, 4.5 * s); ctx.fill();
+      if (r.bar != null) {
+        ctx.fillStyle = r.dot || (r.alt ? `rgba(${th.glow2},0.95)` : th.a);
+        rr(ctx, cx, base + 12 * s, Math.max(9 * s, colW * Math.min(1, r.bar)), 9 * s, 4.5 * s); ctx.fill();
+      }
+      sy += 18 * s;
+    }
+    if (r.sub) { ctx.fillStyle = CARD_MUTED; ctx.fillText(cardText(ctx, r.sub, 500, Math.round(23 * s), colW), cx, sy + 30 * s); }
+  });
 }
+
+/* --- a janela: prévia ao vivo + filtros --- */
+function cardControls(o) {
+  const groups = [];
+  for (const opt of cardOptList(CS.kind)) {
+    if (opt.need && !opt.need(CS.obj)) continue;
+    let grp = groups.find((x) => x.g === opt.g);
+    if (!grp) groups.push(grp = { g: opt.g, segs: [], togs: [] });
+    if (opt.ch) {
+      const why = opt.why ? opt.why(CS.obj) : () => "";
+      const notes = [...new Set(opt.ch.map(([c]) => why(c)).filter(Boolean))];
+      grp.segs.push(`<div class="cs-opt"><span class="cs-lbl">${esc(T(opt.label))}</span>
+        <div class="seg cs-seg" role="group" aria-label="${esc(T(opt.label))}">${opt.ch.map(([v, l]) => `<button type="button" data-cs="${opt.k}" data-v="${esc(v)}"
+          class="${o[opt.k] === v ? "on" : ""}" aria-pressed="${o[opt.k] === v}"${why(v) ? ` disabled title="${esc(T(why(v)))}"` : ""}>${esc(T(l))}</button>`).join("")}</div>
+        ${notes.map((n) => `<div class="hint">${esc(T(n))}</div>`).join("")}</div>`);
+    } else {
+      grp.togs.push(`<button type="button" class="cs-tog${o[opt.k] ? " on" : ""}" data-cs="${opt.k}" data-v="toggle" aria-pressed="${!!o[opt.k]}">${o[opt.k] ? "✓ " : ""}${esc(T(opt.label))}</button>`);
+    }
+  }
+  return groups.map((x) => `<div class="cs-group"><b>${esc(T(x.g))}</b>${x.segs.join("")}${x.togs.length ? `<div class="cs-togs">${x.togs.join("")}</div>` : ""}</div>`).join("");
+}
+/** A imagem PNG do card como está agora (uma só por versão do card; a 1ª pode levar ~1 s). */
+function cardBlobFor(ps) {
+  const c = $("#shareCanvas");
+  if (!c || CS.paintSeq !== ps) return Promise.resolve(null);
+  if (!CS.blobPromise) CS.blobPromise = new Promise((res) => c.toBlob((b) => { if (CS.paintSeq === ps) { CS.blob = b; CS.blobSeq = ps; } res(b); }, "image/png"));
+  return CS.blobPromise;
+}
+function cardPaint() {
+  const c = $("#shareCanvas");
+  if (!c || !CS.kind) return;
+  const o = cardResolve(CS.kind, CS.obj, CS.pref);
+  const [W, H] = CARD_FMT[o.fmt] || CARD_FMT.feed;
+  if (c.width !== W) c.width = W;
+  if (c.height !== H) c.height = H;
+  c.className = `cs-${o.fmt}`;
+  const spec = ({ hunt: cardHunt, solo: cardSolo, subs: cardSubs })[CS.kind](CS.obj, o);
+  const cut = cardDraw(c.getContext("2d"), W, H, spec, CARD_THEME[o.theme] || CARD_THEME.ouro);
+  // deixa a imagem pronta para o Compartilhar quando os toques nos filtros param (gerar a cada toque pesa no celular)
+  const ps = CS.paintSeq = (CS.paintSeq || 0) + 1;
+  CS.blob = null; CS.blobPromise = null;
+  clearTimeout(CS.blobTimer);
+  CS.blobTimer = setTimeout(() => cardBlobFor(ps), 500);
+  const fit = $("#csFit");
+  const empty = !spec.hero && !spec.blocks.some((x) => (x.tiles && x.tiles.length) || (x.rows && x.rows.length) || x.note);
+  if (fit) fit.textContent = empty ? T("O card está só com o nome da hunt: ligue algum item para ele aparecer.")
+    : cut.length ? tf("Não coube tudo neste formato ({0}). Escolha o Story ou esconda algum item.", cut.map((x) => T(x)).join(", ")) : "";
+  const box = $("#csOpts");
+  if (box) box.innerHTML = cardControls(o);
+}
+async function openShare(id) {
+  const { kind, obj } = SHARE.get(id) || {};
+  if (!kind) return;
+  const seq = ++CS.seq;  // cada abertura tem o seu número: a que foi fechada ou trocada não mexe na nova
+  Object.assign(CS, { kind, obj, pref: cardPrefLoad(kind), blob: null });
+  openModal(`<div class="cs"><div class="cs-prev"><h3>🖼️ ${esc(T("Card para compartilhar"))}</h3>
+      <div class="cs-stage"><canvas id="shareCanvas" width="1080" height="1350" aria-label="${esc(T("Prévia do card"))}"></canvas></div>
+      <div class="hint" id="csFit"></div>
+      <div class="actions" id="shareActions"></div><div class="hint" id="shareMsg"></div></div>
+    <div class="cs-side"><div class="row"><b>🎛️ ${esc(T("Personalizar o card"))}</b><button class="link" type="button" data-cs-reset>${esc(T("↺ Voltar ao padrão"))}</button></div>
+      <div class="hint">${esc(T("Escolha o que aparece. O nome da hunt e a marca do 4rt3mi5 ficam sempre. Suas escolhas ficam guardadas neste aparelho."))}</div>
+      <div id="csOpts"></div></div></div>`);
+  $("#modalBox").classList.add("box-wide");
+  if (CS.skipPop) CS.wantHist = true;  // o "voltar" do card anterior ainda não terminou: marca quando terminar
+  else if (!CS.hist) { CS.hist = true; try { history.pushState({ card: 1 }, ""); } catch { CS.hist = false; } }
+  if (kind === "hunt") await ensureVocations(obj.players.map((p) => p.name));
+  if (kind === "solo") await ensureVocations([obj.name || S.nick]);
+  try { await document.fonts.load("800 64px Cinzel"); } catch {}
+  if (CS.seq !== seq || !$("#shareCanvas")) return;  // fechou (ou abriu outro card) enquanto carregava
+  cardPaint();
+  // 0.36.3: sem o Hunt Analyser juntado, o card da party sai sem XP; diz como colocar
+  if (kind === "hunt" && !myHuntXp(obj) && obj.kind !== "boss" && obj.players.some((p) => isMine(p.name)))
+    $("#shareMsg").textContent = T("Para o seu XP aparecer no card, junte o seu Hunt Analyser a esta hunt (＋ Meu Hunt Analyser). Ele fica guardado.");
+  const day = kind === "subs" ? new Date().toISOString().slice(0, 10) : obj.started_at.slice(0, 10);
+  const name = `4rt3mi5-${{ hunt: "party", solo: "sessao", subs: "substitutos" }[kind]}-${day}.png`;
+  const probe = new File([new Blob([""], { type: "image/png" })], name, { type: "image/png" });
+  const acts = [];
+  if (navigator.canShare && navigator.canShare({ files: [probe] })) acts.push(`<button class="btn" data-share-act="share">${esc(T("Compartilhar"))}</button>`);
+  if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) acts.push(`<button class="btn2" data-share-act="copy">${esc(T("Copiar imagem"))}</button>`);
+  acts.push(`<button class="btn2" data-share-act="save">${esc(T("Baixar PNG"))}</button>`, `<button class="btn2" data-close-modal>${esc(T("Fechar"))}</button>`);
+  $("#shareActions").innerHTML = acts.join("");
+  $("#shareActions").onclick = async (e) => {
+    const b = e.target.closest("[data-share-act]");
+    if (!b) return;
+    const msg = $("#shareMsg"), c = $("#shareCanvas");
+    if (!c || b.disabled) return;
+    b.disabled = true;
+    const open = CS.seq;  // se o card for fechado enquanto a imagem é feita, não compartilha
+    try {
+      // a imagem do card como está na tela (pronta desde a última mudança; se ainda está sendo feita, espera ela)
+      let blob = CS.blob && CS.blobSeq === CS.paintSeq ? CS.blob : null;
+      if (!blob) {
+        if (msg) msg.textContent = T("Preparando a imagem…");
+        clearTimeout(CS.blobTimer);
+        blob = await cardBlobFor(CS.paintSeq);
+        if (msg) msg.textContent = "";
+      }
+      if (CS.seq !== open) return;
+      if (!blob) throw new Error("toBlob");
+      const file = new File([blob], name, { type: "image/png" });
+      if (b.dataset.shareAct === "share") await navigator.share({ files: [file], title: "4rt3mi5" });
+      if (b.dataset.shareAct === "copy") { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); msg.textContent = T("Imagem copiada. Cole no Discord ou no WhatsApp."); }
+      if (b.dataset.shareAct === "save") {
+        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: file.name });
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        msg.textContent = T("Imagem salva na pasta de downloads.");
+      }
+    } catch (err) { if (err && err.name !== "AbortError" && msg) msg.textContent = T("Não deu certo por aqui. Tente outra opção."); }
+    finally { b.disabled = false; }
+  };
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cs]");
+  if (b && CS.kind && !b.disabled) {
+    const k = b.dataset.cs;
+    CS.pref[k] = b.dataset.v === "toggle" ? !cardResolve(CS.kind, CS.obj, CS.pref)[k] : b.dataset.v;
+    cardPrefSave(); cardPaint();
+    return;
+  }
+  if (e.target.closest("[data-cs-reset]") && CS.kind) { CS.pref = {}; cardPrefSave(); cardPaint(); }
+});
 /* 0.36.3: 🔁 card dos substitutos — a conta (main + substitutos) e o que cada um fez, com quem cada substituto substituiu */
 const msPeriod = (days) => (days ? tf("Últimos {0} dias", days) : T("Desde o início"));
 const msReplLine = (s) => {
@@ -7425,54 +7854,6 @@ const msReplLine = (s) => {
   if (own) parts.push(tf("vaga própria ({0})", own.hunts));
   return named.length ? tf("↪ no lugar de {0}", parts.join(" · ")) : parts.join(" · ");
 };
-function drawSubsCard(ctx, W, H, d) {
-  const a = d.account;
-  drawBase(ctx, W, H, T("SUBSTITUTOS"), msPeriod(d.days));
-  drawHero(ctx, W, T("CONTA · MAIN + SUBSTITUTOS"), `${a.gross >= 0 ? "+" : "−"}${fmt(Math.abs(a.gross))} gp`, a.gross >= 0,
-           [huntsN(a.hunts), dur(a.seconds), a.xp ? tf("{0} XP", kk(a.xp)) : null, a.gp_h ? tf("{0} gp/h", kk(a.gp_h)) : null].filter(Boolean).join(" · "));
-  const chars = [{ ...d.main_stats, main: true }, ...d.subs.map((s) => ({ ...s, main: false }))];
-  const rows = chars.slice(0, 4), most = Math.max(...rows.map((r) => Math.abs(r.gross)), 1);
-  drawKicker(ctx, T("CADA PERSONAGEM"), 84, 590);
-  if (chars.length > 4) { ctx.textAlign = "right"; ctx.font = "500 24px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#98a1b3"; ctx.fillText(tf("+{0} personagens", chars.length - 4), W - 84, 590); }
-  rows.forEach((r, i) => {
-    const y = 650 + i * 132, col = r.main ? "#f2c94c" : "#7c8cff";
-    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(96, y - 11, 10, 0, 6.283); ctx.fill();
-    ctx.textAlign = "left"; ctx.font = "800 36px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = r.main ? "#f2c94c" : "#e9ecf2";
-    ctx.fillText(`${r.main ? "⭐" : "🔁"} ${r.name}`, 120, y);
-    ctx.textAlign = "right"; ctx.font = "700 30px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = r.gross >= 0 ? "#f2c94c" : "#ff7a6b";
-    ctx.fillText(`${kk(r.gross)} gp`, W - 84, y);
-    ctx.fillStyle = "#232836"; rr(ctx, 84, y + 16, W - 168, 12, 6); ctx.fill();
-    ctx.fillStyle = col; rr(ctx, 84, y + 16, Math.max(12, (W - 168) * Math.abs(r.gross) / most), 12, 6); ctx.fill();
-    const l2 = [dur(r.seconds), r.xp ? tf("{0} XP", kk(r.xp)) : T("sem Hunt Analyser"), r.raw_xp ? tf("raw {0}", kk(r.raw_xp)) : null,
-                r.gp_h ? tf("{0} gp/h", kk(r.gp_h)) : null].filter(Boolean).join(" · ");
-    ctx.textAlign = "left"; fitFont(ctx, l2, 500, 26, W - 168); ctx.fillStyle = "#c9cfdb"; ctx.fillText(l2, 84, y + 60);
-    const l3 = r.main ? `${huntsN(r.hunts)} · ${T("personagem principal")}` : msReplLine(r);
-    fitFont(ctx, l3, 500, 24, W - 168); ctx.fillStyle = "#98a1b3"; ctx.fillText(l3, 84, y + 94);
-  });
-  let y = 650 + rows.length * 132 - 6;
-  if (a.shared) {
-    const note = T("Quando dois personagens da conta dividem a vaga, o lucro entra uma vez só no total.");
-    ctx.textAlign = "left"; fitFont(ctx, note, 500, 22, W - 168); ctx.fillStyle = "#98a1b3";
-    ctx.fillText(note, 84, y); y += 40;
-  }
-  // ↪ o que cada substituto fez no lugar de quem (só cabe com poucos personagens)
-  const repl = d.subs.flatMap((s) => (s.replaced || []).filter((r) => r.name).map((r) => ({ sub: s.name, ...r })));
-  const room = Math.floor((1190 - (y + 56)) / 46) + 1;
-  if (repl.length && room > 0) {
-    y += 24;
-    drawKicker(ctx, T("NO LUGAR DE QUEM"), 84, y);
-    repl.slice(0, room).forEach((r, i) => {
-      const yy = y + 50 + i * 46;
-      ctx.textAlign = "left"; ctx.font = "700 28px system-ui, Segoe UI, sans-serif"; ctx.fillStyle = "#e9ecf2";
-      const who = `${r.sub} → ${r.name}`;
-      ctx.fillText(who, 84, yy);
-      const rest = [huntsN(r.hunts), dur(r.seconds), r.xp ? tf("{0} XP", kk(r.xp)) : null, `${kk(r.gross)} gp`].filter(Boolean).join(" · ");
-      ctx.textAlign = "right"; fitFont(ctx, rest, 500, 24, W - 168 - ctx.measureText(who).width - 30); ctx.fillStyle = "#c9cfdb";
-      ctx.fillText(rest, W - 84, yy);
-    });
-  }
-  drawFooter(ctx, W, H);
-}
 /** Texto pronto para colar no Discord/WhatsApp com o mesmo conteúdo do card. */
 function msSummary(d) {
   const a = d.account, line = (r) => [huntsN(r.hunts), dur(r.seconds), r.xp ? tf("{0} XP", kk(r.xp)) + (r.raw_xp ? ` (${tf("raw {0}", kk(r.raw_xp))})` : "") : null,
@@ -7486,43 +7867,6 @@ function msSummary(d) {
   if (a.shared) out.push(T("Quando dois personagens da conta dividem a vaga, o lucro entra uma vez só no total."));
   out.push("— 4rt3mi5");
   return out.join("\n");
-}
-async function openShare(id) {
-  const { kind, obj } = SHARE.get(id) || {};
-  if (!kind) return;
-  openModal(`<h3>🖼️ Card para compartilhar</h3><canvas id="shareCanvas" width="1080" height="1350" aria-label="Prévia do card"></canvas>
-    <div class="actions" id="shareActions"></div><div class="hint" id="shareMsg"></div>`);
-  if (kind === "hunt") await ensureVocations(obj.players.map((p) => p.name));
-  try { await document.fonts.load("800 64px Cinzel"); } catch {}
-  const c = $("#shareCanvas");
-  if (!c) return;
-  const ctx = c.getContext("2d");
-  ({ hunt: drawHuntCard, solo: drawSoloCard, subs: drawSubsCard })[kind](ctx, c.width, c.height, obj);
-  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-  const day = kind === "subs" ? new Date().toISOString().slice(0, 10) : obj.started_at.slice(0, 10);
-  const file = new File([blob], `4rt3mi5-${{ hunt: "party", solo: "sessao", subs: "substitutos" }[kind]}-${day}.png`, { type: "image/png" });
-  // 0.36.3: sem o Hunt Analyser juntado, o card da party sai sem XP; diz como colocar
-  if (kind === "hunt" && !myHuntXp(obj) && obj.kind !== "boss" && obj.players.some((p) => isMine(p.name)))
-    $("#shareMsg").textContent = T("Para o seu XP aparecer no card, junte o seu Hunt Analyser a esta hunt (＋ Meu Hunt Analyser). Ele fica guardado.");
-  const acts = [];
-  if (navigator.canShare && navigator.canShare({ files: [file] })) acts.push(`<button class="btn" data-share-act="share">Compartilhar</button>`);
-  if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) acts.push(`<button class="btn2" data-share-act="copy">Copiar imagem</button>`);
-  acts.push(`<button class="btn2" data-share-act="save">Baixar PNG</button>`, `<button class="btn2" data-close-modal>Fechar</button>`);
-  $("#shareActions").innerHTML = acts.join("");
-  $("#shareActions").onclick = async (e) => {
-    const b = e.target.closest("[data-share-act]");
-    if (!b) return;
-    const msg = $("#shareMsg");
-    try {
-      if (b.dataset.shareAct === "share") await navigator.share({ files: [file], title: "4rt3mi5" });
-      if (b.dataset.shareAct === "copy") { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); msg.textContent = "Imagem copiada. Cole no Discord ou no WhatsApp."; }
-      if (b.dataset.shareAct === "save") {
-        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: file.name });
-        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        msg.textContent = "Imagem salva na pasta de downloads.";
-      }
-    } catch (err) { if (err && err.name !== "AbortError") msg.textContent = "Não deu certo por aqui. Tente outra opção."; }
-  };
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-share]"); if (b) { e.preventDefault(); openShare(b.dataset.share); } });
 
@@ -7586,8 +7930,13 @@ document.addEventListener("click", (e) => {
 });
 
 /* ---------- janelas ---------- */
-function openModal(html) { $("#modalBox").innerHTML = html; $("#modal").classList.remove("hidden"); }
-function closeModal() { $("#modal").classList.add("hidden"); $("#modalBox").innerHTML = ""; }
+function openModal(html) { $("#modalBox").classList.remove("box-wide"); $("#modalBox").innerHTML = html; $("#modal").classList.remove("hidden"); }
+function closeModal() {
+  $("#modal").classList.add("hidden"); $("#modalBox").innerHTML = "";
+  CS.kind = null; CS.obj = null; CS.blob = null; CS.blobPromise = null; clearTimeout(CS.blobTimer); CS.seq++; CS.wantHist = false;
+  // o card tinha marcado o "voltar": tira a marca sem trocar a página
+  if (CS.hist) { CS.hist = false; CS.skipPop = true; try { history.back(); } catch { CS.skipPop = false; } }
+}
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal" || e.target.closest("[data-close-modal]")) closeModal(); });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;

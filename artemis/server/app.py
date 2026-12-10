@@ -1747,7 +1747,8 @@ def _hunts_out(hunts: list[dict], access: dict, kind: str = "hunt") -> list[dict
                     h["my_set"] = {"set_id": g["set_id"], "set_name": g["set_name"], "auto": bool(g["auto"])}
                 if g and g["cost"]:
                     h["my_gear"].append({"name": p["name"], "set_name": g["set_name"], "hours": round(g["hours"], 2),
-                                         "cost": g["cost"], "auto": bool(g["auto"])})
+                                         "cost": g["cost"], "auto": bool(g["auto"]),
+                                         "pause_minutes": g["pause_minutes"] or 0})  # 0.36.5: card "tempo sem pausa"
         h["inputs"] = [_input_view(i) for i in inputs.get(hid, [])] if in_party else []
         h["member_sessions"] = [_member_view(s, access, raw) for s in members.get(hid, [])] if in_party else []
         auto = {}
