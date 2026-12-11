@@ -848,6 +848,11 @@ class Store:
             self._conn.execute("ALTER TABLE party_items ADD COLUMN client TEXT")
         if "dropped_on" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(vault_drops)")}:
             self._conn.execute("ALTER TABLE vault_drops ADD COLUMN dropped_on TEXT")  # dia do drop (identifica o item)
+        # 0.36.9: cofres de sessões que ganharam lootsplit e ficaram presos na sessão voltam para a luta
+        for t in ("vault_drops", "vault_crafts"):
+            self._conn.execute(f"UPDATE {t} SET ref_id = (SELECT boss_hunt_id FROM boss_sessions WHERE id = {t}.ref_id), "
+                               f"ref_kind = 'hunt' WHERE ref_kind = 'session' AND ref_id IN "
+                               "(SELECT id FROM boss_sessions WHERE boss_hunt_id IS NOT NULL)")
         if "kind" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(split_links)")}:  # 0.33.2
             self._conn.execute("ALTER TABLE split_links ADD COLUMN kind TEXT NOT NULL DEFAULT 'hunt'")
         if "live" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(solo_sessions)")}:  # 0.32.0: sessão ao vivo
@@ -3288,7 +3293,16 @@ class Store:
     def link_boss_session(self, session_id: int, hunt_id: int | None) -> None:
         with self._lock:
             self._conn.execute("UPDATE boss_sessions SET boss_hunt_id = ? WHERE id = ?", (hunt_id, session_id))
+            if hunt_id:  # 0.36.9: o que estava no cofre da sessão passa para o cofre da luta (antes sumia da tela)
+                for t in ("vault_drops", "vault_crafts"):
+                    self._conn.execute(f"UPDATE {t} SET ref_kind = 'hunt', ref_id = ? WHERE ref_kind = 'session' AND ref_id = ?",
+                                       (hunt_id, session_id))
             self._conn.commit()
+
+    def vault_foreign_records(self, ref_kind: str, ref_id: int, key: str) -> int:
+        """0.36.9: quantos registros do cofre desta luta são de outras contas (apagar a luta apagaria os deles)."""
+        return sum(self._conn.execute(f"SELECT COUNT(*) FROM {t} WHERE ref_kind = ? AND ref_id = ? AND owner_key != ?",
+                                      (ref_kind, ref_id, key)).fetchone()[0] for t in ("vault_drops", "vault_crafts"))
 
     def _boss_hunt(self, row: sqlite3.Row) -> dict:
         return self._hunt(row, "boss")
@@ -3628,13 +3642,17 @@ class Store:
         """Separa 1 unidade do drop (se tem 2 ou mais, vira duas linhas) e devolve o id da linha com 1 unidade."""
         with self._lock:
             d = self._conn.execute("SELECT * FROM vault_drops WHERE id = ?", (drop_id,)).fetchone()
-            if d["qty"] <= 1:
+            if d is None or d["status"] != "stock":  # 0.36.9: duplo toque no craft não usa a mesma runa duas vezes
+                raise ValueError("drop fora do estoque")
+            if d["qty"] <= 1:  # já sai do estoque aqui, dentro do lock (o conjunto grava o craft_id em seguida)
+                self._conn.execute("UPDATE vault_drops SET status = 'used' WHERE id = ? AND status = 'stock'", (drop_id,))
+                self._conn.commit()
                 return drop_id
             self._conn.execute("UPDATE vault_drops SET qty = qty - 1 WHERE id = ?", (drop_id,))
             cur = self._conn.execute(
-                "INSERT INTO vault_drops (ref_kind, ref_id, item, qty, dropped_by, price_each, owner_key, created_at, dropped_on) "
-                "VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)", (d["ref_kind"], d["ref_id"], d["item"], d["dropped_by"], d["price_each"],
-                                                       d["owner_key"], d["created_at"], d["dropped_on"]))
+                "INSERT INTO vault_drops (ref_kind, ref_id, item, qty, dropped_by, price_each, owner_key, created_at, dropped_on, status) "
+                "VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, 'used')", (d["ref_kind"], d["ref_id"], d["item"], d["dropped_by"], d["price_each"],
+                                                               d["owner_key"], d["created_at"], d["dropped_on"]))
             self._conn.commit()
             return cur.lastrowid
 
@@ -3660,7 +3678,8 @@ class Store:
         with self._lock:
             self._conn.execute(f"UPDATE vault_crafts SET {', '.join(k + ' = ?' for k in sets)} WHERE id = ?",
                                (*(fields[k] for k in sets), craft_id))
-            self._conn.execute("DELETE FROM hunt_payments WHERE kind = 'craft' AND hunt_id = ?", (craft_id,))
+            if "sold_total" in sets or "market_fee" in sets:  # 0.36.9: trocar só o item não desmarca os pagamentos
+                self._conn.execute("DELETE FROM hunt_payments WHERE kind = 'craft' AND hunt_id = ?", (craft_id,))
             self._conn.commit()
 
     def delete_vault_craft(self, craft_id: int) -> None:

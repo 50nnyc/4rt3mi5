@@ -4937,6 +4937,7 @@ class BossSessionIn(BaseModel):
     nickname: Name
     mode: Literal["solo", "party"]
     for_char: Name | None = None  # 0.23.0: jogador autorizado enviando pelo dono
+    hunt_id: int | None = Field(default=None, ge=1)  # 0.36.9: juntar o próprio Hunt Analyser a esta luta
 
 
 class BossSplitIn(BaseModel):
@@ -4980,6 +4981,17 @@ def boss_session_upload(body: BossSessionIn, access: dict = Depends(require_sess
         link, me = grant
         _in_link_window(link, session.started_at)
         name, owner_key, who = link["name"], link["owner_key"], _who("operator", me)
+    elif body.hunt_id is not None:  # 0.36.9: "＋ Meu Hunt Analyser" no cartão da luta
+        target = store.boss_hunt(body.hunt_id)
+        if target is None:
+            raise HTTPException(404, "Luta não encontrada (talvez tenha sido apagada).")
+        got = _party_char(target["players"], name, access)
+        if got is None:
+            raise HTTPException(403, {"message": NOT_IN_PARTY_HUNT, "hint": "Use o personagem que estava na PT."})
+        if got[0] != name:
+            switched, name = name, got[0]
+        if not boss_core.overlaps(session.started_at, session.ended_at, target["started_at"], target["ended_at"]):
+            raise HTTPException(422, "Esse Hunt Analyser não é do horário desta luta. Confira se copiou a sessão certa.")
     else:
         other = _overlapping_char(session.started_at, session.ended_at, access, boss=True)
         if other and name_key(other) != name_key(name):
@@ -4991,6 +5003,13 @@ def boss_session_upload(body: BossSessionIn, access: dict = Depends(require_sess
                                           owner_key, who)
     if link and not created:
         store.refund_link(link["id"])
+    if body.hunt_id is not None and link is None:
+        if row["boss_hunt_id"] not in (None, body.hunt_id):  # 0.36.9: já está em outra luta: avisa em vez de fingir que juntou
+            other = store.boss_hunt(row["boss_hunt_id"])
+            raise HTTPException(409, {"message": "Essa sessão já está juntada a outra luta.",
+                                      "hint": f"Luta de {other['started_at'][:16].replace('T', ' ')}." if other else ""})
+        store.link_boss_session(row["id"], body.hunt_id)
+        row["boss_hunt_id"] = body.hunt_id
     hunt = store.boss_hunt(row["boss_hunt_id"]) if row["boss_hunt_id"] else _link_session_to_party(row)
     mine = link is None
     return {"created": created, "session_id": row["id"], "mode": row["mode"],
@@ -5030,7 +5049,8 @@ def boss_lootsplit(body: BossSplitIn, access: dict = Depends(require_session)):
             raise HTTPException(403, "Essa sessão não é sua.")
     hunt, created = store.add_boss_hunt(report, uploader, access["key"])
     linked = 0
-    if own is not None:
+    if own is not None and own.get("boss_hunt_id") in (None, hunt["id"]) \
+            and boss_core.overlaps(own["started_at"], own["ended_at"], hunt["started_at"], hunt["ended_at"]):
         store.link_boss_session(own["id"], hunt["id"])
         linked += 1
     linked += _link_party_sessions(report, hunt)
@@ -5146,6 +5166,8 @@ def bosses_overview(name: str, access: dict = Depends(require_session)):
         h["members"] = [m["name"] for m in linked]
         h_kills, _ = store.boss_details([m["id"] for m in linked])
         h["rotation"] = rot.identify([k for ks in h_kills.values() for k in ks])
+        # 0.36.9: o nome dos bosses da luta (de todas as sessões juntadas; sem as quantidades de ninguém)
+        h["boss_names"] = sorted({b["name"] for ks in h_kills.values() for b in boss_core.bosses_in(ks)})
         subs = [n for n, t in (h.get("tags") or {}).items() if t.get("sub")]
         h["vault"] = _vault_view({"kind": "hunt", "id": h["id"], "members": [p["name"] for p in h["players"]], "subs": subs,
                                   "day": h["started_at"]}, vault_h[h["id"]], access)
@@ -5165,14 +5187,15 @@ def bosses_overview(name: str, access: dict = Depends(require_session)):
         if r:
             rotations_by_day.append({"day": day, "mode": mode, "name": r["name"], "groups": r["groups"],
                                      "sessions": len(ss), "balance": sum(s["balance"] for s in ss)})
+    _mark_boss_dups(list(hunts.values()))
     linked_hunts = {s["boss_hunt_id"] for s in sessions if s.get("boss_hunt_id")}
     sessions_profit = sum(s["balance"] for s in sessions if s.get("boss_hunt_id") not in hunts)
     party_profit = sum(profit_of(h, name) for h in hunts.values())  # considera as regras de divisão
     hunts_value = sum(x["value"] for x in from_hunts)
     secs = sum(s["duration_seconds"] for s in sessions)
     totals = {
-        "sessions": len(sessions), "solo": sum(1 for s in sessions if s["mode"] == "solo"),
-        "party": sum(1 for s in sessions if s["mode"] == "party"), "parties": len(hunts),
+        "sessions": len(sessions), "solo": sum(1 for s in sessions if not s.get("boss_hunt_id")),
+        "party": sum(1 for s in sessions if s.get("boss_hunt_id")), "parties": len(hunts),
         "boss_kills": sum(b["kills"] for b in per_boss.values()),
         "duration_seconds": secs, "xp": sum(s["xp"] for s in sessions),
         "supplies": sum(s["supplies"] for s in sessions), "balance": sum(s["balance"] for s in sessions),
@@ -5194,12 +5217,50 @@ def bosses_overview(name: str, access: dict = Depends(require_session)):
             "rotations": rotations_by_day, "fee": rot.fee_rule()}
 
 
+def _near(a: str, b: str, minutes: int = 3) -> bool:
+    return abs((datetime.fromisoformat(a) - datetime.fromisoformat(b)).total_seconds()) <= minutes * 60
+
+
+def _mark_boss_dups(hunts: list[dict]) -> None:
+    """0.36.9: dois da PT colaram o mesmo Party Hunt Analyser (mesma PT, horários que se cruzam): avisa na luta repetida."""
+    ordered = sorted(hunts, key=lambda h: h["id"])
+    for i, h in enumerate(ordered):
+        team = {name_key(p["name"]) for p in h["players"]}
+        for o in ordered[:i]:
+            if {name_key(p["name"]) for p in o["players"]} == team and _near(h["started_at"], o["started_at"]) \
+                    and _near(h["ended_at"], o["ended_at"]):  # início e fim quase iguais (lutas em sequência não contam)
+                h["dup_of"] = o["id"]
+                break
+
+
+@app.get("/api/bosses/{name}/pending")
+def bosses_pending(name: str, access: dict = Depends(require_session)):
+    """0.36.9: lootsplits de bosses do personagem, leves, para os acertos pendentes do Início e a bolinha do menu."""
+    if not store.is_linked(access["key"], name):
+        raise HTTPException(403, {"message": BOSS_PRIVATE, "hint": FORBIDDEN_HINT})
+    owners: dict = {}
+    hunts = [_boss_hunt_view(h, access, owners) for h in store.boss_hunts_for(name)]
+    vault_h = store.vault("hunt", [h["id"] for h in hunts])  # os acertos do cofre de cada luta também contam
+    for h in hunts:
+        subs = [n for n, t in (h.get("tags") or {}).items() if t.get("sub")]
+        h["vault"] = _vault_view({"kind": "hunt", "id": h["id"], "members": [p["name"] for p in h["players"]], "subs": subs,
+                                  "day": h["started_at"]}, vault_h[h["id"]], access)
+    return {"hunts": hunts}
+
+
 def _delete_own_boss(table: str, row_id: int, access: dict) -> None:
     exists, owner = store.boss_uploader(table, row_id)
     if not exists:
         raise HTTPException(404, "Não encontrado (talvez já tenha sido apagado).")
     if owner != access["key"]:
         raise HTTPException(403, "Só quem enviou pode apagar.")
+    if table == "boss_hunts":  # 0.36.9: não apaga o que os outros guardaram no cofre da luta
+        foreign = store.vault_foreign_records("hunt", row_id, access["key"])
+        if foreign:
+            raise HTTPException(409, {"message": f"Outros membros têm {foreign} registro(s) no cofre desta luta.",
+                                      "hint": "Peça para apagarem os registros deles antes, ou mantenha a luta."})
+    else:  # 0.36.9: as horas dos imbuements usadas na sessão voltam
+        store.release_ref_gear("boss", row_id)
     store.delete_boss(table, row_id)
 
 
@@ -5269,7 +5330,7 @@ def boss_hunt_claim(hunt_id: int, access: dict = Depends(require_session)):
 # ------------------------------------------------------------------ 0.23.0: 🗃️ cofre da rotação de bosses
 VAULT_ITEM_MAX = 60
 VAULT_GP_MAX = 100_000_000_000
-NOT_VAULT_OWNER = "Só quem registrou esse drop pode alterar."
+NOT_VAULT_OWNER = "Só quem registrou esse drop ou quem está com ele pode alterar."
 
 
 def _vault_ref(kind: str, ref_id: int, access: dict) -> dict:
@@ -5316,7 +5377,9 @@ def _vault_view(ref: dict, data: dict, access: dict) -> dict:
                       "estimate": (d["price_each"] or 0) * d["qty"], "status": d["status"], "sold_total": d["sold_total"],
                       "market_fee": bool(d["market_fee"]), "fee": fee, "net": net, "each": net // n if n else 0,
                       "sold_at": d["sold_at"], "craft_id": d["craft_id"], "set": rot.set_of(d["item"]),
-                      "can_edit": d["owner_key"] == access["key"], "created_at": d["created_at"],
+                      "can_edit": d["owner_key"] == access["key"] or store.is_linked(access["key"], d["dropped_by"]),
+                      "can_delete": d["owner_key"] == access["key"],
+                      "created_at": d["created_at"],
                       "transfers": _transfers_with_paid(rot.shares(net, members, d["dropped_by"]), paid_d[d["id"]])})
     crafts = []
     for c in data["crafts"]:
@@ -5331,7 +5394,8 @@ def _vault_view(ref: dict, data: dict, access: dict) -> dict:
                        "used": [{"id": d["id"], "code": f"#{d['id']}", "item": d["item"], "dropped_by": d["dropped_by"],
                                  "dropped_on": d.get("dropped_on") or ref["day"][:10]}
                                 for d in data["drops"] if d["craft_id"] == c["id"]],
-                       "can_edit": c["owner_key"] == access["key"],
+                       "can_edit": c["owner_key"] == access["key"] or store.is_linked(access["key"], c["seller"]),
+                       "can_delete": c["owner_key"] == access["key"],
                        "transfers": _transfers_with_paid(rot.shares(net, members, c["seller"]), paid_c[c["id"]])})
     sets = {}
     for key, s in rot.SETS.items():
@@ -5426,12 +5490,13 @@ def vault_add_drop(kind: str, ref_id: int, body: VaultDropIn, access: dict = Dep
     return _vault_payload(kind, ref_id, access)
 
 
-def _own_drop(drop_id: int, access: dict) -> dict:
+def _own_drop(drop_id: int, access: dict, holder_ok: bool = False) -> dict:
     d = store.vault_drop(drop_id)
     if d is None:
         raise HTTPException(404, "Drop não encontrado (talvez tenha sido apagado).")
     _vault_ref(d["ref_kind"], d["ref_id"], access)
-    if d["owner_key"] != access["key"]:
+    # 0.36.9: quem está com o item muda o preço e marca a venda; apagar e desfazer continuam só com quem registrou
+    if d["owner_key"] != access["key"] and not (holder_ok and store.is_linked(access["key"], d["dropped_by"])):
         raise HTTPException(403, NOT_VAULT_OWNER)
     return d
 
@@ -5439,7 +5504,7 @@ def _own_drop(drop_id: int, access: dict) -> dict:
 @app.post("/api/vault/drops/{drop_id}")
 def vault_edit_drop(drop_id: int, body: VaultDropEdit, access: dict = Depends(require_session)):
     """Preço (só quem registrou), vendido (com ou sem a taxa do Market) ou de volta ao estoque."""
-    d = _own_drop(drop_id, access)
+    d = _own_drop(drop_id, access, holder_ok=body.action in ("price", "sell"))
     if d["status"] == "used":
         raise HTTPException(409, "Esse drop já foi usado num conjunto. Desfaça o uso para mexer nele.")
     if body.action == "price":
@@ -5447,8 +5512,10 @@ def vault_edit_drop(drop_id: int, body: VaultDropEdit, access: dict = Depends(re
     elif body.action == "sell":
         if not body.sold_total:
             raise HTTPException(422, "Informe por quanto foi vendido (valor total).")
-        store.update_vault_drop(drop_id, status="sold", sold_total=body.sold_total, market_fee=1 if body.market_fee else 0,
-                                sold_at=_now())
+        fee = 1 if body.market_fee else 0
+        same = d["status"] == "sold" and d["sold_total"] == body.sold_total and d["market_fee"] == fee
+        if not same:  # 0.36.9: salvar de novo a mesma venda não muda a data nem desmarca os pagamentos
+            store.update_vault_drop(drop_id, status="sold", sold_total=body.sold_total, market_fee=fee, sold_at=_now())
     else:
         store.update_vault_drop(drop_id, status="stock", sold_total=None, market_fee=0, sold_at=None)
     return _vault_payload(d["ref_kind"], d["ref_id"], access)
@@ -5485,29 +5552,39 @@ def vault_add_craft(kind: str, ref_id: int, body: VaultCraftIn, access: dict = D
         raise HTTPException(422, f"O conjunto precisa de um de cada: {', '.join(s['items'])}.")
     seller = _member(ref, body.seller, "seller")
     result = _clean_item(body.result) if body.result else None
-    ids = [store.take_one_vault_drop(did) for did in used.values()]  # tudo conferido: separa 1 de cada do estoque
+    ids: list[int] = []
+    try:
+        for did in used.values():  # tudo conferido: separa 1 de cada do estoque
+            ids.append(store.take_one_vault_drop(did))
+    except ValueError:  # 0.36.9: outro toque usou a mesma runa um instante antes: devolve o que já tinha separado
+        for i in ids:
+            store.update_vault_drop(i, status="stock")
+        raise HTTPException(409, "Esse item acabou de ser usado em outro conjunto. Atualize a tela.")
     cid = store.add_vault_craft(kind, ref_id, body.set, ids, bought, result, seller, access["key"])
     if body.sold_total:
         store.update_vault_craft(cid, sold_total=body.sold_total, market_fee=1 if body.market_fee else 0, sold_at=_now())
     return _vault_payload(kind, ref_id, access)
 
 
-def _own_craft(craft_id: int, access: dict) -> dict:
+def _own_craft(craft_id: int, access: dict, holder_ok: bool = False) -> dict:
     c = store.vault_craft(craft_id)
     if c is None:
         raise HTTPException(404, "Não encontrado (talvez já tenha sido apagado).")
     _vault_ref(c["ref_kind"], c["ref_id"], access)
-    if c["owner_key"] != access["key"]:
-        raise HTTPException(403, NOT_VAULT_OWNER)
+    if c["owner_key"] != access["key"] and not (holder_ok and store.is_linked(access["key"], c["seller"])):
+        raise HTTPException(403, NOT_VAULT_OWNER)  # 0.36.9: quem vende marca a venda; desfazer o craft é de quem registrou
     return c
 
 
 @app.post("/api/vault/crafts/{craft_id}")
 def vault_edit_craft(craft_id: int, body: VaultCraftEdit, access: dict = Depends(require_session)):
-    c = _own_craft(craft_id, access)
-    store.update_vault_craft(craft_id, result=_clean_item(body.result) if body.result else c["result"],
-                             sold_total=body.sold_total, market_fee=1 if body.market_fee else 0,
-                             sold_at=_now() if body.sold_total else None)
+    c = _own_craft(craft_id, access, holder_ok=True)
+    fields = {"result": _clean_item(body.result) if body.result else c["result"]}
+    if "sold_total" in body.model_fields_set:  # 0.36.9: só mexe na venda se ela veio no pedido
+        fee = 1 if body.market_fee else 0
+        if body.sold_total != c["sold_total"] or fee != c["market_fee"]:
+            fields.update(sold_total=body.sold_total, market_fee=fee, sold_at=_now() if body.sold_total else None)
+    store.update_vault_craft(craft_id, **fields)
     return _vault_payload(c["ref_kind"], c["ref_id"], access)
 
 

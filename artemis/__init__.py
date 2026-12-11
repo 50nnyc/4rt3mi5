@@ -1,4 +1,4 @@
 """4rt3mi5 - companheiro de hunt (divisão de loot e histórico de sessões)."""
 
-__version__ = "0.36.8"
+__version__ = "0.36.9"
 APP_NAME = "4rt3mi5"

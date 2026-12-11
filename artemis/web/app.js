@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.36.8";
+const APP_VERSION = "0.36.9";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -853,10 +853,18 @@ async function setMode(m, { nav = true } = {}) {
 }
 /** 0.31.1: a bolinha de acertos pendentes (menu e rodapé) leva direto às hunts a acertar, com a primeira aberta. */
 async function goPending() {
+  if (!BADGES.lootBadge && BADGES.bossBadge) return goBossPending();  // 0.36.9: só há acerto de boss
   HL.filter = "pend"; HL.q = ""; HL.shown = HL_STEP; HL.openFirst = true;
   if (S.mode !== "party") await setMode("party", { nav: false });
   if (S.page === "loot") loadLootList(); else go("loot");
 }
+/** 0.36.9: a tela de bosses (Party) só com as lutas que ainda têm acerto seu. */
+async function goBossPending() {
+  S.bossPend = true;
+  if (S.mode !== "party") await setMode("party", { nav: false });
+  if (S.page === "boss") renderBoss(); else go("boss");
+}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-boss-pend-go]")) { e.preventDefault(); goBossPending(); } });
 $("#modeBar").addEventListener("click", (e) => {
   if (e.target.closest("#partyBadge") && !$("#partyBadge").classList.contains("hidden")) return goPending();
   const b = e.target.closest("button[data-mode]"); if (b) setMode(b.dataset.mode);
@@ -929,11 +937,13 @@ async function paintServerStatus() {
   box.querySelector("span").textContent = ok ? "Servidor online" : "Servidor fora do ar";
 }
 /** Contador dourado ao lado do item do menu (0 ou vazio esconde). */
+const BADGES = { lootBadge: 0, bossBadge: 0 };
 function setBadge(id, n) {
   const b = $("#" + id);
   b.textContent = n > 99 ? "99+" : String(n || "");
   b.classList.toggle("hidden", !n);
-  if (id === "lootBadge") setBadge("partyBadge", n);  // 0.22.0: aparece também no botão Party do rodapé
+  // 0.22.0: aparece também no botão Party do rodapé (0.36.9: somando os acertos de boss)
+  if (id in BADGES) { BADGES[id] = n || 0; setBadge("partyBadge", BADGES.lootBadge + BADGES.bossBadge); }
 }
 function openDrawer() { $("#drawer").classList.add("open"); $("#scrim").classList.add("open"); paintServerStatus(); }
 function closeDrawer() { $("#drawer").classList.remove("open"); $("#scrim").classList.remove("open"); }
@@ -942,6 +952,7 @@ $("#scrim").addEventListener("click", closeDrawer);
 document.querySelectorAll("#drawer [data-page]").forEach((b) => b.addEventListener("click", async () => {
   closeDrawer();
   if (b.dataset.page === "loot" && !$("#lootBadge").classList.contains("hidden")) return goPending();  // tem acerto pendente: já abre nele
+  if (b.dataset.page === "boss" && b.dataset.mode === "party" && !$("#bossBadge").classList.contains("hidden")) S.bossPend = true;  // 0.36.9
   // 0.22.2: item de um galho (Solo/Party) também escolhe o modo
   if (b.dataset.mode && b.dataset.mode !== S.mode) {
     await setMode(b.dataset.mode, { nav: false });
@@ -1497,6 +1508,8 @@ async function afterHuntChange(h) {
     quem paga quem e as mensagens, que mudam com as regras de divisão. */
 function paintBossSplit(h) {
   const box = $("#bossAsk"), card = box.querySelector(`[data-k="card:boss:${h.id}"]`);
+  const msgs = box.querySelector(`[data-boss-messages="${h.id}"]`);  // 0.36.9: a mensagem de cima muda com as regras
+  if (msgs) msgs.innerHTML = partyMessages(h);
   if (!card) return;
   const quick = box.querySelector(".card.quick"), messages = box.querySelector("[data-boss-messages]");
   card.outerHTML = huntCard(h, S.nick, "Lootsplit do boss");
@@ -2219,11 +2232,15 @@ async function loadHome() {
   const headline = Promise.all([api("GET", `/api/tibia/headline?lang=${encodeURIComponent(I18N.lang)}`).catch(() => null), cmNewCount()])
     .then(([news, cm]) => ({ news, cm }));
   if (mode !== "party") return loadHomeSolo(el, headline);
-  let data;
-  try { data = await api("GET", `/api/hunts/${encodeURIComponent(S.nick)}`); }
-  catch (err) { el.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
+  let data, bossData;
+  try {
+    [data, bossData] = await Promise.all([api("GET", `/api/hunts/${encodeURIComponent(S.nick)}`),
+      api("GET", `/api/bosses/${encodeURIComponent(S.nick)}/pending`).catch(() => null)]);  // 0.36.9: acertos de boss
+  } catch (err) { el.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
   if (S.mode !== mode || S.page !== "home") return;
   const hunts = data.hunts;
+  const bp = bossPending(bossData ? bossData.hunts : []);
+  setBadge("bossBadge", bp.n);
   S.homeHunts = hunts;
   const total = hunts.reduce((a, h) => a + view(h, S.nick).profit, 0);  // considera as regras de divisão
   const secs = hunts.reduce((a, h) => a + h.duration_seconds, 0);
@@ -2234,11 +2251,16 @@ async function loadHome() {
     if (v.pendingGet) { due += v.pendingGet; dueN++; }
   });
   setBadge("lootBadge", oweN + dueN);
-  const pendingCard = owe || due ? `<div class="card"><b>💸 Acertos pendentes</b>
+  const bossTxt = bp.pay && bp.get ? tf("Nos bosses você ainda paga {0} gp e recebe {1} gp.", fmt(bp.pay), fmt(bp.get))
+    : bp.pay ? tf("Nos bosses você ainda paga {0} gp.", fmt(bp.pay)) : tf("Nos bosses você ainda recebe {0} gp.", fmt(bp.get));
+  const bossLine = bp.pay || bp.get ? `<div class="${bp.pay ? "neg" : "pos"}" style="margin-top:4px">👑 ${esc(bossTxt)}</div>
+    <button class="btn2" style="margin-top:8px" data-boss-pend-go type="button">👑 ${esc(T("Acertar os bosses"))}</button>` : "";
+  const pendingCard = owe || due || bossLine ? `<div class="card"><b>💸 Acertos pendentes</b>
     ${owe ? `<div class="neg" style="margin-top:4px">Você ainda deve ${fmt(owe)} gp em ${oweN} ${oweN === 1 ? "lootsplit" : "lootsplits"}.</div>` : ""}
     ${due ? `<div class="pos" style="margin-top:4px">Falta receber ${fmt(due)} gp de ${dueN} ${dueN === 1 ? "lootsplit" : "lootsplits"}.</div>` : ""}
+    ${bossLine}
     <div class="hint">Depois de transferir no banco, toque em "✔ Já paguei" na hunt. Quem recebe também pode marcar "✔ Recebi".</div>
-    <button class="btn2" style="margin-top:8px" data-page-link="loot" data-hl-go="pend">💸 Ir acertar agora</button></div>` : "";
+    ${owe || due ? `<button class="btn2" style="margin-top:8px" data-page-link="loot" data-hl-go="pend">💸 Ir acertar agora</button>` : ""}</div>` : "";
   const [news, streak, notices, , ach, boosted] = await Promise.all([headline, api("GET", "/api/streak").catch(() => null), subsNotices(),
     refreshChangesFab().catch(() => {}), achievementsFor(S.nick), api("GET", "/api/tibia/boosted").catch(() => null)]);
   if (S.mode !== mode || S.page !== "home") return;
@@ -3630,14 +3652,14 @@ function showBossTab(tab) {
   const party = S.btab === "party";
   $("#bossTitle").textContent = party ? "Lootsplit de bosses" : "Boss Session Stacker";
   $("#bossIntro").textContent = party
-    ? "👥 Cole o Party Hunt Analyser da luta: o app divide o loot e o lootsplit aparece para todos da PT."
-    : "🧍 Cole o Hunt Analyser da luta solo. 🔒 Só você vê as suas sessões de boss.";
-  $("#bossModeNote").innerHTML = "";
-  $("#bossLabel").textContent = party ? "Cole aqui o Party Hunt Analyser do boss" : "Cole aqui o Hunt Analyser do boss (solo)";
+    ? "👥 O lootsplit de cada luta aparece para todos da PT. 🔒 A sua sessão (Hunt Analyser) só você vê."
+    : "🧍 As suas lutas solo. 🔒 Só você vê.";
+  // 0.36.9: o campo aceita os dois textos e manda cada um para o lugar certo
+  $("#bossLabel").textContent = party ? "Cole o Party Hunt Analyser da luta (ou o seu Hunt Analyser)" : "Cole o Hunt Analyser da luta";
   $("#bossText").placeholder = party ? "Session data: From ... to ...\nSession: 00:25h\nLoot Type: Leader\n..."
     : "Session data: From ... to ...\nSession: 00:25h\nRaw XP Gain: ...\nKilled Monsters:\n  1x Grand Master Oberon";
   $("#bossBtn").textContent = party ? "Calcular e enviar" : "Salvar sessão de boss";
-  $("#bossNew").textContent = party ? "＋ Novo lootsplit de boss" : "＋ Nova sessão de boss";
+  $("#bossNew").textContent = party ? "＋ Nova luta" : "＋ Nova sessão de boss";
   $("#bossAsk").innerHTML = "";
   S.bossFormOpen = false;
 }
@@ -3673,23 +3695,25 @@ function bossTable(list) {
 function bossSessionItem(s) {
   const party = s.party ? `<div class="muted" style="font-size:13px">👥 Lootsplit da party: <b class="${s.party.profit_each >= 0 ? "gold" : "neg"}">${kk(s.party.profit_each)} para cada</b> (${s.party.players_count} jogadores)</div>`
     : s.mode === "party" ? `<div class="muted" style="font-size:13px">👥 Party sem lootsplit (guardada só para você)</div>` : "";
+  // 0.36.9: o boss vem primeiro; a data e os números na linha de baixo
+  const head = s.bosses.length ? `👑 ${s.bosses.map((b) => b.name).join(", ")}` : s.rotation ? tf("👑 Rotação {0}", s.rotation.name.replace(/^Rotação /, "")) : T("👑 Nenhum boss reconhecido");
   return `<details class="card" data-k="bsess:${s.id}"><summary>
-      <div class="row"><b>${when(s.started_at)}</b><span class="pill">${s.mode === "party" ? "party" : "solo"}</span></div>
+      <div class="row"><b data-i18n-skip>${esc(head)}</b><span class="${s.balance >= 0 ? "pos" : "neg"}">${kk(s.balance)}</span></div>
       ${s.other_player ? `<div><span class="who other" style="margin-left:0">${s.played_by ? esc(`🤝 Jogada por ${s.played_by}`) : "🤝 Jogada por outra pessoa"}</span></div>` : ""}
-      ${rotationLine(s.rotation)}
-      <div style="margin-top:4px">${bossChips(s.bosses)}</div>
-      <div class="row muted"><span>${dur(s.duration_seconds)}${s.loot_value ? " · loot ≈ " + kk(s.loot_value) : ""}</span>
-        <span class="${s.balance >= 0 ? "pos" : "neg"}">balance ${kk(s.balance)}</span></div>
+      <div class="muted" style="font-size:13px">${when(s.started_at)} · ${dur(s.duration_seconds)}${s.loot_value ? " · loot ≈ " + kk(s.loot_value) : ""}</div>
+      ${s.bosses.length && s.rotation ? rotationLine(s.rotation) : ""}
       ${party}
     </summary>${bossSessionBody(s)}</details>`;
 }
 /** Números, itens e ações de uma sessão de boss (no cartão dela ou dentro do lootsplit da luta). */
 function bossSessionBody(s) {
-  return `<div style="margin-top:10px">${statGrid([
+  return `<div style="margin-top:10px">${bossChips(s.bosses)}</div>
+    <div style="margin-top:10px">${statGrid([
       ["XP", fmt(s.xp)], ["Balance", fmt(s.balance) + " gp"], ["Supplies", fmt(s.supplies) + " gp"],
-      ["Lucro líquido real", fmt(s.net_profit) + " gp", s.net_profit >= 0 ? "pos" : "neg"],
+      ["Lucro pelos preços do app", fmt(s.net_profit) + " gp", s.net_profit >= 0 ? "pos" : "neg"],
       ["Damage", fmt(s.damage)], ["Healing", fmt(s.healing)],
     ])}</div>
+    <div class="hint">${esc(T("Balance é o valor do Tibia. O lucro pelos preços do app usa o preço de NPC ou a média que os jogadores informam."))}</div>
     ${s.loot.length ? `<h2>Itens coletados</h2>${itemList(s.loot, 999)}` : ""}
     ${s.kills.length ? `<h2>Criaturas mortas</h2>${killChips(s.kills)}` : ""}
     ${s.vault ? vaultBlock(s.vault) : ""}
@@ -3697,30 +3721,51 @@ function bossSessionBody(s) {
     ${playerMarkBox("boss", s)}
     ${s.can_delete ? `<div style="margin-top:10px"><button class="danger-link" data-del-boss-session="${s.id}">🗑 Apagar esta sessão de boss</button></div>` : ""}`;
 }
-/** 0.35.2: um cartão por luta, na ordem do que a pessoa faz: o seu acerto, quem paga quem, os jogadores,
- *  a sua sessão desta luta, o cofre e, por último, os ajustes (regras, substitutos, apagar). */
+/** 0.36.9: um cartão por luta, na ordem do que a pessoa faz: o seu acerto, os outros acertos, os jogadores,
+ *  gráfico/compartilhar, o que cada um juntou (a sua sessão e o Input Analyser), o cofre e, por último, os ajustes. */
 function bossHuntItem(h, own = []) {
   h.kind = "boss";
   const v = view(h, S.nick);
-  const bosses = [...new Set(own.flatMap((s) => (s.bosses || []).map((b) => b.name)))];
-  const others = (h.members || []).filter((m) => !isMine(m));
+  const bosses = [...new Set([...(h.boss_names || []), ...own.flatMap((s) => (s.bosses || []).map((b) => b.name))])];
+  const rot = h.rotation ? tf("👑 Rotação {0}", h.rotation.name.replace(/^Rotação /, "")) : "";
+  const head = rot || (bosses.length ? `👑 ${bosses.join(", ")}` : T("👑 Luta de boss"));
+  const mine = v.inParty && (v.totalPay || v.totalGet);
+  const dup = h.dup_of ? ((S.boss && S.boss.hunts) || []).find((x) => x.id === h.dup_of) : null;
   return `<details class="card boss-split" data-k="bhunt:${h.id}"><summary>
-      <div class="row"><b>${when(h.started_at)}</b>${settleTag(v)}</div>
-      ${rotationLine(h.rotation)}
-      ${bosses.length ? `<div class="muted" style="font-size:13px" data-i18n-skip>👑 ${esc(bosses.join(", "))}</div>` : ""}
-      <div class="row muted"><span>${dur(h.duration_seconds)} · ${h.players_count} jogadores${h.pending ? ` · ⏳ ${h.pending} a pagar` : ""}</span>
-        <span class="${h.profit_each >= 0 ? "gold" : "neg"}">${kk(h.profit_each)} cada (${kk(h.profit_each_per_hour)}/h)</span></div>
+      <div class="row"><b data-i18n-skip>${esc(head)}</b>${settleTag(v)}</div>
+      ${rot && bosses.length ? `<div class="muted" style="font-size:13px" data-i18n-skip>${esc(bosses.join(", "))}</div>` : ""}
+      ${!bosses.length ? `<div class="muted" style="font-size:12px">${esc(T("Os bosses aparecem quando alguém da PT junta o Hunt Analyser."))}</div>` : ""}
+      <div class="row muted" style="font-size:13px"><span>${when(h.started_at)} · ${dur(h.duration_seconds)} · <span title="${esc(tf("{0} jogadores", h.players_count))}">👥 ${h.players_count}</span></span>
+        <span class="${h.profit_each >= 0 ? "gold" : "neg"}" style="white-space:nowrap">${kk(h.profit_each)} cada</span></div>
+      ${dup ? `<div class="dup-tag">👯 ${esc(T("Parece repetida"))}</div>` : ""}
     </summary>
+    ${dup ? `<div class="banner warn">👯 ${esc(tf("Parece a mesma luta do lootsplit de {0} (mesma PT, mesmo horário).", new Date(dup.started_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })))}
+      <div class="hint">${esc(T("Os lucros contam duas vezes. Quem enviou a repetida pode apagá-la em ⚙️ Ajustes, no fim do cartão."))}</div></div>` : ""}
     ${claimBanner(h)}${rulesLine(h)}${actionBox(v, h)}
-    ${bossInputs(h)}
-    <h2>💸 Quem paga a quem</h2>${transfersBox(h)}
+    <h2>${mine ? "💸 Os outros acertos da PT" : "💸 Quem paga a quem"}</h2>${transfersBox(h, v.inParty ? S.nick : "")}
     <h2>👥 Jogadores</h2>${partyTable(h, S.nick)}
     <div class="boss-tools">${chartToggle(h, S.nick)} ${shareMenuButton(h)}</div>
-    ${others.length ? `<div class="hint">${esc(tf("Também juntaram a sessão desta luta: {0}", others.join(", ")))}</div>` : ""}
-    ${own.length ? `<details class="card sub" data-k="bhown:${h.id}"><summary class="row"><b>🧍 Sua sessão desta luta</b><span class="muted">▾</span></summary>
-        ${own.map(bossSessionBody).join("")}</details>` : ""}
+    ${bossShared(h, own)}
     ${h.vault ? vaultBlock(h.vault) : ""}
     ${lootAdjust(h)}</details>`;
+}
+/** 0.36.9: 📎 o que a PT juntou à luta: a sua sessão (só você vê), o Input Analyser de cada um e os botões do que falta. */
+function bossShared(h, own) {
+  const me = h.players.find((p) => nk(p.name) === nk(S.nick) && isMine(p.name)) || h.players.find((p) => isMine(p.name));
+  const others = (h.members || []).filter((m) => !isMine(m));
+  const inputs = (h.inputs || []).map((i) => inputBlock(i, i.name)).join("");
+  const hasInput = me && (h.inputs || []).some((i) => nk(i.name) === nk(me.name));
+  const btns = [
+    me && !own.length && ptype() !== "novato" ? `<button class="tagbtn" data-add="boss:${h.id}:session">＋ ${esc(T("Meu Hunt Analyser desta luta"))}</button>` : "",
+    me && canShare() && !hasInput ? `<button class="tagbtn" data-add="boss:${h.id}:input" title="${INPUT_LOCK_TIP}">＋ ${esc(T("Meu Input Analyser desta luta"))}</button>` : "",
+  ].join("");
+  if (!own.length && !others.length && !inputs && !btns) return "";
+  return `<h2>📎 ${esc(T("Juntado pela PT"))}</h2>
+    ${others.length ? `<div class="hint">${esc(tf("Também juntaram a sessão desta luta: {0}", others.join(", ")))}</div>` : ""}
+    ${own.length ? `<details class="card sub" data-k="bhown:${h.id}"><summary class="row"><b>🧍 Sua sessão desta luta</b><span class="muted">🔒 ▾</span></summary>
+        ${own.map(bossSessionBody).join("")}</details>` : ""}
+    ${inputs ? `<details class="card sub" data-k="bhin:${h.id}"><summary class="row"><b>🛡️ ${esc(T("Input Analyser da luta"))}</b><span class="muted">${(h.inputs || []).length} ▾</span></summary>${inputs}</details>` : ""}
+    ${btns ? `<div class="tagline-row">${btns}</div>` : ""}`;
 }
 /** 0.36.7: 🛡️ Input Analyser de cada um da PT na luta de boss, e o botão para juntar o seu (Player Hardcore). */
 function bossInputs(h) {
@@ -3732,6 +3777,26 @@ function bossInputs(h) {
   if (!list && !btn) return "";
   return `<h2>🛡️ ${esc(T("Input Analyser da luta"))}</h2>${list}${btn ? `<div class="tagline-row">${btn}</div>` : ""}`;
 }
+/** 0.36.9: o que falta depois de colar o Party Hunt Analyser (o cartão da luta, logo abaixo, já vem aberto). */
+function bossNextStep(h) {
+  if (!h.id || !h.players.some((p) => isMine(p.name)) || ptype() === "novato") return "";
+  const btns = [`<button class="btn2" data-add="boss:${h.id}:session" type="button">📈 ${esc(T("Meu Hunt Analyser"))}</button>`,
+    canShare() ? `<button class="btn2" data-add="boss:${h.id}:input" type="button">🛡️ Input Analyser</button>` : ""].join("");
+  return `<div class="card" id="bossNext"><b>⚔️ ${esc(T("Quer completar?"))}</b>
+    <p class="muted" style="margin:4px 0 0">${esc(T("Junte o seu Hunt Analyser desta luta: os bosses, os itens e as criaturas entram no seu histórico. Só você vê."))}</p>
+    <div class="row2" style="margin-top:8px">${btns}</div></div>`;
+}
+/** 0.36.9: 📊 números de todas as lutas (solo, party e bosses das hunts do Stacker), recolhidos no fim da tela. */
+function bossStats(d) {
+  if (!d.bosses.length && !d.rare_drops.length && !d.items.length) return "";
+  const rare = new Set(d.rare_drops.map((r) => r.key));
+  const items = d.items.filter((it) => !rare.has(it.key));  // o drop raro já aparece na lista dele
+  return `<details class="card" data-k="bstats"><summary class="row"><b>📊 ${esc(T("Estatísticas de bosses"))}</b><span class="muted">▾</span></summary>
+    <div class="hint" style="margin-top:4px">${esc(T("Todas as suas lutas: solo, party e os bosses mortos nas hunts do Stacker."))}</div>
+    <h2>Bosses</h2>${bossTable(d.bosses)}
+    ${rareBlock(d.rare_drops, true)}
+    ${items.length ? `<h2>Itens dos bosses</h2>${itemList(items)}` : ""}</details>`;
+}
 /* ---------- 0.23.0: 👑 rotações e 🗃️ cofre da rotação ---------- */
 /** "Rotação Bastions: Cobra Bastion" -> linha com a coroa (o nome dos bosses fica como no jogo). */
 function rotationLine(r) {
@@ -3741,12 +3806,12 @@ function rotationLine(r) {
 function rotationsBlock(list, mode) {
   const rows = (list || []).filter((r) => r.mode === mode).slice(0, 15);
   if (!rows.length) return "";
-  return `<details class="card" data-k="rot:${mode}"><summary class="row"><b>👑 Histórico de rotações</b><span class="muted">${rows.length} ▾</span></summary>
+  return `<details class="card" data-k="rot:${mode}"><summary class="row"><b>📅 Bosses por dia</b><span class="muted">${rows.length} ▾</span></summary>
     ${rows.map((r) => `<div class="row" style="padding:6px 0; border-bottom:1px solid var(--line)">
       <span><b>${esc(dayLabel(r.day))}</b> · <span data-i18n-skip>${esc(tf("👑 Rotação {0}", r.name.replace(/^Rotação /, "")))}</span>
         <div class="muted" style="font-size:12px">${r.groups.map((g) => esc(g.quest)).join(" · ")}</div></span>
-      <span class="${r.balance >= 0 ? "pos" : "neg"}">${kk(r.balance)}</span></div>`).join("")}
-    <div class="hint">Rotação = os bosses do mesmo dia, pelo grupo de cada um (quest ou lore). Nomes como a comunidade usa.</div></details>`;
+      ${mode === "party" ? `<span class="muted">${esc(tf("{0} sessões", r.sessions))}</span>` : `<span class="${r.balance >= 0 ? "pos" : "neg"}">${kk(r.balance)}</span>`}</div>`).join("")}
+    <div class="hint">${esc(T("Os bosses de cada dia, agrupados como a comunidade chama (ex.: Bastions, GT)."))}</div></details>`;
 }
 /** Taxa do Market pela regra atual (a mesma conta do servidor). */
 function marketFee(total) {
@@ -3761,21 +3826,21 @@ function vaultTransfers(kind, id, list) {
   return `<div style="margin-top:6px">${list.map((t) => {
     const mine = isMine(t.payer) || isMine(t.receiver);
     const mark = t.paid_at ? `<span class="pos" style="font-size:13px">${esc(`✔ pago ${new Date(t.paid_at).toLocaleDateString("pt-BR")}`)}</span>`
-      : mine ? `<button class="btn2" style="padding:3px 9px; font-size:13px" data-vpaid="${kind}:${id}" data-payer="${esc(t.payer)}" data-receiver="${esc(t.receiver)}">${isMine(t.payer) ? "✔ Já paguei" : "✔ Recebi"}</button>`
+      : mine ? `<button class="btn2 vbtn" data-vpaid="${kind}:${id}" data-payer="${esc(t.payer)}" data-receiver="${esc(t.receiver)}">${isMine(t.payer) ? "✔ Já paguei" : "✔ Recebi"}</button>`
       : `<span class="muted" style="font-size:13px">⏳ falta pagar</span>`;
     return `<div class="tx"><div class="row"><span><b>${esc(t.payer)}</b> → <b>${esc(t.receiver)}</b>${subTag(t.receiver)}</span><b class="gold">${fmt(t.amount)} gp</b></div>
-      <div class="row"><code>${esc(t.command)}</code><span>${mark}</span></div></div>`;
+      <div class="row"><code>${esc(t.command)}</code>${t.paid_at ? "" : `<button class="copy" data-copy="${esc(t.command)}">Copiar</button>`}</div>
+      <div class="row" style="justify-content:flex-end">${mark}</div></div>`;
   }).join("")}</div>`;
 }
 let VAULT_SUBS = [];
 const subTag = (name) => (VAULT_SUBS.some((s) => s.toLowerCase() === String(name).toLowerCase()) ? `<span class="who sub">🔁 substituto</span>` : "");
 /** Prévia da venda: taxa, líquido e quanto fica para cada um (atualiza enquanto digita). */
-function sellPreview(total, withFee, members, cost = 0, perItem = 0) {
+function sellPreview(total, withFee, members, cost = 0) {
   if (!(total > 0)) return "";
   const fee = withFee ? marketFee(total) : 0, net = total - fee - cost, each = Math.floor(net / Math.max(1, members));
   return `<span>${esc(`Taxa do Market: ${fmt(fee)} gp`)}</span> · <span>${esc(`Líquido: ${fmt(net)} gp`)}</span>`
-    + (perItem ? ` · <span>${esc(`${fmt(Math.floor(net / perItem))} gp por runa`)}</span>` : "")
-    + ` · <b class="gold">${esc(`${fmt(each)} gp para cada um`)}</b>`;
+    + (members > 1 ? ` · <b class="gold">${esc(`${fmt(each)} gp para cada um`)}</b>` : "");
 }
 /** 0.32.2: quadro com o valor do item em Tibia Coin (convertido do valor em gold coins). */
 function tcBox(gp, what) {
@@ -3784,10 +3849,20 @@ function tcBox(gp, what) {
   if (!r) return "";
   return `<div class="tcbox" data-i18n-skip>${esc(tf("🪙 {0}: {1} Tibia Coin ({2})", T(what), tcNum(gp / r), fmt(gp) + " gp"))}</div>`;
 }
+/** 0.36.9: transferências do cofre que ainda faltam e são suas (para o topo da tela e a bolinha do menu). */
+function vaultPending(v) {
+  const out = { pay: 0, get: 0, n: 0 };
+  if (!v) return out;
+  [...v.drops, ...v.crafts].forEach((x) => (x.transfers || []).forEach((t) => {
+    if (t.paid_at || (isMine(t.payer) && isMine(t.receiver))) return;  // entre os seus personagens não é acerto
+    if (isMine(t.payer)) { out.pay += t.amount; out.n++; } else if (isMine(t.receiver)) { out.get += t.amount; out.n++; }
+  }));
+  return out;
+}
 function vaultBlock(v, open = false) {
   VAULTS.set(vref(v), v);
   VAULT_SUBS = v.subs || [];
-  const n = v.members.length, mineIn = v.members.some(isMine);
+  const n = v.members.length, mineIn = v.members.some(isMine), each = n > 1;
   // padrão dos seletores: o personagem ativo (se estava na rotação), senão o primeiro personagem seu
   const me = v.members.find((m) => m.toLowerCase() === (S.nick || "").toLowerCase()) || v.members.find(isMine);
   const memberOpts = v.members.map((m) => `<option${m === me ? " selected" : ""}>${esc(m)}</option>`).join("");
@@ -3795,66 +3870,65 @@ function vaultBlock(v, open = false) {
     const sold = d.status === "sold";
     return `<div class="vault-row" data-vdrop="${d.id}">
       <div class="row"><b>${fmt(d.qty)}x ${wikiLink(d.item)}</b><span class="muted" style="font-size:13px">${VAULT_STATUS[d.status]}</span></div>
-      <div class="vault-key" title="Código e dia do drop">${esc(d.code)} · ${esc(dayLabel(d.dropped_on))}</div>
-      <div class="muted" style="font-size:13px"><span>${esc(`dropou: ${d.dropped_by}`)}</span>${d.estimate ? ` · <span>${esc(`estimado ${fmt(d.estimate)} gp`)}</span>` : ""}</div>
-      ${tcBox(sold ? d.sold_total : d.price_each ? d.price_each * d.qty : d.estimate ? d.estimate * d.qty : 0, sold ? "vendido" : d.price_each ? "preço" : "estimado")}
+      <div class="muted" style="font-size:13px"><span>${esc(`dropou: ${d.dropped_by}`)}</span> · <span>${esc(dayLabel(d.dropped_on))}</span>${d.estimate && !sold ? ` · <span>${esc(`≈ ${fmt(d.estimate)} gp`)}</span>` : ""}</div>
       ${sold ? `<div style="font-size:14px; margin-top:4px"><span>${esc(`Vendido por ${fmt(d.sold_total)} gp`)}</span>${d.market_fee ? ` · <span>${esc(`taxa ${fmt(d.fee)} gp`)}</span>` : ""}
-        · <span>${esc(`líquido ${fmt(d.net)} gp`)}</span> · <b class="gold">${esc(`${fmt(d.each)} gp para cada um`)}</b></div>${vaultTransfers("drop", d.id, d.transfers)}` : ""}
+        · <span>${esc(`líquido ${fmt(d.net)} gp`)}</span>${each ? ` · <b class="gold">${esc(`${fmt(d.each)} gp para cada um`)}</b>` : ""}</div>
+        ${tcBox(d.sold_total, "vendido")}${vaultTransfers("drop", d.id, d.transfers)}` : ""}
       ${d.can_edit && d.status === "stock" ? `<div class="vault-actions">
-          <input type="number" min="0" step="1" inputmode="numeric" placeholder="Preço de cada (gp)" value="${d.price_each ?? ""}" data-vprice-in data-tc-gp aria-label="Preço de cada (gp)">${tcAfter(d.price_each)}
-          <button class="btn2" data-vprice="${d.id}">Salvar preço</button>
-          <button class="btn2" data-vsell-open="${d.id}">💰 Vendi</button>
-          <button class="danger-link" data-vdel="${d.id}">Apagar</button></div>
+          <label class="vault-price"><span>${esc(T("Preço de cada (gp)"))}</span>
+            <input type="number" min="0" step="1" inputmode="numeric" placeholder="—" value="${d.price_each ?? ""}" data-vprice-in="${d.id}" aria-label="Preço de cada (gp)"></label>
+          <button class="btn2 vbtn" data-vsell-open="${d.id}">💰 Vendi</button></div>
         <div class="vault-sell hidden" data-vsell-box="${d.id}">
           <input type="number" min="1" step="1" inputmode="numeric" placeholder="Vendido por quanto (total, gp)" data-vtotal data-tc-gp aria-label="Vendido por quanto (total, gp)">${tcAfter()}
           <label class="check-row"><input type="checkbox" data-vfee checked> Taxa do Market</label>
           <div class="hint" data-vpreview data-members="${n}"></div>
-          <button class="btn2" data-vsell="${d.id}">Confirmar venda</button></div>` : ""}
-      ${d.can_edit && sold ? `<button class="link" style="font-size:13px" data-vstock="${d.id}">desfazer venda</button>` : ""}</div>`;
+          <button class="btn2 vbtn" data-vsell="${d.id}">Confirmar venda</button></div>
+        ${d.can_delete ? `<div class="vault-foot"><button class="danger-link" data-vdel="${d.id}">Apagar</button></div>` : ""}` : ""}
+      ${d.can_delete && sold ? `<button class="link" style="font-size:13px" data-vstock="${d.id}">desfazer venda</button>` : ""}</div>`;
   }).join("");
   const crafts = v.crafts.map((c) => `<div class="vault-row">
       <div class="row"><b>${esc(`🔨 ${c.label} → ${c.result || "?"}`)}</b><span class="muted" style="font-size:13px">${esc(`fica com ${c.seller}`)}</span></div>
       <div class="muted" style="font-size:13px"><span>Do estoque:</span> ${esc(c.used.map((u) => `${u.item} ${u.code} (${dayLabel(u.dropped_on)}, ${u.dropped_by})`).join(", ") || "—")}${c.bought.length
         ? ` · <span>Compradas:</span> ${esc(c.bought.map((b) => `${b.item} (${fmt(b.cost)} gp)`).join(", "))}` : ""}</div>
-      ${tcBox(c.sold_total || 0, "vendido")}${c.cost ? tcBox(c.cost, "comprado") : ""}
       ${c.sold_total ? `<div style="font-size:14px; margin-top:4px"><span>${esc(`Vendido por ${fmt(c.sold_total)} gp`)}</span>${c.market_fee ? ` · <span>${esc(`taxa ${fmt(c.fee)} gp`)}</span>` : ""}
         ${c.cost ? ` · <span>${esc(`runas compradas ${fmt(c.cost)} gp`)}</span>` : ""} · <span>${esc(`líquido ${fmt(c.net)} gp`)}</span>
-        · <span>${esc(`${fmt(c.per_item)} gp por runa`)}</span> · <b class="gold">${esc(`${fmt(c.each)} gp para cada um`)}</b></div>${vaultTransfers("craft", c.id, c.transfers)}`
+        ${each ? ` · <b class="gold">${esc(`${fmt(c.each)} gp para cada um`)}</b>` : ""}</div>${tcBox(c.sold_total, "vendido")}${vaultTransfers("craft", c.id, c.transfers)}`
         : `<div class="hint">Ainda não vendido.</div>`}
       ${c.can_edit ? `<div class="vault-actions" data-vcraft-box="${c.id}">
           <input type="number" min="1" step="1" inputmode="numeric" placeholder="Vendido por quanto (total, gp)" value="${c.sold_total ?? ""}" data-vtotal data-tc-gp aria-label="Vendido por quanto (total, gp)">${tcAfter(c.sold_total)}
           <label class="check-row"><input type="checkbox" data-vfee${c.sold_total ? (c.market_fee ? " checked" : "") : " checked"}> Taxa do Market</label>
-          <button class="btn2" data-vcraft-sell="${c.id}">Salvar venda</button>
-          <button class="danger-link" data-vcraft-del="${c.id}">Desfazer o uso</button>
-          <div class="hint" data-vpreview data-members="${n}" data-cost="${c.cost}" data-per="5"></div></div>` : ""}</div>`).join("");
+          <button class="btn2 vbtn" data-vcraft-sell="${c.id}">Salvar venda</button>
+          <div class="hint" data-vpreview data-members="${n}" data-cost="${c.cost}"></div></div>
+        ${c.can_delete ? `<div class="vault-foot"><button class="danger-link" data-vcraft-del="${c.id}">Desfazer o craft</button></div>` : ""}` : ""}</div>`).join("");
   const sets = Object.entries(v.sets).map(([key, s]) => {
     const have = Object.values(s.have).filter((x) => x > 0).length, total = Object.keys(s.have).length;
-    // estoque de cada tipo, com a chave (#código · dia) de cada unidade
-    const lines = Object.keys(s.have).map((item) => {
-      const units = v.drops.filter((d) => d.status === "stock" && d.item === item);
-      return `<div class="row" style="font-size:13px; padding:2px 0"><span>${s.have[item] ? "✔" : "—"} ${wikiLink(item)}</span>
-        <span class="muted">${units.length ? units.map((d) => esc(`${d.code} · ${dayLabel(d.dropped_on)}${d.qty > 1 ? ` (${d.qty}x)` : ""}`)).join(", ") : ""}</span></div>`;
-    }).join("");
     return `<div class="vault-set"><b>${esc(`🧩 ${s.label}: ${have} de ${total} no estoque`)}</b>
-      <div style="margin-top:4px">${lines}</div>
-      ${s.missing.length ? `<div class="muted" style="font-size:13px">${esc(`Faltam: ${s.missing.join(", ")}`)}</div>` : ""}
-      ${mineIn ? `<button class="btn2" style="margin-top:8px" data-vcraft-open="${vref(v)}" data-set="${key}">🔨 Usar o conjunto</button>` : ""}</div>`;
+      ${s.missing.length ? `<div class="muted" style="font-size:13px">${esc(`Faltam: ${s.missing.join(", ")}`)}</div>` : `<div class="pos" style="font-size:13px">${esc(T("Conjunto completo ✔"))}</div>`}
+      ${mineIn ? `<button class="btn2 vbtn" style="margin-top:8px" data-vcraft-open="${vref(v)}" data-set="${key}">🔨 Craftar</button>` : ""}</div>`;
   }).join("");
-  return `<details class="card vault"${open ? " open" : ""} data-vault="${vref(v)}"><summary class="row"><b>🗃️ Cofre da rotação</b>
-      <span class="muted">${v.drops.length ? esc(`${v.drops.length} ${v.drops.length === 1 ? "item" : "itens"}`) : ""} ▾</span></summary>
-    <p class="hint">Drops para vender ou usar depois, inclusive os que caíram para outro membro. A divisão é entre quem estava nesta rotação,
-      mesmo que a venda seja meses depois. Só quem registrou um drop muda o preço dele.</p>
-    <div class="hint" style="margin-bottom:6px">👥 ${v.members.map((m) => `${esc(m)}${subTag(m)}`).join(", ")}</div>
-    ${tcRateOf() ? "" : `<div class="hint">🪙 <span>Para ver os valores também em Tibia Coin, informe quanto ela vale em</span> <button class="link" data-page-link="chars">👤 <span>Meus personagens</span></button>.</div>`}
-    ${drops || `<p class="muted">Nenhum drop guardado.</p>`}
+  // 0.36.9: o resumo fica no título; vazio, o cofre é só o botão de guardar
+  const stock = v.drops.filter((d) => d.status === "stock"), worth = stock.reduce((a, d) => a + (d.estimate || 0), 0);
+  const pend = vaultPending(v);
+  const bits = [v.drops.length ? `${v.drops.length} ${v.drops.length === 1 ? "item" : "itens"}` : "", worth ? `≈ ${kk(worth)}` : "",
+    pend.n ? tf("{0} a acertar", pend.n) : ""].filter(Boolean);
+  const title = v.ref.kind === "session" ? "🗃️ Cofre da sessão" : "🗃️ Cofre da luta";
+  return `<details class="card vault"${open ? " open" : ""} data-vault="${vref(v)}"><summary class="row"><b>${title}</b>
+      <span class="muted" data-i18n-skip>${esc(bits.join(" · "))} ▾</span></summary>
+    ${each ? `<div class="hint" style="margin-bottom:6px">👥 ${esc(T("Divide entre:"))} ${v.members.map((m) => `${esc(m)}${subTag(m)}`).join(", ")}</div>` : ""}
+    ${drops || `<p class="muted">${esc(T("Nenhum item guardado. Guarde aqui o que dropou para vender ou craftar depois."))}</p>`}
     ${sets}${crafts}
-    ${mineIn ? `<form class="vault-add" data-vadd="${vref(v)}">
-        <input name="item" maxlength="60" placeholder="Item (ex.: Icy Crypt Rune)" list="vaultItems" required aria-label="Item">
-        <input name="qty" type="number" min="1" max="1000" value="1" inputmode="numeric" aria-label="Quantidade" style="width:80px">
-        <select name="dropped_by" aria-label="Quem dropou">${memberOpts}</select>
-        <input name="dropped_on" type="date" value="${esc(String(v.day).slice(0, 10))}" aria-label="Dia do drop" title="Dia do drop">
-        <input name="price_each" type="number" min="0" step="1" inputmode="numeric" placeholder="Preço de cada (gp, opcional)" data-tc-gp aria-label="Preço de cada (gp, opcional)">${tcAfter()}
-        <button class="btn2" type="submit">＋ Guardar drop</button></form>` : ""}
+    ${mineIn ? `<button class="btn2 vbtn" type="button" data-vadd-open="${vref(v)}">＋ Guardar item</button>
+      <form class="vault-add hidden" data-vadd="${vref(v)}">
+        <label class="vault-label">${esc(T("Item"))}<input name="item" maxlength="60" placeholder="Ex.: Icy Crypt Rune" list="vaultItems" required></label>
+        <div class="vault-pair">
+          <label class="vault-label">${esc(T("Quantidade"))}<input name="qty" type="number" min="1" max="1000" value="1" inputmode="numeric"></label>
+          <label class="vault-label">${esc(T("Dia do drop"))}<input name="dropped_on" type="date" value="${esc(String(v.day).slice(0, 10))}"></label></div>
+        <label class="vault-label">${esc(T("Quem dropou / está com o item"))}<select name="dropped_by">${memberOpts}</select></label>
+        <label class="vault-label">${esc(T("Preço de cada (gp, opcional)"))}<input name="price_each" type="number" min="0" step="1" inputmode="numeric"></label>
+        <button class="btn2 vbtn" type="submit">＋ Guardar item</button></form>` : ""}
+    <details class="vault-how"><summary class="link">ⓘ ${esc(T("Como funciona o cofre"))}</summary>
+      <p class="hint">${esc(T("Guarde os drops para vender ou craftar depois, inclusive os que caíram para outro membro. A divisão é entre quem estava nesta luta, mesmo que a venda seja meses depois. Quem registrou o item ou quem está com ele muda o preço e marca a venda."))}</p>
+      ${tcRateOf() ? "" : `<div class="hint">🪙 <span>Para ver os valores também em Tibia Coin, informe quanto ela vale em</span> <button class="link" data-page-link="chars">👤 <span>Meus personagens</span></button>.</div>`}</details>
     <div class="err" data-vault-err="${vref(v)}"></div></details>`;
 }
 /** Sugestões do campo de item: as Crypt Runes. */
@@ -3866,13 +3940,19 @@ function paintPreview(box) {
   const total = +(box.querySelector("[data-vtotal]") || {}).value || 0, fee = (box.querySelector("[data-vfee]") || {}).checked;
   let cost = +pv.dataset.cost || 0;
   box.querySelectorAll("[data-vbought]").forEach((i) => { if (!i.classList.contains("hidden")) cost += +i.value || 0; });
-  pv.innerHTML = sellPreview(total, fee, +pv.dataset.members || 1, cost, +pv.dataset.per || 0);
+  pv.innerHTML = sellPreview(total, fee, +pv.dataset.members || 1, cost);
 }
 document.addEventListener("input", (e) => {
   const box = e.target.closest("[data-vsell-box],[data-vcraft-box],[data-vset]");
   if (box) paintPreview(box);
 });
 document.addEventListener("change", (e) => {
+  const price = e.target.closest("[data-vprice-in]");  // 0.36.9: o preço salva sozinho, como no cofre da party
+  if (price) {
+    const ref = price.closest("[data-vault]").dataset.vault, v = price.value;
+    vaultCall(ref, "POST", `/api/vault/drops/${price.dataset.vpriceIn}`, { action: "price", price_each: v === "" ? null : +v });
+    return;
+  }
   const box = e.target.closest("[data-vsell-box],[data-vcraft-box],[data-vset]");
   if (box && e.target.matches("[data-vfee]")) paintPreview(box);
 });
@@ -3882,7 +3962,19 @@ async function vaultCall(ref, method, path, body) {
   try {
     const v = await api(method, path, body);
     const el = document.querySelector(`[data-vault="${ref}"]`);
-    if (el) { el.outerHTML = vaultBlock(v, true); }
+    if (el) {
+      const open = [...el.querySelectorAll("[data-vsell-box]:not(.hidden)")].map((b) => [b.dataset.vsellBox,
+        (b.querySelector("[data-vtotal]") || {}).value, (b.querySelector("[data-vfee]") || {}).checked]);
+      el.outerHTML = vaultBlock(v, true);
+      open.forEach(([id, total, fee]) => {  // 0.36.9: o preço salvo ao sair do campo não fecha a venda que estava sendo digitada
+        const b = document.querySelector(`[data-vault="${ref}"] [data-vsell-box="${id}"]`);
+        if (!b) return;
+        b.classList.remove("hidden");
+        if (total) b.querySelector("[data-vtotal]").value = total;
+        b.querySelector("[data-vfee]").checked = fee !== false;
+        paintPreview(b);
+      });
+    }
     return v;
   } catch (ex) {
     if (ex.status === 401) return null;
@@ -3906,10 +3998,6 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   const ref = b.closest("[data-vault]").dataset.vault, ds = b.dataset;
   if (ds.vsellOpen) { const box = document.querySelector(`[data-vsell-box="${ds.vsellOpen}"]`); box.classList.toggle("hidden"); box.querySelector("[data-vtotal]").focus(); return; }
-  if (ds.vprice) {
-    const v = b.parentElement.querySelector("[data-vprice-in]").value;
-    return vaultCall(ref, "POST", `/api/vault/drops/${ds.vprice}`, { action: "price", price_each: v === "" ? null : +v });
-  }
   if (ds.vsell) {
     const box = b.closest("[data-vsell-box]"), total = +box.querySelector("[data-vtotal]").value;
     if (!(total > 0)) { box.querySelector("[data-vtotal]").focus(); return; }
@@ -3928,9 +4016,9 @@ document.addEventListener("click", (e) => {
   }
   if (ds.vcraftSell) {
     const box = b.closest("[data-vcraft-box]"), total = +box.querySelector("[data-vtotal]").value;
-    return vaultCall(ref, "POST", `/api/vault/crafts/${ds.vcraftSell}`, total > 0 ? { sold_total: total, market_fee: box.querySelector("[data-vfee]").checked } : {});
+    return vaultCall(ref, "POST", `/api/vault/crafts/${ds.vcraftSell}`, total > 0 ? { sold_total: total, market_fee: box.querySelector("[data-vfee]").checked } : { sold_total: null });
   }
-  if (ds.vcraftDel) { if (!confirm("Desfazer o uso? Os itens do estoque voltam para o cofre.")) return; return vaultCall(ref, "DELETE", `/api/vault/crafts/${ds.vcraftDel}`); }
+  if (ds.vcraftDel) { if (!confirm("Desfazer o craft? As runas voltam para o cofre.")) return; return vaultCall(ref, "DELETE", `/api/vault/crafts/${ds.vcraftDel}`); }
   if (ds.vpaid) {
     const [kind, id] = ds.vpaid.split(":");
     return vaultCall(ref, "POST", "/api/vault/paid", { kind, id: +id, payer: ds.payer, receiver: ds.receiver, paid: true });
@@ -3957,7 +4045,7 @@ function craftModalStep1() {
     <label class="vault-label">Quem ficou com o item?<select data-vseller>${v.members.map((m) => `<option${m === me ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
     <input type="number" min="1" step="1" inputmode="numeric" placeholder="Vendido por quanto (total, gp) — opcional" data-vtotal aria-label="Vendido por quanto (total, gp)" style="margin-top:8px">
     <label class="check-row" style="margin-top:6px"><input type="checkbox" data-vfee checked> Taxa do Market</label>
-    <div class="hint" data-vpreview data-members="${n}" data-per="5"></div>
+    <div class="hint" data-vpreview data-members="${n}"></div>
     <div class="actions"><button class="btn" type="button" data-cm-review>Revisar</button><button class="btn2" data-close-modal type="button">Cancelar</button></div>
     <div class="err" id="cmErr"></div></div>
     <div id="cmStep2" class="hidden"></div>`;
@@ -3965,7 +4053,7 @@ function craftModalStep1() {
 function openCraftModal(ref, set) {
   Object.assign(CM, { ref, set });
   const s = VAULTS.get(ref).sets[set];
-  openModal(`<h3>${esc(`🔨 Usar o conjunto: ${s.label}`)}</h3>${craftModalStep1()}`);
+  openModal(`<h3>${esc(`🔨 Craftar: ${s.label}`)}</h3>${craftModalStep1()}`);
 }
 /** Lê a tela 1: o que vai ser usado do estoque, o que foi comprado, o item, quem ficou e a venda. */
 function craftModalRead() {
@@ -3999,9 +4087,9 @@ document.addEventListener("click", async (e) => {
         ? esc(`${p.drop.code} · ${dayLabel(p.drop.dropped_on)} · dropou ${p.drop.dropped_by}`)
         : esc(`🛒 comprada por ${fmt(p.cost)} gp`)}</td></tr>`).join("")}</table></div>
       <div style="margin-top:8px"><span>${esc(`Item: ${r.result || "—"}`)}</span> · <span>${esc(`fica com ${r.seller}`)}</span></div>
-      <div class="hint">${r.total ? sellPreview(r.total, r.fee, v.members.length, cost, 5) : "Ainda não vendido."}</div>
+      <div class="hint">${r.total ? sellPreview(r.total, r.fee, v.members.length, cost) : "Ainda não vendido."}</div>
       <div class="hint">👥 ${v.members.map(esc).join(", ")}</div>
-      <div class="actions"><button class="btn" type="button" data-cm-confirm>Confirmar e usar</button><button class="btn2" type="button" data-cm-back>Voltar</button></div>
+      <div class="actions"><button class="btn" type="button" data-cm-confirm>Confirmar o craft</button><button class="btn2" type="button" data-cm-back>Voltar</button></div>
       <div class="err" id="cmErr2"></div>`;
     return;
   }
@@ -4400,9 +4488,9 @@ function fromHuntsBlock(list) {
       <div style="margin-top:4px">${bossChips(x.bosses)}</div></summary>
       ${x.items.length ? itemList(x.items, 999) : `<p class="muted">Nenhum item exclusivo do boss nessa sessão.</p>`}</details>`).join("")}`;
 }
-function rareBlock(list) {
+function rareBlock(list, inner = false) {
   if (!list.length) return "";
-  return `<h2>💎 Drops raros (${list.length})</h2><div class="card">
+  return `<h2>💎 Drops raros (${list.length})</h2><div class="${inner ? "" : "card"}">
     ${list.map((d) => `<div class="row" data-item="${esc(d.key)}" style="padding:6px 0; border-bottom:1px solid var(--line); cursor:pointer">
       <span style="display:inline-flex; align-items:center; gap:8px">${itemImg((S.prices[d.key] || {}).name || d.key, 32)}
         <span><b>${d.count > 1 ? d.count + "x " : ""}${esc((S.prices[d.key] || {}).name || d.key)}</b>
@@ -4421,8 +4509,8 @@ function noNpcBlock(d) {
         <input type="number" min="0" step="1" inputmode="numeric" placeholder="Seu preço (gp)" value="${p.my_price ?? ""}" style="padding:8px 10px" aria-label="Seu preço para ${esc(p.name)}">
         <button class="btn2" type="submit">Salvar</button></form></div>`;
   }).join("");
-  const open = d.unpriced > 0 ? " open" : "";
-  return `<details class="card"${open}><summary class="row"><b>💰 Itens sem NPC comprador</b>
+  // 0.36.9: recolhido no fim da tela; o aviso "⚠️ N itens sem preço" no topo abre este quadro
+  return `<details class="card" data-k="nonpc"><summary class="row"><b>💰 Itens sem NPC comprador</b>
       <span class="${d.unpriced ? "neg" : "muted"}">${d.unpriced ? d.unpriced + " sem preço" : d.no_npc.length + (d.no_npc.length === 1 ? " item" : " itens")} ▾</span></summary>
     <p class="hint">Nenhum NPC compra estes itens, então o lucro de bosses usa a média do preço que os jogadores informam.
       ${d.unpriced ? "Itens sem preço contam como 0 gp: informe quanto você vende para o lucro ficar certo." : "Ajuste o seu preço quando quiser."}</p>${rows}</details>`;
@@ -4447,94 +4535,134 @@ async function loadBoss(opts = {}) {
   renderBoss();
   return d;
 }
+/** 0.36.9: acertos de boss pendentes (lootsplits + cofres) de uma lista de lutas. */
+function bossPending(hunts) {
+  let pay = 0, get = 0, n = 0;
+  (hunts || []).forEach((h) => {
+    h.kind = "boss";
+    const v = view(h, S.nick), vp = vaultPending(h.vault);
+    pay += v.pendingPay + vp.pay; get += v.pendingGet + vp.get;
+    if (v.pendingPay || v.pendingGet || vp.n) n++;
+  });
+  return { pay, get, n };
+}
 /** 0.22.2: a mesma tela, de dois jeitos. Solo: as suas sessões de boss. Party: os lootsplits de boss da PT. */
 function renderBoss() {
   const d = S.boss, el = $("#bossResult");
   if (!d || S.page !== "boss") return;
   const t = d.totals, n = (v, suffix = "") => `<span data-count="${v}" data-suffix="${suffix}">${fmt(v)}${suffix}</span>`;
+  // 0.36.9: itens sem preço viram um aviso curto (o quadro completo fica recolhido no fim)
+  const unpriced = d.unpriced ? `<button class="tagbtn warn" data-open-k="nonpc" type="button">${esc(d.unpriced === 1 ? T("⚠️ 1 item de boss sem preço · Informar") : tf("⚠️ {0} itens de boss sem preço · Informar", d.unpriced))}</button>` : "";
   if (S.mode === "party") {
-    const sessions = d.sessions.filter((s) => s.mode === "party");
+    const sessions = d.sessions.filter((s) => s.mode === "party" || s.boss_hunt_id);
     paintBossForm(d.hunts.length || sessions.length);
     if (!d.hunts.length && !sessions.length) {
       el.innerHTML = `<div class="card"><b>👑 Nenhum lootsplit de boss ainda</b>
-        <p class="muted">Depois da luta, o líder abre o Party Hunt Analyser no Tibia, copia e cola aqui. O lootsplit aparece para todos da PT,
-          e as sessões que cada um juntar no mesmo horário se ligam sozinhas.</p></div>`;
+        <p class="muted">Depois da luta, alguém da PT abre o Party Hunt Analyser no Tibia, copia e cola aqui. O lootsplit aparece para todos da PT.</p></div>`;
       return;
     }
-    // 0.35.2: a sua sessão de uma luta fica dentro do lootsplit dela (antes eram duas listas com a mesma luta)
+    // a sua sessão de uma luta fica dentro do cartão dela (0.36.9: pelo vínculo real com a luta)
     const own = new Map(d.hunts.map((h) => [h.id, []]));
     const loose = [];
     sessions.forEach((s) => (own.has(s.boss_hunt_id) ? own.get(s.boss_hunt_id) : loose).push(s));
-    const views = d.hunts.map((h) => view(h, S.nick));
-    const pay = views.reduce((a, v) => a + v.pendingPay, 0), get = views.reduce((a, v) => a + v.pendingGet, 0);
+    const p = bossPending(d.hunts);
+    setBadge("bossBadge", p.n);
+    if (S.bossOpen) S.bossPend = false;  // 0.36.9: a luta recém-colada nunca fica escondida pelo filtro
+    const pendOnly = S.bossPend && p.n;
+    const list = pendOnly ? d.hunts.filter((h) => { const v = view(h, S.nick), vp = vaultPending(h.vault); return v.pendingPay || v.pendingGet || vp.n; }) : d.hunts;
     el.innerHTML = `<div class="card">
-        <div class="muted">Sua parte nos lootsplits de boss · ${fmt(t.parties)} ${t.parties === 1 ? "lootsplit" : "lootsplits"}</div>
+        <div class="muted">${esc(T("Sua parte nos lootsplits de boss"))}</div>
         <div class="big ${t.party_profit >= 0 ? "gold" : "neg"}">${n(t.party_profit, " gp")}</div>
-        ${pay || get ? `<div class="boss-pending">${pay ? `<span class="neg">${esc(tf("⏳ Você ainda paga {0} gp", fmt(pay)))}</span>` : ""}${get ? `<span class="pos">${esc(tf("⏳ Você ainda recebe {0} gp", fmt(get)))}</span>` : ""}</div>`
-          : `<div class="muted" style="margin-top:4px">✔ Nenhum acerto seu pendente.</div>`}</div>
-      ${d.hunts.length ? `<h2>Lootsplits de bosses (${d.hunts.length})</h2>${d.hunts.map((h) => bossHuntItem(h, own.get(h.id))).join("")}` : ""}
-      ${loose.length ? `<h2>${esc(tf("Sessões em party sem lootsplit ({0})", loose.length))}</h2>
+        ${p.pay || p.get ? `<div class="boss-pending">${p.pay ? `<span class="neg">${esc(tf("⏳ Você ainda paga {0} gp", fmt(p.pay)))}</span>` : ""}${p.get ? `<span class="pos">${esc(tf("⏳ Você ainda recebe {0} gp", fmt(p.get)))}</span>` : ""}</div>
+          <button class="btn2" style="margin-top:8px" data-boss-pend type="button">${pendOnly ? esc(T("Ver todas as lutas")) : esc(tf("💸 Ver só as lutas a acertar ({0})", p.n))}</button>`
+          : `<div class="muted" style="margin-top:4px">✔ Nenhum acerto seu pendente.</div>`}
+        ${unpriced ? `<div style="margin-top:8px">${unpriced}</div>` : ""}</div>
+      ${list.length ? `<h2>${esc(tf(pendOnly ? "Lutas a acertar ({0})" : "Lutas de boss ({0})", list.length))}</h2>${list.map((h) => bossHuntItem(h, own.get(h.id))).join("")}` : ""}
+      ${loose.length && !pendOnly ? `<h2>${esc(tf("Sessões em party sem lootsplit ({0})", loose.length))}</h2>
         <p class="muted" style="margin-top:-4px">Ninguém da PT enviou o Party Hunt Analyser destas lutas. Elas ficam guardadas só para você.</p>
         ${loose.map(bossSessionItem).join("")}` : ""}
-      ${rotationsBlock(d.rotations, "party")}`;
+      ${rotationsBlock(d.rotations, "party")}
+      ${bossStats(d)}${noNpcBlock(d)}`;
     countUp(el);
+    if (S.bossOpen) {  // 0.36.9: a luta que acabou de ser colada vem aberta, sem a tela pular
+      Keep.drop();  // senão o estado guardado no toque de enviar fecharia o cartão de novo
+      const c = el.querySelector(`[data-k="bhunt:${S.bossOpen}"]`);
+      if (c) c.open = true;
+      S.bossOpen = null;
+    }
     const names = [...new Set(d.hunts.flatMap((h) => h.players.map((p) => p.name)))];
     if (names.length) ensureVocations(names).then((c) => { if (c && S.page === "boss") paintVocations(el); });
     return;
   }
-  const solo = d.sessions.filter((s) => s.mode !== "party");
+  const solo = d.sessions.filter((s) => s.mode !== "party" && !s.boss_hunt_id);
   paintBossForm(solo.length);
   if (!solo.length && !d.from_hunts.length) {
     el.innerHTML = `<div class="card"><b>👑 Nenhuma sessão de boss solo ainda</b>
-      <p class="muted">Depois de matar um boss sozinho, abra o Hunt Analyser no Tibia, copie e cole aqui. A sessão fica só sua.</p></div>`;
+      <p class="muted">Depois de matar um boss sozinho, abra o Hunt Analyser no Tibia, copie e cole aqui. A sessão fica só sua.</p></div>
+      ${bossStats(d)}`;
     return;
   }
   const bal = solo.reduce((a, s) => a + s.balance, 0), secs = solo.reduce((a, s) => a + s.duration_seconds, 0);
   const kills = solo.reduce((a, s) => a + s.bosses.reduce((b, x) => b + x.count, 0), 0);
+  // 0.36.9: o resumo, a lista e, recolhidos no fim, as estatísticas e os preços
   el.innerHTML = `
     <div class="card">
-      <div class="muted">Balance das sessões de boss solo · ${fmt(kills)} bosses mortos · ${dur(secs)}</div>
+      <div class="muted">${esc(tf("Balance das suas lutas solo · {0} bosses mortos · {1}", fmt(kills), dur(secs)))}</div>
       <div class="big ${bal >= 0 ? "gold" : "neg"}">${n(bal, " gp")}</div>
       <div class="muted">${secs ? fmt(Math.round(bal * 3600 / secs)) + " gp/h · " : ""}${fmt(solo.length)} ${solo.length === 1 ? "sessão" : "sessões"}${t.hunts_value ? ` · bosses nas suas hunts ≈ ${kk(t.hunts_value)} gp` : ""}</div>
+      ${unpriced ? `<div style="margin-top:8px">${unpriced}</div>` : ""}
     </div>
-    ${noNpcBlock(d)}
-    <h2>Bosses</h2>${bossTable(d.bosses)}
-    ${rareBlock(d.rare_drops)}
-    ${d.items.length ? `<h2>Itens dos bosses</h2><div class="card">${itemList(d.items)}</div>` : ""}
     ${solo.length ? `<h2>Sessões de boss (${solo.length})</h2>${solo.map(bossSessionItem).join("")}` : ""}
     ${fromHuntsBlock(d.from_hunts)}
-    ${rotationsBlock(d.rotations, "solo")}`;
+    ${rotationsBlock(d.rotations, "solo")}
+    ${bossStats(d)}${noNpcBlock(d)}`;
   countUp(el);
 }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-boss-pend],[data-open-k],[data-vadd-open]");
+  if (!b) return;
+  e.preventDefault();
+  if (b.dataset.bossPend !== undefined) { S.bossPend = !S.bossPend; renderBoss(); return; }
+  if (b.dataset.vaddOpen) {
+    const f = document.querySelector(`[data-vadd="${b.dataset.vaddOpen}"]`);
+    if (f) { f.classList.toggle("hidden"); b.classList.toggle("hidden", !f.classList.contains("hidden")); if (!f.classList.contains("hidden")) f.item.focus(); }
+    return;
+  }
+  const box = document.querySelector(`[data-k="${b.dataset.openK}"]`);  // o próprio toque leva até o quadro
+  if (box) { box.open = true; box.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" }); }
+});
 function bossBanner(r) {
   const found = r.bosses.length ? `Bosses: ${r.bosses.map((b) => `<b>${creatureLink(b.name)}</b>${b.count > 1 ? " ×" + b.count : ""}`).join(", ")}.`
     : `<span class="neg">Nenhum boss reconhecido nessa sessão.</span> Ela foi guardada mesmo assim; confira se colou a sessão certa.`;
   return `<div class="banner ok">${r.created ? "Sessão de boss salva ✔" : "Essa sessão já estava salva ✔"} ${found}</div>`;
 }
+/** 0.36.9: qual texto foi colado. O Party Hunt Analyser tem "Loot Type"; o Hunt Analyser tem "Killed Monsters" / "XP Gain". */
+function bossPasteKind(raw) {
+  if (/^\s*Loot Type\s*:/im.test(raw)) return "party";
+  if (/^\s*(Killed Monsters|Raw XP Gain|XP Gain)\s*:/im.test(raw)) return "solo";
+  return null;
+}
 $("#bossBtn").addEventListener("click", async () => {
   const raw = $("#bossText").value.trim();
   if (!raw) return;
   const btn = $("#bossBtn"); btn.disabled = true; $("#bossErr").textContent = ""; $("#bossAsk").innerHTML = "";
+  // 0.36.9: tanto faz a aba: o Party Hunt Analyser vira lootsplit e o Hunt Analyser vira a sua sessão
+  const kind = bossPasteKind(raw) || S.btab;
+  if (kind === "party") return bossPartySplit(raw, S.btab !== "party").finally(() => { btn.disabled = false; });
   const mode = S.btab;
-  if (mode === "party") return bossPartySplit(raw).finally(() => { btn.disabled = false; });
   try {
     const r = await api("POST", "/api/bosses/session", { raw_text: raw, nickname: S.nick, mode });
     $("#bossText").value = ""; S.bossFormOpen = false;
-    S.bossLast = r;
     let ask = bossBanner(r);
     if (r.switched_from) {  // 0.23.0: era do personagem que estava na party de bosses do mesmo horário
       await switchActiveChar(r.saved_as);
       ask += `<div class="banner ok">🔁 ${esc(`Salva em ${r.saved_as}: ele tem um lootsplit de bosses no mesmo horário.`)}</div>`;
     }
     if (r.party) {
-      ask += `<div class="banner ok">👥 Juntei com o lootsplit da party (${r.party.players_count} jogadores, ${kk(r.party.profit_each)} para cada) que alguém da PT já tinha enviado.</div>`;
+      ask += `<div class="banner ok">👥 ${esc(tf("Juntei ao lootsplit da luta ({0} jogadores, {1} para cada) que alguém da PT já tinha enviado. Ela está aberta na aba Party.", r.party.players_count, kk(r.party.profit_each)))}</div>`;
+      S.bossOpen = r.party.id;
     } else if (mode === "party") {
-      ask += `<div class="card" id="bossSplitAsk"><b>Quer fazer o lootsplit da party?</b>
-        <p class="muted" style="margin:4px 0 0">Se sim, cole o Party Hunt Analyser: a divisão vai para a aba de bosses de todos da PT.
-          Se não, a sessão fica guardada só para você, como solo.</p>
-        <div class="row" style="gap:8px; margin-top:10px; justify-content:flex-start">
-          <button class="btn" style="width:auto; margin:0; flex:1" data-boss-split="yes">Sim, fazer lootsplit</button>
-          <button class="btn2" style="flex:1" data-boss-split="no">Não</button></div></div>`;
+      ask += `<div class="banner ok">${esc(T("Guardada só para você. Quando alguém da PT colar o Party Hunt Analyser desta luta, ela entra no lootsplit sozinha."))}</div>`;
     }
     $("#bossAsk").innerHTML = ask;
     celebrateRare(r.rare);
@@ -4546,29 +4674,27 @@ $("#bossBtn").addEventListener("click", async () => {
     else if (err.status !== 401) $("#bossErr").textContent = err.message;
   } finally { btn.disabled = false; }
 });
-/** 0.22.2: Party → o Party Hunt Analyser do boss vira lootsplit na hora, igual ao 💰 Lootsplit. */
-async function bossPartySplit(raw) {
+/** 0.22.2: o Party Hunt Analyser do boss vira lootsplit na hora. 0.36.9: em cima fica só o aviso e o que falta;
+ *  a luta aparece uma vez só, aberta, na lista logo abaixo (antes vinha repetida e a tela pulava). */
+async function bossPartySplit(raw, fromSolo = false) {
   try {
     const r = await api("POST", "/api/bosses/lootsplit", { raw_text: raw, nickname: S.nick, session_id: null });
     r.hunt.kind = "boss";
     $("#bossText").value = ""; S.bossFormOpen = false;
     if (r.switched_from) await switchActiveChar(r.saved_as);  // 0.23.0
+    if (fromSolo) await setMode("party", { nav: false });  // era um Party Hunt Analyser: a luta fica na aba Party
+    showBossTab("party");
+    const msgs = partyMessages(r.hunt);
     $("#bossAsk").innerHTML = `<div class="banner ok"><div>${r.for_owner ? esc(`Salvo para ${r.saved_as} (o dono do personagem), marcado como jogado por você ✔`)
-        : r.created ? "Lootsplit de boss salvo ✔ Já aparece para todos da PT." : "Esse lootsplit já estava salvo ✔"}</div>
-        ${r.linked > 1 ? `<div class="hint">${r.linked} sessões da PT foram juntadas.</div>` : ""}
+        : r.created ? esc(T("Lootsplit de boss salvo ✔ Já aparece para todos da PT.")) : esc(T("Esse lootsplit já estava salvo ✔"))}</div>
+        ${fromSolo ? `<div class="hint">${esc(T("Era um Party Hunt Analyser, então virou o lootsplit da luta (aba Party)."))}</div>` : ""}
+        ${r.linked > 1 ? `<div class="hint">${esc(tf("{0} sessões da PT foram juntadas.", r.linked))}</div>` : ""}
         ${r.switched_from ? `<div class="hint">🔁 ${esc(`Salvo em ${r.saved_as}, que estava na PT (você estava em ${r.switched_from}).`)}</div>` : ""}</div>
-      ${quickTransfers(r.hunt)}<div data-boss-messages>${partyMessages(r.hunt)}</div>
-      <details class="card"><summary class="link">＋ Juntar o meu Hunt Analyser desta luta (opcional) ▾</summary>
-        <p class="muted" style="margin:6px 0 0">Assim os bosses, itens e criaturas da luta entram no seu histórico de bosses.</p>
-        <textarea id="bossMineText" spellcheck="false" style="margin-top:6px" placeholder="Session data: From ... to ...&#10;Killed Monsters:&#10;  1x ..."></textarea>
-        <button class="btn2 paste-btn" data-paste-into="bossMineText" data-paste-err="bossMineErr" type="button">📋 Colar da área de transferência</button>
-        <button class="btn" id="bossMineBtn" type="button">Juntar minha sessão</button><div class="err" id="bossMineErr"></div></details>
-      <h2>Detalhes</h2>${huntCard(r.hunt, S.nick, "Lootsplit do boss")}`;
-    countUp($("#bossAsk")); paintVocations($("#bossAsk"));
-    Keep.drop();
-    $("#bossAsk").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+      ${bossNextStep(r.hunt)}
+      ${msgs ? `<details class="card" data-k="bossmsg:${r.hunt.id}"><summary class="row"><b>${esc(T("💬 Mensagem para quem não tem o app"))}</b><span class="muted">▾</span></summary><div data-boss-messages="${r.hunt.id}">${msgs}</div></details>` : ""}`;
+    S.bossOpen = r.hunt.id;
     celebrateRewards(r.rewards);
-    loadBoss({ quiet: true });
+    await loadBoss({ quiet: true });
   } catch (err) {
     if (err.status === 0) { await queueDraft("/api/bosses/lootsplit", { raw_text: raw, nickname: S.nick }, $("#bossErr")); $("#bossText").value = ""; }
     else if (err.status === 403) $("#bossErr").innerHTML = `${esc(err.message)}<div class="hint">${esc(err.hint || "")}</div>`;
@@ -4576,49 +4702,6 @@ async function bossPartySplit(raw) {
   }
 }
 document.addEventListener("click", async (e) => {
-  if (!e.target.closest("#bossMineBtn")) return;
-  const raw = $("#bossMineText").value.trim(), btn = $("#bossMineBtn");
-  if (!raw) { $("#bossMineErr").textContent = "Cole o Hunt Analyser primeiro."; return; }
-  btn.disabled = true; $("#bossMineErr").textContent = "";
-  try {
-    const r = await api("POST", "/api/bosses/session", { raw_text: raw, nickname: S.nick, mode: "party" });
-    btn.closest("details").outerHTML = bossBanner(r) + (r.party ? `<div class="banner ok">👥 Ligada ao lootsplit da party ✔</div>` : "");
-    celebrateRare(r.rare);
-    loadBoss({ quiet: true });
-  } catch (err) { btn.disabled = false; if (err.status !== 401) $("#bossMineErr").textContent = err.message; }
-});
-document.addEventListener("click", async (e) => {
-  const a = e.target.closest("[data-boss-split]");
-  if (a) {
-    const box = $("#bossSplitAsk");
-    if (a.dataset.bossSplit === "no") { box.outerHTML = `<div class="banner ok">Guardada só para você, sem lootsplit.</div>`; return; }
-    box.innerHTML = `<label class="muted" for="bossPartyText"><b>Cole o Party Hunt Analyser</b> da mesma luta</label>
-      <textarea id="bossPartyText" spellcheck="false" style="margin-top:6px" placeholder="Session data: From ... to ...&#10;Loot Type: Leader&#10;..."></textarea>
-      <button class="btn2 paste-btn" data-paste-into="bossPartyText" data-paste-err="bossPartyErr" type="button">📋 Colar da área de transferência</button>
-      <button class="btn" id="bossSplitBtn">Fazer lootsplit</button><div class="err" id="bossPartyErr"></div>`;
-    $("#bossPartyText").focus();
-    return;
-  }
-  if (e.target.closest("#bossSplitBtn")) {
-    const raw = $("#bossPartyText").value.trim();
-    if (!raw) return;
-    const btn = $("#bossSplitBtn"); btn.disabled = true; $("#bossPartyErr").textContent = "";
-    try {
-      const r = await api("POST", "/api/bosses/lootsplit", { raw_text: raw, nickname: S.nick, session_id: (S.bossLast || {}).session_id || null });
-      r.hunt.kind = "boss";
-      $("#bossSplitAsk").outerHTML = `<div class="banner ok"><div>${r.created ? "Lootsplit de boss enviado ✔ Já aparece na aba de bosses de todos da PT." : "Esse lootsplit já estava salvo ✔"}</div>
-          ${r.linked > 1 ? `<div class="hint">${r.linked} sessões da PT foram juntadas.</div>` : ""}</div>` + huntCard(r.hunt, S.nick, "Lootsplit do boss");
-      countUp($("#bossAsk")); paintVocations($("#bossAsk"));
-      celebrateRewards(r.rewards);
-      loadBoss({ quiet: true });
-    } catch (err) {
-      if (err.status === 0) { await queueDraft("/api/bosses/lootsplit", { raw_text: raw, nickname: S.nick }, $("#bossPartyErr")); return; }
-      if (err.status === 403) $("#bossPartyErr").innerHTML = `${esc(err.message)}<div class="hint">${esc(err.hint || "")}</div>`;
-      else if (err.status !== 401) $("#bossPartyErr").textContent = err.message;
-      btn.disabled = false;
-    }
-    return;
-  }
   const del = e.target.closest("[data-del-boss-session],[data-del-boss-hunt]");
   if (!del) return;
   e.preventDefault();
@@ -4628,8 +4711,8 @@ document.addEventListener("click", async (e) => {
   try {
     await api("DELETE", isHunt ? `/api/bosses/hunt/${del.dataset.delBossHunt}` : `/api/bosses/session/${del.dataset.delBossSession}`);
     $("#bossAsk").innerHTML = "";
-    loadBoss();
-  } catch (err) { if (err.status !== 401) alert(err.message); del.disabled = false; }
+    loadBoss({ quiet: true });
+  } catch (err) { if (err.status !== 401) alert(err.message + (err.hint ? "\n\n" + err.hint : "")); del.disabled = false; }
 });
 
 function npcWhere(b) { return b ? `${wikiLink(b.npc, esc(b.npc), 'class="wiki-link"', "npc")}${b.city ? " <span data-i18n-skip>(" + esc(b.city) + ")</span>" : ""} <span>por ${fmt(b.price)} gp cada</span>` : "nenhum NPC compra (veja o preço médio)"; }
@@ -6411,8 +6494,10 @@ function nextFlowStep() {
       <div class="err" id="flowErr"></div></div>`);
     if (Flow.direct) showFlowPicker();
   } else if (step === "session") {
+    const boss = Flow.kind === "boss";  // 0.36.9: na luta de boss a sessão fica só com você
     openModal(`${head}<div class="flow-step"><b>Deseja juntar o seu Hunt Analyser a este lootsplit?</b>
-      <p class="muted" style="margin:4px 0 0">Todos da PT veem XP, balance, dano e cura da sua sessão. A quantidade de criaturas e de itens fica só com você.</p>
+      <p class="muted" style="margin:4px 0 0">${boss ? esc(T("Os bosses, os itens e as criaturas da luta entram no seu histórico de bosses. Só você vê a sua sessão."))
+        : "Todos da PT veem XP, balance, dano e cura da sua sessão. A quantidade de criaturas e de itens fica só com você."}</p>
       ${flowTextBox("Session data: From ... to ...&#10;XP Gain: ...", Flow.direct)}
       <div class="row2">${Flow.direct ? `<button class="btn" data-flow="session-save" type="button">Salvar</button>${cancel}`
         : `<button class="btn" data-flow="text-yes" type="button">Sim</button>${skip}`}</div>
@@ -6624,7 +6709,12 @@ document.addEventListener("click", async (e) => {
         const sure = act === "input-confirm";  // 0.31.2: "tenho certeza" depois do aviso de valores baixos
         await api("POST", `${flowBase()}/input`, Flow.kind === "solo" ? { raw_text: raw, confirm: sure } : { raw_text: raw, nickname: S.nick, confirm: sure });
       }
-      if (act === "session-save") await api("POST", `${flowBase()}/session`, { raw_text: raw, nickname: S.nick });
+      if (act === "session-save") {
+        if (Flow.kind === "boss") {  // 0.36.9: o Hunt Analyser vai para a luta tocada (confere o horário)
+          const r = await api("POST", "/api/bosses/session", { raw_text: raw, nickname: S.nick, mode: "party", hunt_id: Flow.id });
+          celebrateRare(r.rare);
+        } else await api("POST", `${flowBase()}/session`, { raw_text: raw, nickname: S.nick });
+      }
     }
     nextFlowStep();
   } catch (ex) {
@@ -6646,7 +6736,7 @@ document.addEventListener("click", (e) => {
 function refreshAfterFlow(kind) {
   if (inHistory()) return loadHistory({ quiet: true });
   if (kind === "solo") return loadStack({ quiet: true });
-  if (S.page === "boss") return loadBoss({ quiet: true });  // 0.36.7: Input Analyser da luta de boss
+  if (S.page === "boss") { const nx = $("#bossNext"); if (nx) nx.remove(); return loadBoss({ quiet: true }); }  // 0.36.7/0.36.9
   if (S.page === "home") return loadHome();
   if (S.page === "loot") {
     return loadLootList().then(() => {

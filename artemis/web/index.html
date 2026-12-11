@@ -888,6 +888,20 @@
   .vault-set [data-vset] > input, .vault-set [data-vset] > .check-row { margin-top: 6px; }
   .tags-row select, .tags-row input[type=text] { padding: 6px 8px; border-radius: 8px; background: var(--card2); color: var(--text);
                                                 border: 1px solid var(--line); font-size: 14px; width: auto; }
+  /* 0.36.9: cofre mais leve no celular: rótulos, botões de 40px, campos de 16px (o iPhone não dá zoom) */
+  .vault-add { display: grid; gap: 2px; margin-top: 8px; }
+  .vault-add .vault-label input, .vault-add .vault-label select { width: 100%; flex: none; }
+  .vault-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .vault-price { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); flex: 1 1 150px; }
+  .vault-price input { width: 100% !important; flex: none !important; }
+  .vault-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
+  .vbtn, .vault .copy, .vault .vbtn { min-height: 40px; }
+  .vault input, .vault select, #ptVault input, #ptVault select, .pt-form select, .pt-mem input, .pt-mem select,
+  .tags-row select, .tags-row input[type=text], .cm-row select, .cm-row input { font-size: 16px; }
+  .vault-how { margin-top: 8px; }
+  .vault-how > summary { list-style: none; cursor: pointer; font-size: 13px; }
+  .dup-tag { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--red); }
+  .banner.warn { background: rgba(242, 201, 76, .08); border: 1px solid rgba(242, 201, 76, .45); }
 
   /* ---------- 0.24.0: 👥 parties e 🗃️ cofre da party ---------- */
   .pt-form { display: grid; gap: 10px; }
@@ -1145,7 +1159,7 @@
       <button class="branch-head" type="button" data-mode-set="party"><span class="ic">👥</span>Party</button>
       <div class="branch-items">
         <button class="item" data-page="loot" data-mode="party"><span class="ic">💰</span>Lootsplit <span class="badge hidden" id="lootBadge" title="Acertos pendentes"></span></button>
-        <button class="item" data-page="boss" data-mode="party"><span class="ic">👑</span>Lootsplit de bosses</button>
+        <button class="item" data-page="boss" data-mode="party"><span class="ic">👑</span>Lootsplit de bosses <span class="badge hidden" id="bossBadge" title="Acertos pendentes"></span></button>
         <button class="item" data-page="hunts" data-mode="party"><span class="ic">🗺️</span>Hunts em party</button>
         <!-- 0.24.0: party registrada (titulares + substitutos) e o cofre dela -->
         <button class="item" data-page="parties" data-mode="party"><span class="ic">🛡️</span>Minhas parties e cofre</button>
@@ -1294,9 +1308,8 @@
       <div class="seg hidden" role="tablist" id="bossTabs">
         <button data-btab="solo" role="tab">Solo</button><button data-btab="party" role="tab">Party</button>
       </div>
-      <div class="muted" id="bossModeNote" style="margin-bottom:8px"></div>
       <!-- 0.35.2: com lootsplits/sessões já salvos, o campo de colar fica atrás deste botão e a lista vem primeiro -->
-      <button class="btn hidden" id="bossNew" type="button" style="margin:0 0 12px">＋ Novo lootsplit de boss</button>
+      <button class="btn hidden" id="bossNew" type="button" style="margin:0 0 12px">＋ Nova luta</button>
       <div class="card" id="bossForm">
         <label class="muted" for="bossText" id="bossLabel">Cole aqui o Hunt Analyser do boss</label>
         <textarea id="bossText" spellcheck="false" style="margin-top:6px" placeholder="Session data: From ... to ...&#10;Session: 00:25h&#10;Raw XP Gain: ...&#10;Killed Monsters:&#10;  1x Grand Master Oberon"></textarea>
