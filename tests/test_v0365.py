@@ -139,7 +139,7 @@ class CardFrontTests(unittest.TestCase):
 
     def test_texts_translated(self):
         keys = ["Personalizar o card", "Número em destaque", "Sem pausa", "XP e Raw", "Só Raw", "Completo", "Gasto invisível",
-                "Lucro líquido/h", "Quem paga quem", "Dados do {0}", "Quadrado",
+                "Lucro líquido/h", "Quem paga a quem", "Dados do {0}", "Quadrado",
                 "Não coube tudo neste formato ({0}). Escolha o Story ou esconda algum item.",
                 "Escolha o que aparece. O nome da hunt e a marca do 4rt3mi5 ficam sempre. Suas escolhas ficam guardadas neste aparelho."]
         for lang in LANGS:

@@ -1816,6 +1816,8 @@ def _hunts_out(hunts: list[dict], access: dict, kind: str = "hunt") -> list[dict
         h["repl_suggest"] = _sub_suggest([p["name"] for p in raw["players"]]) if in_party and kind == "hunt" and hid else {}
         # 0.36.3: o main ao qual cada substituto da PT está ligado (aparece sempre na caixa de substituições)
         h["sub_mains"] = _sub_mains([p["name"] for p in raw["players"]]) if in_party and kind == "hunt" and hid else {}
+        # 0.36.7: personagens da MINHA conta (fora o main) também podem ser marcados "no lugar do main", sem cadastro antes
+        h["alt_mains"] = _own_alt_mains([p["name"] for p in raw["players"]], access["key"]) if in_party and kind == "hunt" and hid else {}
         h["can_claim"] = bool(orphan) and not h["can_delete"]
         h["orphan"] = bool(orphan)
         out.append(h)
@@ -1911,6 +1913,8 @@ def _boss_hunt_view(h: dict, access: dict, owners: dict | None = None) -> dict:
                              _registered_subs([p["name"] for p in raw["players"]], "boss"))
     out["orphan"] = orphan
     out["can_claim"] = orphan and not out["can_delete"]
+    # 0.36.7: o Input Analyser de cada um da PT nesta luta (só quem estava na PT vê o lootsplit de bosses)
+    out["inputs"] = [_input_view(i) for i in store.inputs_for("boss", [raw["id"]])[raw["id"]]]
     return out
 
 
@@ -1946,6 +1950,16 @@ class ReplacementsIn(BaseModel):
     absent: Annotated[list[Name], Field(max_length=10)] = []         # entrou no lugar de alguém que não veio
     # 0.36.3: entrou no lugar do main da conta dele, que não está no lootsplit {substituto: main}
     played_for: Annotated[dict[Name, Name], Field(max_length=10)] = {}
+
+
+def _own_alt_mains(players: list[str], key: str) -> dict[str, str]:
+    """0.36.7: {personagem da conta de quem está vendo: main dessa conta}, para os que não são o main. Só da própria conta
+    (não mostra a ninguém de quem é cada personagem)."""
+    main = store.main_char(key)
+    if not main:
+        return {}
+    mine = {name_key(c["name"]) for c in store.key_chars(key)}
+    return {p: main for p in players if name_key(p) in mine and name_key(p) != name_key(main)}
 
 
 def _sub_mains(players: list[str]) -> dict[str, str]:
@@ -2001,7 +2015,7 @@ def hunt_replacements(hunt_id: int, body: ReplacementsIn, access: dict = Depends
     # 0.36.3: no lugar do main da conta, que não veio: só o main ligado ao substituto (🔁 Meus substitutos do dono)
     played_for: dict[str, str] = {}
     if body.played_for:
-        mains = _sub_mains(list(names.values()))
+        mains = {**_own_alt_mains(list(names.values()), access["key"]), **_sub_mains(list(names.values()))}
         for a, b in body.played_for.items():
             sub = names.get(a.lower())
             if sub is None:
@@ -2024,6 +2038,11 @@ def hunt_replacements(hunt_id: int, body: ReplacementsIn, access: dict = Depends
             store.set_tag("hunt", hunt_id, n, "sub", True, merged.get(n) or played_for.get(n), access["key"])
         else:
             store.set_tag("hunt", hunt_id, n, "nosub", True, None, access["key"])
+    # 0.36.7: personagem da minha conta que jogou no lugar do meu main entra sozinho em 🔁 Meus substitutos
+    own = _own_alt_mains(list(names.values()), access["key"])
+    for n, main in own.items():
+        if name_key(played_for.get(n) or merged.get(n) or "") == name_key(main):
+            store.set_my_sub(access["key"], n, True)
     return {"hunt": _hunt_payload("hunt", hunt_id, access)}
 
 
@@ -2263,7 +2282,7 @@ def lootsplit_upload(body: UploadIn, access: dict = Depends(require_session)):
 
 # ------------------------------------------------------------------ 0.20.0: local da hunt, Input Analyser e sessões da PT
 PLACE_EDIT_LIMIT = 2  # trocas do local depois de definido; a primeira escolha não conta
-PLACE_LOCKED = "Para alterar novamente entre em contato com o administrador."
+PLACE_LOCKED = "Para alterar novamente, entre em contato com o administrador."
 INPUT_ONLY_HARDCORE = "O Player Novato não compartilha o Input Analyser. Troque o tipo de player em ⚙️ Configurações."
 SESSION_NOT_NOVATO = "O Player Novato não compartilha a sessão. Troque o tipo de player em ⚙️ Configurações."
 INPUT_LOCKED = "Esse Input Analyser já foi salvo e não pode ser editado."
@@ -5207,6 +5226,26 @@ def boss_hunt_rules(hunt_id: int, body: RulesIn, access: dict = Depends(require_
 def boss_hunt_paid(hunt_id: int, body: PaidIn, access: dict = Depends(require_session)):
     _require_boss_member(hunt_id, access)
     return _set_paid("boss", hunt_id, body, access)
+
+
+@app.post("/api/bosses/hunt/{hunt_id}/input")
+def boss_hunt_input(hunt_id: int, body: MemberRawIn, access: dict = Depends(require_session)):
+    """0.36.7: Input Analyser de um membro da PT na luta de boss (só Player Hardcore). Salvou, não edita."""
+    _require_type(access, _sharing_types(), INPUT_ONLY_HARDCORE)
+    _require_boss_member(hunt_id, access)
+    h = _load_hunt("boss", hunt_id)
+    require_uploader(body.nickname, access)
+    got = _party_char(h["players"], body.nickname, access)
+    if got is None:
+        raise HTTPException(403, {"message": NOT_IN_PARTY_HUNT, "hint": "Use o personagem que estava na PT."})
+    name = got[0]
+    data = _parse_input(body.raw_text)
+    peers = [i["total"] for i in store.inputs_for("boss", [hunt_id])[hunt_id] if name_key(i["name"]) != name_key(name)]
+    _check_low_input(data, h.get("duration_seconds"), peers, body.confirm)
+    row, created = store.add_input("boss", hunt_id, name, data, access["key"])
+    if not created:
+        raise HTTPException(409, INPUT_LOCKED)
+    return {"input": _input_view(row), "hunt": _hunt_payload("boss", hunt_id, access)}
 
 
 @app.delete("/api/bosses/hunt/{hunt_id}")

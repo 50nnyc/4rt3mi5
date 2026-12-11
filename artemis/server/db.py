@@ -3166,7 +3166,7 @@ class Store:
     # ------------------------------------------------------------------ 0.20.0: Input Analyser e sessões da PT
     def add_input(self, kind: str, ref_id: int, name: str, data: dict, uploader_key: str) -> tuple[dict, bool]:
         """Guarda o Input Analyser. Já existe um desse personagem ali? Devolve o salvo (não dá para editar)."""
-        assert kind in ("solo", "hunt")
+        assert kind in ("solo", "hunt", "boss")  # 0.36.7: lootsplit de bosses também
         with self._lock:
             row = self._conn.execute("SELECT * FROM damage_inputs WHERE kind = ? AND ref_id = ? AND name_key = ?",
                                      (kind, ref_id, name_key(name))).fetchone()
@@ -3338,6 +3338,7 @@ class Store:
         with self._lock:
             if table == "boss_hunts":  # as sessões continuam, só perdem o vínculo com a party
                 self._conn.execute("UPDATE boss_sessions SET boss_hunt_id = NULL WHERE boss_hunt_id = ?", (row_id,))
+                self._conn.execute("DELETE FROM damage_inputs WHERE kind = 'boss' AND ref_id = ?", (row_id,))  # 0.36.7
                 self._forget_split("boss", row_id)
             ref = "hunt" if table == "boss_hunts" else "session"  # 0.23.0: o cofre da rotação vai junto
             for (did,) in self._conn.execute("SELECT id FROM vault_drops WHERE ref_kind = ? AND ref_id = ?", (ref, row_id)).fetchall():

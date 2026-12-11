@@ -1,6 +1,27 @@
 {
   "releases": [
     {
+      "version": "0.36.7",
+      "date": "2026-12-11",
+      "title": "Substitutos, cards de hunt e bosses",
+      "changes": [
+        "🔁 Substituições do lootsplit: qualquer personagem da sua conta agora tem a opção \"⭐ no lugar de <seu main>\", mesmo sem estar cadastrado antes. Ao salvar, ele entra sozinho em 🔁 Meus substitutos.",
+        "📜 Minhas hunts: o seu Hunt Analyser de cada hunt agora fica dentro do card da própria hunt, e o \"📎 Compartilhado pela PT\" com o botão de juntar sobe para logo abaixo do resumo. Ao rolar a página, não dá mais para confundir de qual hunt é cada um.",
+        "📍 A janela aberta pelo botão de um card (juntar o Hunt Analyser, o Input Analyser ou o local) mostra no topo de qual hunt se trata: local, data, duração e jogadores.",
+        "🛡️ Lootsplit de bosses: agora cada um da PT junta o seu Input Analyser da luta, e todos da PT veem quanto apanharam, o elemento e quem mais bateu.",
+        "✍️ Revisão de ortografia e concordância nos 8 idiomas do site e nas Novidades, com um revisor para cada idioma."
+      ],
+      "tr": {
+        "en": { "title": "Substitutes, hunt cards and bosses", "changes": ["🔁 Lootsplit substitutions: any character on your account now has the \"⭐ in place of <your main>\" option, even without being registered first. When you save, it's added to 🔁 My substitutes automatically.", "📜 My hunts: your Hunt Analyser for each hunt now sits inside that hunt's own card, and \"📎 Shared by the party\" with the add button moved right below the summary. Scrolling the page no longer mixes up which hunt each one belongs to.", "📍 The window opened from a card's button (adding the Hunt Analyser, the Input Analyser or the place) shows at the top which hunt it is: place, date, duration and players.", "🛡️ Boss lootsplit: each party member can now add their Input Analyser for the fight, and the whole party sees how much damage they took, the element and who hit the most.", "✍️ Spelling and agreement review in the site's 8 languages and in the release notes, with one reviewer per language."] },
+        "es": { "title": "Sustitutos, tarjetas de hunt y bosses", "changes": ["🔁 Sustituciones del lootsplit: cualquier personaje de tu cuenta ahora tiene la opción \"⭐ en lugar de <tu main>\", aunque no esté registrado antes. Al guardar, entra automáticamente en 🔁 Mis sustitutos.", "📜 Mis hunts: tu Hunt Analyser de cada hunt ahora está dentro de la tarjeta de esa hunt, y \"📎 Compartido por la PT\" con el botón para agregar sube justo debajo del resumen. Al desplazarte, ya no se confunde de qué hunt es cada uno.", "📍 La ventana abierta desde el botón de una tarjeta (agregar el Hunt Analyser, el Input Analyser o el lugar) muestra arriba de qué hunt se trata: lugar, fecha, duración y jugadores.", "🛡️ Lootsplit de bosses: ahora cada uno de la PT agrega su Input Analyser de la pelea, y toda la PT ve cuánto daño recibió, el elemento y quién golpeó más.", "✍️ Revisión de ortografía y concordancia en los 8 idiomas del sitio y en las Novedades, con un revisor por idioma."] },
+        "ja": { "title": "サブキャラ、huntカード、ボス", "changes": ["🔁 lootsplitの交代：アカウントのどのキャラにも「⭐ <メイン>の代わり」の選択肢が表示されます（事前登録は不要）。保存すると自動で🔁 自分のサブキャラに追加されます。", "📜 自分のhunt：各huntの自分のHunt Analyserがそのhuntのカード内に入り、追加ボタンのある「📎 パーティーの共有」も概要のすぐ下に移りました。スクロールしても、どのhuntのものか迷いません。", "📍 カードのボタンから開くウィンドウ（Hunt Analyser・Input Analyser・場所の追加）の上部に、どのhuntか（場所・日付・時間・人数）を表示します。", "🛡️ ボスのlootsplit：パーティーの各自が戦闘のInput Analyserを追加できるようになりました。パーティー全員が受けたダメージ、属性、最も攻撃した相手を見られます。", "✍️ サイトの8言語とお知らせのスペルと文法を、言語ごとのレビュー担当が見直しました。"] },
+        "de": { "title": "Ersatz, Hunt-Karten und Bosse", "changes": ["🔁 Lootsplit-Ersatz: Jeder Charakter deines Kontos hat jetzt die Option \"⭐ anstelle von <deinem Main>\", auch ohne vorherige Eintragung. Beim Speichern landet er automatisch unter 🔁 Meine Ersatzspieler.", "📜 Meine Hunts: Dein Hunt Analyser jeder Hunt steht jetzt in der Karte dieser Hunt, und \"📎 Von der Party geteilt\" mit dem Hinzufügen-Button ist direkt unter die Zusammenfassung gerückt. Beim Scrollen verwechselt man nicht mehr, zu welcher Hunt etwas gehört.", "📍 Das Fenster, das über den Button einer Karte geöffnet wird (Hunt Analyser, Input Analyser oder Ort hinzufügen), zeigt oben, um welche Hunt es geht: Ort, Datum, Dauer und Spieler.", "🛡️ Boss-Lootsplit: Jedes Party-Mitglied kann jetzt seinen Input Analyser des Kampfes hinzufügen, und die ganze Party sieht, wie viel Schaden sie bekommen hat, das Element und wer am meisten getroffen hat.", "✍️ Rechtschreib- und Grammatikprüfung in den 8 Sprachen der Seite und in den Neuigkeiten, mit einem Prüfer pro Sprache."] },
+        "pl": { "title": "Zastępstwa, karty huntów i bossy", "changes": ["🔁 Zastępstwa w lootsplicie: każda postać z twojego konta ma teraz opcję \"⭐ za <twój main>\", nawet bez wcześniejszego dodania. Po zapisaniu trafia automatycznie do 🔁 Moich zastępstw.", "📜 Moje hunty: twój Hunt Analyser z każdego huntu jest teraz w karcie tego huntu, a \"📎 Udostępnione przez drużynę\" z przyciskiem dodawania jest tuż pod podsumowaniem. Przewijając stronę, nie da się już pomylić, do którego huntu co należy.", "📍 Okno otwierane przyciskiem z karty (dodanie Hunt Analysera, Input Analysera lub miejsca) pokazuje u góry, o który hunt chodzi: miejsce, datę, czas trwania i graczy.", "🛡️ Lootsplit bossów: każdy z drużyny może teraz dodać swój Input Analyser z walki, a cała drużyna widzi, ile obrażeń otrzymał, żywioł i kto bił najmocniej.", "✍️ Przegląd pisowni i odmiany w 8 językach strony i w Nowościach, z osobnym recenzentem dla każdego języka."] },
+        "fr": { "title": "Remplaçants, cartes de hunt et boss", "changes": ["🔁 Remplacements du lootsplit : tout personnage de votre compte a maintenant l'option « ⭐ à la place de <votre main> », même sans être inscrit avant. À l'enregistrement, il est ajouté automatiquement à 🔁 Mes remplaçants.", "📜 Mes hunts : votre Hunt Analyser de chaque hunt est maintenant dans la carte de cette hunt, et « 📎 Partagé par la PT » avec le bouton d'ajout est remonté juste sous le résumé. En faisant défiler la page, on ne confond plus à quelle hunt appartient chaque élément.", "📍 La fenêtre ouverte depuis le bouton d'une carte (ajouter le Hunt Analyser, l'Input Analyser ou le lieu) indique en haut de quelle hunt il s'agit : lieu, date, durée et joueurs.", "🛡️ Lootsplit de boss : chaque membre de la PT peut maintenant ajouter son Input Analyser du combat, et toute la PT voit combien de dégâts il a reçus, l'élément et qui a frappé le plus.", "✍️ Relecture de l'orthographe et des accords dans les 8 langues du site et dans les nouveautés, avec un relecteur par langue."] },
+        "ru": { "title": "Замены, карточки охот и боссы", "changes": ["🔁 Замены в лутсплите: у любого персонажа вашего аккаунта теперь есть вариант «⭐ вместо <ваш мейн>», даже без предварительной регистрации. При сохранении он автоматически попадает в 🔁 Мои замены.", "📜 Мои охоты: ваш Hunt Analyser каждой охоты теперь внутри карточки этой охоты, а «📎 Общее в пати» с кнопкой добавления поднялось сразу под сводку. При прокрутке страницы больше не путаешь, к какой охоте что относится.", "📍 Окно, открытое кнопкой карточки (добавить Hunt Analyser, Input Analyser или место), сверху показывает, о какой охоте речь: место, дата, длительность и игроки.", "🛡️ Лутсплит боссов: каждый участник пати теперь может добавить свой Input Analyser боя, и вся пати видит, сколько урона он получил, стихию и кто бил сильнее всего.", "✍️ Проверка орфографии и согласования на 8 языках сайта и в новостях — отдельный проверяющий для каждого языка."] }
+      }
+    },
+    {
       "version": "0.36.6",
       "date": "2026-12-10",
       "title": "O que os CMs estão falando",
@@ -14,9 +35,9 @@
       "tr": {
         "en": { "title": "What the CMs are saying", "changes": ["💬 What are the CMs saying? now shows what the Community Managers wrote on the tibia.com forum: each thread groups the posts in conversation order, with who wrote, when, whether it was edited and the link to the original post. The text comes in your language.", "🏷️ Each post gets topic badges (🐞 bug fix, ⚔️ update, 🎉 event, ⚖️ rules, 🛠️ maintenance, 📢 News Ticker), with filters by topic, period and search.", "📰 When the thread is about a news item, both are linked: the thread shows the news, and the news shows \"💬 The CMs commented on this\", which goes straight to the posts.", "🔔 Home tells you how many new CM posts arrived since your last visit, and the 📋 week's summary is ready to paste on your guild's Discord.", "🔎 The news archive search (period, categories, types and search) moved to 📰 Tibia News, next to the latest news."] },
         "es": { "title": "Lo que dicen los CMs", "changes": ["💬 ¿Qué están diciendo los CMs? ahora muestra lo que los Community Managers escribieron en el foro de tibia.com: cada tema reúne los mensajes en orden de conversación, con quién escribió, cuándo, si fue editado y el enlace al mensaje original. El texto viene en tu idioma.", "🏷️ Cada mensaje recibe sellos de tema (🐞 corrección de bug, ⚔️ actualización, 🎉 evento, ⚖️ reglas, 🛠️ mantenimiento, 📢 News Ticker), con filtro por tema, período y búsqueda.", "📰 Cuando el tema es de una noticia, ambos se vinculan: el tema muestra la noticia y la noticia muestra \"💬 Los CMs comentaron esto\", que lleva directo a los mensajes.", "🔔 El Inicio avisa cuántos mensajes nuevos de los CMs llegaron desde tu última visita, y el 📋 resumen de la semana queda listo para pegar en el Discord de la guild.", "🔎 La búsqueda en el archivo de noticias (período, categorías, tipos y búsqueda) pasó a 📰 Novedades de Tibia, junto a las últimas noticias."] },
-        "ja": { "title": "CMの発言", "changes": ["💬「CMは何を話している？」で、コミュニティマネージャーがtibia.comのフォーラムに書いた内容を表示します。スレッドごとに会話順で、投稿者、日時、編集の有無、元の投稿へのリンク付き。本文はあなたの言語で表示されます。", "🏷️ 各投稿に話題のバッジ（🐞 バグ修正、⚔️ アップデート、🎉 イベント、⚖️ ルール、🛠️ メンテナンス、📢 News Ticker）が付き、話題・期間・検索で絞り込めます。", "📰 スレッドがニュースに関するものなら両方がつながります。スレッドにニュースが表示され、ニュースには「💬 CMがこれにコメント」が表示されて投稿へ直接移動できます。", "🔔 ホームで前回の訪問以降のCMの新しい投稿数をお知らせし、📋 今週のまとめはギルドのDiscordにそのまま貼れます。", "🔎 ニュースアーカイブの検索（期間・カテゴリー・種類・検索）は最新ニュースと一緒に📰 Tibiaのニュースへ移動しました。"] },
+        "ja": { "title": "CMの発言", "changes": ["💬「CMは何と言っている？」で、コミュニティマネージャーがtibia.comのフォーラムに書いた内容を表示します。スレッドごとに会話順で、投稿者、日時、編集の有無、元の投稿へのリンク付き。本文はあなたの言語で表示されます。", "🏷️ 各投稿に話題のバッジ（🐞 バグ修正、⚔️ アップデート、🎉 イベント、⚖️ ルール、🛠️ メンテナンス、📢 News Ticker）が付き、話題・期間・検索で絞り込めます。", "📰 スレッドがニュースに関するものなら両方がつながります。スレッドにニュースが表示され、ニュースには「💬 CMがこれにコメント」が表示されて投稿へ直接移動できます。", "🔔 ホームで前回の訪問以降のCMの新しい投稿数をお知らせし、📋 今週のまとめはギルドのDiscordにそのまま貼れます。", "🔎 ニュースアーカイブの検索（期間・カテゴリー・種類・検索）は最新ニュースと一緒に📰 Tibiaのニュースへ移動しました。"] },
         "de": { "title": "Was die CMs sagen", "changes": ["💬 Was sagen die CMs? zeigt jetzt, was die Community Manager im tibia.com-Forum geschrieben haben: Jedes Thema fasst die Beiträge in Gesprächsreihenfolge zusammen, mit Autor, Zeit, ob bearbeitet und dem Link zum Originalbeitrag. Der Text kommt in deiner Sprache.", "🏷️ Jeder Beitrag bekommt Themen-Abzeichen (🐞 Fehlerbehebung, ⚔️ Update, 🎉 Event, ⚖️ Regeln, 🛠️ Wartung, 📢 News Ticker), mit Filter nach Thema, Zeitraum und Suche.", "📰 Gehört das Thema zu einer News, werden beide verknüpft: Das Thema zeigt die News, und die News zeigt \"💬 Die CMs haben das kommentiert\", das direkt zu den Beiträgen führt.", "🔔 Die Startseite zeigt, wie viele neue CM-Beiträge seit deinem letzten Besuch gekommen sind, und die 📋 Wochenzusammenfassung ist bereit für den Discord deiner Gilde.", "🔎 Die Suche im News-Archiv (Zeitraum, Kategorien, Typen und Suche) ist zu 📰 Tibia-News gewandert, neben die neuesten News."] },
-        "pl": { "title": "Co mówią CM", "changes": ["💬 Co mówią CM? pokazuje teraz, co Community Managerowie napisali na forum tibia.com: każdy wątek zbiera wpisy w kolejności rozmowy, z autorem, czasem, informacją o edycji i linkiem do oryginalnego wpisu. Tekst jest w Twoim języku.", "🏷️ Każdy wpis dostaje odznaki tematu (🐞 poprawka błędu, ⚔️ aktualizacja, 🎉 wydarzenie, ⚖️ zasady, 🛠️ konserwacja, 📢 News Ticker), z filtrem po temacie, okresie i wyszukiwaniem.", "📰 Gdy wątek dotyczy wiadomości, oba się łączą: wątek pokazuje wiadomość, a wiadomość pokazuje \"💬 CM to skomentowali\", co prowadzi prosto do wpisów.", "🔔 Strona główna mówi, ile nowych wpisów CM pojawiło się od Twojej ostatniej wizyty, a 📋 podsumowanie tygodnia jest gotowe do wklejenia na Discordzie gildii.", "🔎 Wyszukiwanie w archiwum wiadomości (okres, kategorie, typy i wyszukiwanie) przeniesiono do 📰 Wiadomości z Tibii, obok najnowszych wiadomości."] },
+        "pl": { "title": "Co mówią CM", "changes": ["💬 Co mówią CM? pokazuje teraz, co Community Managerowie napisali na forum tibia.com: każdy wątek zbiera wpisy w kolejności rozmowy, z autorem, czasem, informacją o edycji i linkiem do oryginalnego wpisu. Tekst jest w twoim języku.", "🏷️ Każdy wpis dostaje odznaki tematu (🐞 poprawka błędu, ⚔️ aktualizacja, 🎉 wydarzenie, ⚖️ zasady, 🛠️ konserwacja, 📢 News Ticker), z filtrem po temacie, okresie i wyszukiwaniem.", "📰 Gdy wątek dotyczy wiadomości, oba się łączą: wątek pokazuje wiadomość, a wiadomość pokazuje \"💬 CM to skomentowali\", co prowadzi prosto do wpisów.", "🔔 Strona główna mówi, ile nowych wpisów CM pojawiło się od twojej ostatniej wizyty, a 📋 podsumowanie tygodnia jest gotowe do wklejenia na Discordzie gildii.", "🔎 Wyszukiwanie w archiwum wiadomości (okres, kategorie, typy i wyszukiwanie) przeniesiono do 📰 Wiadomości z Tibii, obok najnowszych wiadomości."] },
         "fr": { "title": "Ce que disent les CM", "changes": ["💬 Que disent les CM ? montre maintenant ce que les Community Managers ont écrit sur le forum de tibia.com : chaque sujet regroupe les messages dans l'ordre de la conversation, avec l'auteur, la date, s'il a été modifié et le lien vers le message d'origine. Le texte est dans votre langue.", "🏷️ Chaque message reçoit des badges de sujet (🐞 correction de bug, ⚔️ mise à jour, 🎉 événement, ⚖️ règles, 🛠️ maintenance, 📢 News Ticker), avec filtre par sujet, période et recherche.", "📰 Quand le sujet porte sur une actualité, les deux sont liés : le sujet affiche l'actualité, et l'actualité affiche « 💬 Les CM ont commenté ceci », qui mène directement aux messages.", "🔔 L'accueil indique combien de nouveaux messages des CM sont arrivés depuis votre dernière visite, et le 📋 résumé de la semaine est prêt à coller sur le Discord de la guilde.", "🔎 La recherche dans les archives (période, catégories, types et recherche) est passée dans 📰 Actualités de Tibia, à côté des dernières actualités."] },
         "ru": { "title": "Что говорят CM", "changes": ["💬 «Что говорят CM?» теперь показывает, что комьюнити-менеджеры написали на форуме tibia.com: каждая тема собирает сообщения в порядке разговора, с автором, временем, отметкой о правке и ссылкой на оригинал. Текст — на вашем языке.", "🏷️ У каждого сообщения есть значки темы (🐞 исправление бага, ⚔️ обновление, 🎉 событие, ⚖️ правила, 🛠️ обслуживание, 📢 News Ticker) с фильтром по теме, периоду и поиском.", "📰 Если тема про новость, они связаны: тема показывает новость, а новость — «💬 CM прокомментировали это», что ведёт прямо к сообщениям.", "🔔 Главная сообщает, сколько новых сообщений CM появилось с вашего последнего визита, а 📋 итоги недели готовы для Discord гильдии.", "🔎 Поиск по архиву новостей (период, категории, типы и поиск) переехал в 📰 Новости Tibia, рядом с последними новостями."] }
       }
@@ -29,18 +50,18 @@
         "🎨 Card personalizável: ao abrir o card, um painel de filtros escolhe o que aparece. A prévia muda na hora, e as escolhas ficam guardadas no aparelho, uma para cada tipo de card. O nome da hunt e a marca do 4rt3mi5 (com o endereço do site) ficam sempre.",
         "⏱️ Tempo total ou sem pausa; ✨ XP e Raw, só XP ou só Raw, com ou sem por hora; 💰 lucro completo (bruto, gasto invisível e líquido), só líquido, só bruto ou escondido, com ou sem por hora, mais loot e supplies e o balance do Tibia.",
         "📌 Você escolhe o número em destaque (lucro, lucro/h, XP, XP/h; na party: cada um, minha parte, lucro da PT ou meu XP). O que está em destaque não se repete embaixo.",
-        "👥 Na party: quantos aparecem em Quem fez o quê e o que mostrar de cada um (dano, cura, balance, XP/h, lucro), os totais da PT e Quem paga quem. Na sessão solo: dano e cura, itens que mais renderam e mais mortos (0, 3 ou 5).",
+        "👥 Na party: quantos aparecem em Quem fez o quê e o que mostrar de cada um (dano, cura, balance, XP/h, lucro), os totais da PT e Quem paga a quem. Na sessão solo: dano e cura, itens que mais renderam e mais mortos (0, 3 ou 5).",
         "🖼️ Visual novo, com 3 formatos (feed 4:5, quadrado e story 9:16) e 4 temas (Ouro, Arcano, Gelo e Esmeralda). O card se ajusta ao espaço e avisa quando algo não coube.",
         "📱 No celular, a prévia fica presa no alto enquanto os filtros rolam embaixo.", "↩️ O botão voltar do celular fecha o card sem trocar a página. Compartilhar mostra \"Preparando a imagem…\" enquanto a imagem é feita e não dispara duas vezes, e o card avisa quando tudo está desligado."
       ],
       "tr": {
         "en": { "title": "Customizable card", "changes": ["🎨 Customizable card: when you open the card, a filter panel chooses what shows up. The preview changes right away, and your choices are saved on the device, one for each card type. The hunt name and the 4rt3mi5 brand (with the site address) always stay.", "⏱️ Total time or without breaks; ✨ XP and Raw, XP only or Raw only, with or without per hour; 💰 full profit (gross, hidden cost and net), net only, gross only or hidden, with or without per hour, plus loot and supplies and the Tibia balance.", "📌 You choose the highlighted number (profit, profit/h, XP, XP/h; in a party: each, my share, party profit or my XP). What is highlighted isn't repeated below.", "👥 In a party: how many show in Who did what and what to show for each (damage, healing, balance, XP/h, profit), party totals and Who pays whom. In a solo session: damage and healing, most profitable items and most killed (0, 3 or 5).", "🖼️ New look, with 3 formats (feed 4:5, square and story 9:16) and 4 themes (Gold, Arcane, Ice and Emerald). The card fits the space and tells you when something didn't fit.", "📱 On phones, the preview stays at the top while the filters scroll below.", "↩️ The phone's back button closes the card without changing the page. Share shows \"Preparing the image…\" while the image is made and doesn't fire twice, and the card tells you when everything is turned off."] },
         "es": { "title": "Tarjeta personalizable", "changes": ["🎨 Tarjeta personalizable: al abrir la tarjeta, un panel de filtros elige lo que aparece. La vista previa cambia al instante, y tus elecciones se guardan en el dispositivo, una para cada tipo de tarjeta. El nombre de la hunt y la marca de 4rt3mi5 (con la dirección del sitio) siempre quedan.", "⏱️ Tiempo total o sin pausa; ✨ XP y Raw, solo XP o solo Raw, con o sin por hora; 💰 ganancia completa (bruta, gasto invisible y neta), solo neta, solo bruta u oculta, con o sin por hora, además de loot y supplies y el balance de Tibia.", "📌 Tú eliges el número destacado (ganancia, ganancia/h, XP, XP/h; en party: cada uno, mi parte, ganancia de la PT o mi XP). Lo destacado no se repite abajo.", "👥 En party: cuántos aparecen en Quién hizo qué y qué mostrar de cada uno (daño, curación, balance, XP/h, ganancia), los totales de la PT y Quién paga a quién. En la sesión solo: daño y curación, ítems que más rindieron y más matados (0, 3 o 5).", "🖼️ Nuevo estilo, con 3 formatos (feed 4:5, cuadrado y story 9:16) y 4 temas (Oro, Arcano, Hielo y Esmeralda). La tarjeta se ajusta al espacio y avisa cuando algo no cupo.", "📱 En el celular, la vista previa queda fija arriba mientras los filtros se desplazan abajo.", "↩️ El botón atrás del celular cierra la tarjeta sin cambiar de página. Compartir muestra \"Preparando la imagen…\" mientras se hace la imagen y no se dispara dos veces, y la tarjeta avisa cuando todo está desactivado."] },
-        "ja": { "title": "カスタマイズできるカード", "changes": ["🎨 カスタマイズできるカード：カードを開くとフィルターパネルで表示内容を選べます。プレビューはすぐ変わり、選択はカードの種類ごとに端末に保存されます。huntの名前と4rt3mi5のロゴ（サイトのアドレス付き）は常に表示されます。", "⏱️ 合計時間または休憩なしの時間；✨ XPとRaw、XPのみ、Rawのみ（1時間あたりの表示あり・なし）；💰 利益のすべて（総額・見えないコスト・純額）、純額のみ、総額のみ、非表示（1時間あたりあり・なし）、ルートと消耗品、Tibiaのバランス。", "📌 強調する数値を選べます（利益、利益/h、XP、XP/h。パーティーでは1人あたり、自分の取り分、パーティーの利益、自分のXP）。強調した数値は下で繰り返しません。", "👥 パーティー：「誰が何をしたか」の人数と各自の表示内容（ダメージ、回復、バランス、XP/h、利益）、パーティーの合計、誰が誰に払うか。ソロセッション：ダメージと回復、稼いだアイテム、討伐数トップ（0・3・5）。", "🖼️ 新しいデザイン：3つの形式（フィード4:5、正方形、ストーリー9:16）と4つのテーマ（ゴールド、アルカナ、アイス、エメラルド）。カードは空間に合わせて調整され、入りきらない時はお知らせします。", "📱 スマホでは、フィルターを下にスクロールしている間もプレビューが上に固定されます。", "↩️ スマホの戻るボタンでページを変えずにカードを閉じます。共有は画像の作成中「画像を準備中…」と表示し、二重に実行されません。すべてオフのときはカードがお知らせします。"] },
+        "ja": { "title": "カスタマイズできるカード", "changes": ["🎨 カスタマイズできるカード：カードを開くとフィルターパネルで表示内容を選べます。プレビューはすぐ変わり、選択はカードの種類ごとに端末に保存されます。huntの名前と4rt3mi5のロゴ（サイトのアドレス付き）は常に表示されます。", "⏱️ 合計時間または休憩なしの時間；✨ XPとRaw、XPのみ、Rawのみ（1時間あたりの表示あり・なし）；💰 利益のすべて（総額・見えないコスト・純額）、純額のみ、総額のみ、非表示（1時間あたりあり・なし）、LootとSupplies、TibiaのBalance。", "📌 強調する数値を選べます（利益、利益/h、XP、XP/h。パーティーでは1人あたり、自分の取り分、パーティーの利益、自分のXP）。強調した数値は下で繰り返しません。", "👥 パーティー：「誰が何をしたか」の人数と各自の表示内容（ダメージ、回復、Balance、XP/h、利益）、パーティーの合計、誰が誰に払うか。ソロセッション：ダメージと回復、稼いだアイテム、討伐数トップ（0・3・5）。", "🖼️ 新しいデザイン：3つの形式（フィード4:5、正方形、ストーリー9:16）と4つのテーマ（ゴールド、アルカナ、アイス、エメラルド）。カードは空間に合わせて調整され、入りきらない時はお知らせします。", "📱 スマホでは、フィルターを下にスクロールしている間もプレビューが上に固定されます。", "↩️ スマホの戻るボタンでページを変えずにカードを閉じます。共有は画像の作成中「画像を準備中…」と表示し、二重に実行されません。すべてオフのときはカードがお知らせします。"] },
         "de": { "title": "Anpassbare Karte", "changes": ["🎨 Anpassbare Karte: Beim Öffnen der Karte wählt ein Filter-Panel, was erscheint. Die Vorschau ändert sich sofort, und deine Auswahl wird auf dem Gerät gespeichert, je eine pro Kartentyp. Der Hunt-Name und die 4rt3mi5-Marke (mit der Adresse der Seite) bleiben immer.", "⏱️ Gesamtzeit oder ohne Pause; ✨ XP und Raw, nur XP oder nur Raw, mit oder ohne pro Stunde; 💰 kompletter Gewinn (brutto, versteckte Kosten und netto), nur netto, nur brutto oder ausgeblendet, mit oder ohne pro Stunde, dazu Loot und Supplies und die Tibia-Balance.", "📌 Du wählst die hervorgehobene Zahl (Gewinn, Gewinn/h, XP, XP/h; in der Party: pro Kopf, mein Anteil, Party-Gewinn oder meine XP). Was hervorgehoben ist, wird unten nicht wiederholt.", "👥 In der Party: wie viele unter Wer hat was gemacht erscheinen und was von jedem (Schaden, Heilung, Balance, XP/h, Gewinn), die Party-Summen und Wer zahlt wem. In der Solo-Session: Schaden und Heilung, ertragreichste Items und am meisten getötet (0, 3 oder 5).", "🖼️ Neues Aussehen mit 3 Formaten (Feed 4:5, Quadrat und Story 9:16) und 4 Designs (Gold, Arkan, Eis und Smaragd). Die Karte passt sich dem Platz an und sagt Bescheid, wenn etwas nicht passt.", "📱 Auf dem Handy bleibt die Vorschau oben, während die Filter darunter scrollen.", "↩️ Die Zurück-Taste des Handys schließt die Karte, ohne die Seite zu wechseln. Teilen zeigt \"Bild wird vorbereitet…\", solange das Bild entsteht, und löst nicht doppelt aus; die Karte sagt Bescheid, wenn alles ausgeschaltet ist."] },
         "pl": { "title": "Karta do dostosowania", "changes": ["🎨 Karta do dostosowania: po otwarciu karty panel filtrów wybiera, co się pojawi. Podgląd zmienia się od razu, a wybory zapisują się na urządzeniu, osobno dla każdego typu karty. Nazwa huntu i znak 4rt3mi5 (z adresem strony) zostają zawsze.", "⏱️ Czas całkowity lub bez przerw; ✨ XP i Raw, tylko XP lub tylko Raw, z lub bez na godzinę; 💰 pełny zysk (brutto, ukryty koszt i netto), tylko netto, tylko brutto lub ukryty, z lub bez na godzinę, do tego loot i zapasy oraz balance z Tibii.", "📌 Wybierasz wyróżnioną liczbę (zysk, zysk/h, XP, XP/h; w party: na osobę, moja część, zysk party lub moje XP). To, co wyróżnione, nie powtarza się niżej.", "👥 W party: ile osób pokazać w Kto co zrobił i co pokazać o każdej (obrażenia, leczenie, balance, XP/h, zysk), sumy party i Kto płaci komu. W sesji solo: obrażenia i leczenie, najbardziej opłacalne przedmioty i najczęściej zabijane (0, 3 lub 5).", "🖼️ Nowy wygląd z 3 formatami (feed 4:5, kwadrat i story 9:16) i 4 motywami (Złoto, Arkana, Lód i Szmaragd). Karta dopasowuje się do miejsca i mówi, gdy coś się nie zmieściło.", "📱 Na telefonie podgląd zostaje u góry, a filtry przewijają się poniżej.", "↩️ Przycisk wstecz w telefonie zamyka kartę bez zmiany strony. Udostępnij pokazuje \"Przygotowuję obraz…\" podczas tworzenia obrazu i nie uruchamia się dwa razy, a karta informuje, gdy wszystko jest wyłączone."] },
-        "fr": { "title": "Carte personnalisable", "changes": ["🎨 Carte personnalisable : à l'ouverture de la carte, un panneau de filtres choisit ce qui apparaît. L'aperçu change tout de suite, et vos choix sont enregistrés sur l'appareil, un pour chaque type de carte. Le nom de la hunt et la marque 4rt3mi5 (avec l'adresse du site) restent toujours.", "⏱️ Temps total ou sans pause ; ✨ XP et Raw, XP seulement ou Raw seulement, avec ou sans par heure ; 💰 profit complet (brut, coût invisible et net), net seulement, brut seulement ou masqué, avec ou sans par heure, plus le loot et les supplies et le balance de Tibia.", "📌 Vous choisissez le chiffre mis en avant (profit, profit/h, XP, XP/h ; en PT : chacun, ma part, profit de la PT ou mon XP). Ce qui est mis en avant n'est pas répété en dessous.", "👥 En PT : combien apparaissent dans Qui a fait quoi et quoi montrer pour chacun (dégâts, soins, balance, XP/h, profit), les totaux de la PT et Qui paie qui. En session solo : dégâts et soins, objets les plus rentables et les plus tués (0, 3 ou 5).", "🖼️ Nouveau style, avec 3 formats (feed 4:5, carré et story 9:16) et 4 thèmes (Or, Arcane, Glace et Émeraude). La carte s'adapte à l'espace et prévient quand quelque chose n'a pas tenu.", "📱 Sur téléphone, l'aperçu reste en haut pendant que les filtres défilent en dessous.", "↩️ Le bouton retour du téléphone ferme la carte sans changer de page. Partager affiche « Préparation de l'image… » pendant la création de l'image et ne se déclenche pas deux fois, et la carte prévient quand tout est désactivé."] },
-        "ru": { "title": "Настраиваемая карточка", "changes": ["🎨 Настраиваемая карточка: при открытии карточки панель фильтров выбирает, что показывать. Предпросмотр меняется сразу, а выбор сохраняется на устройстве, отдельно для каждого типа карточки. Название охоты и знак 4rt3mi5 (с адресом сайта) остаются всегда.", "⏱️ Общее время или без пауз; ✨ XP и Raw, только XP или только Raw, с часовыми значениями или без; 💰 прибыль полностью (валовая, скрытые расходы и чистая), только чистая, только валовая или скрыта, с часовыми значениями или без, плюс лут и расходники и баланс Tibia.", "📌 Вы выбираете главное число (прибыль, прибыль/ч, XP, XP/ч; в пати: каждому, моя доля, прибыль пати или мой опыт). Главное число ниже не повторяется.", "👥 В пати: сколько человек показывать в «Кто что сделал» и что о каждом (урон, лечение, баланс, XP/ч, прибыль), итоги пати и «Кто кому платит». В соло-сессии: урон и лечение, самые прибыльные предметы и больше всего убитых (0, 3 или 5).", "🖼️ Новый вид: 3 формата (лента 4:5, квадрат и сторис 9:16) и 4 темы (Золото, Аркана, Лёд и Изумруд). Карточка подстраивается под место и предупреждает, если что-то не поместилось.", "📱 На телефоне предпросмотр остаётся наверху, пока фильтры прокручиваются ниже.", "↩️ Кнопка «назад» на телефоне закрывает карточку, не меняя страницу. «Поделиться» показывает «Готовим изображение…», пока оно создаётся, и не срабатывает дважды, а карточка предупреждает, когда всё выключено."] }
+        "fr": { "title": "Carte personnalisable", "changes": ["🎨 Carte personnalisable : à l'ouverture de la carte, un panneau de filtres choisit ce qui apparaît. L'aperçu change tout de suite, et vos choix sont enregistrés sur l'appareil, un pour chaque type de carte. Le nom de la hunt et la marque 4rt3mi5 (avec l'adresse du site) restent toujours.", "⏱️ Temps total ou sans pause ; ✨ XP et Raw, XP seulement ou Raw seulement, avec ou sans par heure ; 💰 profit complet (brut, coût invisible et net), net seulement, brut seulement ou masqué, avec ou sans par heure, plus le loot et les supplies et la balance de Tibia.", "📌 Vous choisissez le chiffre mis en avant (profit, profit/h, XP, XP/h ; en PT : chacun, ma part, profit de la PT ou mon XP). Ce qui est mis en avant n'est pas répété en dessous.", "👥 En PT : combien apparaissent dans Qui a fait quoi et quoi montrer pour chacun (dégâts, soins, balance, XP/h, profit), les totaux de la PT et Qui paie qui. En session solo : dégâts et soins, objets les plus rentables et les plus tués (0, 3 ou 5).", "🖼️ Nouveau style, avec 3 formats (feed 4:5, carré et story 9:16) et 4 thèmes (Or, Arcane, Glace et Émeraude). La carte s'adapte à l'espace et prévient quand quelque chose n'a pas tenu.", "📱 Sur téléphone, l'aperçu reste en haut pendant que les filtres défilent en dessous.", "↩️ Le bouton retour du téléphone ferme la carte sans changer de page. Partager affiche « Préparation de l'image… » pendant la création de l'image et ne se déclenche pas deux fois, et la carte prévient quand tout est désactivé."] },
+        "ru": { "title": "Настраиваемая карточка", "changes": ["🎨 Настраиваемая карточка: при открытии карточки панель фильтров выбирает, что показывать. Предпросмотр меняется сразу, а выбор сохраняется на устройстве, отдельно для каждого типа карточки. Название охоты и знак 4rt3mi5 (с адресом сайта) остаются всегда.", "⏱️ Общее время или без пауз; ✨ XP и Raw, только XP или только Raw, с часовыми значениями или без; 💰 прибыль полностью (валовая, скрытые расходы и чистая), только чистая, только валовая или скрыта, с часовыми значениями или без, плюс лут, supplies и баланс Tibia.", "📌 Вы выбираете главное число (прибыль, прибыль/ч, XP, XP/h; в пати: каждому, моя доля, прибыль пати или мой опыт). Главное число ниже не повторяется.", "👥 В пати: сколько человек показывать в «Кто что сделал» и что о каждом (урон, лечение, баланс, XP/h, прибыль), итоги пати и «Кто кому платит». В соло-сессии: урон и лечение, самые прибыльные предметы и больше всего убитых (0, 3 или 5).", "🖼️ Новый вид: 3 формата (лента 4:5, квадрат и сторис 9:16) и 4 темы (Золото, Аркана, Лёд и Изумруд). Карточка подстраивается под место и предупреждает, если что-то не поместилось.", "📱 На телефоне предпросмотр остаётся наверху, пока фильтры прокручиваются ниже.", "↩️ Кнопка «назад» на телефоне закрывает карточку, не меняя страницу. «Поделиться» показывает «Готовим изображение…», пока оно создаётся, и не срабатывает дважды, а карточка предупреждает, когда всё выключено."] }
       }
     },
     {
@@ -60,9 +81,9 @@
         "es": { "title": "Idiomas y sin repetición", "changes": ["🌐 Cambiar de idioma ahora actualiza al instante Mis sustitutos, Informes, Mis hunts y Mis bosses. Antes, parte de los textos quedaba en portugués hasta salir y volver.", "🕐 Horas en horas y minutos: 16h45 en lugar de 16,75 h, en Mis sustitutos, Equipamiento, Informes, Metas y la comparación de hunts. La hora no tiene fracción.", "📊 Mis sustitutos sin repetición: el cuadro ⚖️ Main × sustitutos pasó a ser una barra de gp/h en cada fila del cuadro de la cuenta, con el XP/h junto al XP. La tarjeta de cada sustituto muestra solo lo que el cuadro no tiene (XP efectiva, neto con el set, en lugar de quién y lugares).", "✂️ Se va lo que no suma: \"En lugar de quién\" solo aparece cuando sustituyó a alguien, los números del lugar solo con más de un lugar, los botones Todos/nombre solo con más de un sustituto y el 🏆 no aparece en empate.", "* Las horas de la fila Cuenta llevan el * cuando son estimadas, como en las filas de los personajes.", "⚡ Mis sustitutos abre más rápido para quien tiene muchas hunts."] },
         "ja": { "title": "言語と重複の解消", "changes": ["🌐 言語を切り替えると、自分のサブキャラ、レポート、自分のhunt、自分のボスがすぐに更新されます。以前は画面を出て戻るまで一部がポルトガル語のままでした。", "🕐 時間を時と分で表示：16,75 hではなく16h45（自分のサブキャラ、装備、レポート、目標、huntの比較）。時間に小数はありません。", "📊 自分のサブキャラの重複をなくしました：⚖️ メイン×サブキャラは、アカウント表の各行のgp/hバーになり、XP/hはXPの横に表示します。各サブキャラのカードには表にない情報（実XP、セット込みの純利益、誰の代わりか、場所）だけを表示します。", "✂️ 意味のない表示を削除：「誰の代わり」は誰かの代わりに入ったときだけ、場所の数値は場所が2つ以上のときだけ、全員/名前ボタンはサブキャラが2人以上のときだけ表示し、同点では🏆を出しません。", "* アカウント行の時間も、推定のときはキャラの行と同じく*が付きます。", "⚡ huntが多い人でも自分のサブキャラが速く開きます。"] },
         "de": { "title": "Sprachen und keine Wiederholung", "changes": ["🌐 Ein Sprachwechsel aktualisiert jetzt sofort Meine Ersatzspieler, Berichte, Meine Hunts und Meine Bosse. Vorher blieb ein Teil der Texte auf Portugiesisch, bis man die Seite verließ.", "🕐 Stunden in Stunden und Minuten: 16h45 statt 16,75 h, in Meine Ersatzspieler, Ausrüstung, Berichte, Ziele und im Hunt-Vergleich. Eine Stunde hat keine Nachkommastelle.", "📊 Meine Ersatzspieler ohne Wiederholung: Die Übersicht ⚖️ Main × Ersatz wurde zu einem gp/h-Balken in jeder Zeile der Kontoübersicht, mit XP/h neben den XP. Die Karte jedes Ersatzspielers zeigt nur, was die Übersicht nicht hat (effektive XP, Netto mit Set, für wen und Orte).", "✂️ Was nichts bringt, ist weg: \"Für wen\" erscheint nur, wenn er jemanden ersetzt hat, Ortszahlen nur bei mehr als einem Ort, die Buttons Alle/Name nur bei mehr als einem Ersatz und kein 🏆 bei Gleichstand.", "* Die Stunden in der Zeile Konto bekommen das *, wenn sie geschätzt sind, wie in den Charakterzeilen.", "⚡ Meine Ersatzspieler öffnet schneller bei vielen Hunts."] },
-        "pl": { "title": "Języki i bez powtórzeń", "changes": ["🌐 Zmiana języka od razu odświeża Moje zastępstwa, Raporty, Moje hunty i Moje bossy. Wcześniej część tekstów zostawała po portugalsku, dopóki się nie wyszło i nie wróciło.", "🕐 Godziny w godzinach i minutach: 16h45 zamiast 16,75 h, w Moich zastępstwach, Ekwipunku, Raportach, Celach i w porównaniu huntów. Godzina nie ma ułamka.", "📊 Moje zastępstwa bez powtórzeń: panel ⚖️ Main × zastępstwa stał się paskiem gp/h w każdym wierszu panelu konta, z XP/h obok XP. Karta każdego zastępstwa pokazuje tylko to, czego nie ma w panelu (efektywne XP, netto z setem, za kogo i miejsca).", "✂️ Znika to, co nic nie wnosi: \"Za kogo\" pojawia się tylko, gdy kogoś zastąpił, liczby miejsca tylko przy więcej niż jednym miejscu, przyciski Wszyscy/nazwa tylko przy więcej niż jednym zastępstwie, a przy remisie nie ma 🏆.", "* Godziny w wierszu Konto dostają *, gdy są szacowane, jak w wierszach postaci.", "⚡ Moje zastępstwa otwierają się szybciej przy wielu huntach."] },
+        "pl": { "title": "Języki i bez powtórzeń", "changes": ["🌐 Zmiana języka od razu odświeża Moje zastępstwa, Raporty, Moje hunty i Moi bossowie. Wcześniej część tekstów zostawała po portugalsku, dopóki się nie wyszło i nie wróciło.", "🕐 Godziny w godzinach i minutach: 16h45 zamiast 16,75 h, w Moich zastępstwach, Wyposażeniu, Raportach, Celach i w porównaniu huntów. Godzina nie ma ułamka.", "📊 Moje zastępstwa bez powtórzeń: panel ⚖️ Main × zastępstwa stał się paskiem gp/h w każdym wierszu panelu konta, z XP/h obok XP. Karta każdego zastępstwa pokazuje tylko to, czego nie ma w panelu (efektywne XP, netto z setem, za kogo i miejsca).", "✂️ Znika to, co nic nie wnosi: \"Za kogo\" pojawia się tylko, gdy kogoś zastąpił, liczby miejsca tylko przy więcej niż jednym miejscu, przyciski Wszyscy/nazwa tylko przy więcej niż jednym zastępstwie, a przy remisie nie ma 🏆.", "* Godziny w wierszu Konto dostają *, gdy są szacowane, jak w wierszach postaci.", "⚡ Moje zastępstwa otwierają się szybciej przy wielu huntach."] },
         "fr": { "title": "Langues et sans répétition", "changes": ["🌐 Changer de langue met maintenant à jour tout de suite Mes remplaçants, Rapports, Mes hunts et Mes boss. Avant, une partie des textes restait en portugais jusqu'à ce qu'on quitte la page.", "🕐 Heures en heures et minutes : 16h45 au lieu de 16,75 h, dans Mes remplaçants, Équipement, Rapports, Objectifs et la comparaison des hunts. Une heure n'a pas de fraction.", "📊 Mes remplaçants sans répétition : le tableau ⚖️ Main × remplaçants est devenu une barre de gp/h sur chaque ligne du tableau du compte, avec l'XP/h à côté de l'XP. La carte de chaque remplaçant ne montre que ce que le tableau n'a pas (XP effective, net avec le set, à la place de qui et lieux).", "✂️ Ce qui n'apporte rien disparaît : « À la place de qui » n'apparaît que s'il a remplacé quelqu'un, les chiffres du lieu seulement avec plus d'un lieu, les boutons Tous/nom seulement avec plus d'un remplaçant, et pas de 🏆 en cas d'égalité.", "* Les heures de la ligne Compte reçoivent le * quand elles sont estimées, comme dans les lignes des personnages.", "⚡ Mes remplaçants s'ouvre plus vite pour ceux qui ont beaucoup de hunts."] },
-        "ru": { "title": "Языки и без повторов", "changes": ["🌐 Смена языка теперь сразу обновляет «Мои замены», «Отчёты», «Мои охоты» и «Мои боссы». Раньше часть текста оставалась на португальском, пока не выйти и не вернуться.", "🕐 Часы в часах и минутах: 16h45 вместо 16,75 h — в «Моих заменах», «Снаряжении», «Отчётах», «Целях» и сравнении охот. У часа нет дробей.", "📊 «Мои замены» без повторов: панель ⚖️ «Мейн × замены» стала полосой gp/ч в каждой строке панели аккаунта, а XP/ч — рядом с опытом. Карточка каждой замены показывает только то, чего нет в панели (фактический опыт, чистая прибыль с сетом, вместо кого и места).", "✂️ Убрано лишнее: «Вместо кого» появляется, только если он кого-то заменял, цифры места — только при нескольких местах, кнопки Все/имя — только при нескольких заменах, а при ничьей 🏆 не ставится.", "* Часы в строке «Аккаунт» получают *, когда они оценочные, как в строках персонажей.", "⚡ «Мои замены» открываются быстрее, если охот много."] }
+        "ru": { "title": "Языки и без повторов", "changes": ["🌐 Смена языка теперь сразу обновляет «Мои замены», «Отчёты», «Мои охоты» и «Мои боссы». Раньше часть текста оставалась на португальском, пока не выйти и не вернуться.", "🕐 Часы в часах и минутах: 16h45 вместо 16,75 h — в «Моих заменах», «Экипировке», «Отчётах», «Целях» и сравнении охот. У часа нет дробей.", "📊 «Мои замены» без повторов: панель ⚖️ «Мейн × замены» стала полосой gp/h в каждой строке панели аккаунта, а XP/h — рядом с опытом. Карточка каждой замены показывает только то, чего нет в панели (фактический опыт, чистая прибыль с сетом, вместо кого и места).", "✂️ Убрано лишнее: «Вместо кого» появляется, только если он кого-то заменял, цифры места — только при нескольких местах, кнопки Все/имя — только при нескольких заменах, а при ничьей 🏆 не ставится.", "* Часы в строке «Аккаунт» получают *, когда они оценочные, как в строках персонажей.", "⚡ «Мои замены» открываются быстрее, если охот много."] }
       }
     },
     {
@@ -81,10 +102,10 @@
         "en": { "title": "Hunt card and substitutes", "changes": ["🖼️ Hunt card: besides gold, it shows your XP, XP/h, Raw XP and Raw XP/h, taken from the Hunt Analyser you added to the hunt (it stays saved). It also shows the XP/h of party members who added theirs and who played in place of whom. The card opens straight from the 🖼️ Card button, next to 📤 Share.", "🧍 The solo session card now has Raw XP and Raw XP/h.", "⭐ Lootsplit substitutions: when someone in the party is a registered substitute, the list always shows the main they are linked to, already selected, even if the main wasn't in the party. That way the hunt goes to the right main.", "📊 My substitutes: the Main + substitutes panel shows each character separately (hours, XP, raw and profit) and the account total. When two of your characters share a slot, the profit counts only once in the total; each one's XP adds up.", "↪️ Each substitute shows in place of whom they played: hunts, hours, XP and profit per replaced character.", "🔁 New substitutes card and 📋 summary ready for Discord/WhatsApp: the account, each character and who replaced whom, in one tap."] },
         "es": { "title": "Tarjeta de la hunt y sustitutos", "changes": ["🖼️ Tarjeta de la hunt: además del gold, muestra tu XP, XP/h, Raw XP y Raw XP/h, sacados del Hunt Analyser que agregaste a la hunt (queda guardado). También muestra el XP/h de quien de la PT agregó el suyo y quién entró en lugar de quién. La tarjeta se abre directo con el botón 🖼️ Tarjeta, junto a 📤 Compartir.", "🧍 La tarjeta de la sesión solo ganó Raw XP y Raw XP/h.", "⭐ Sustituciones del lootsplit: cuando alguien de la PT es sustituto registrado, la lista siempre muestra el main al que está vinculado, ya marcado, aunque el main no estuviera en la PT. Así la hunt va al main correcto.", "📊 Mis sustitutos: el cuadro Main + sustitutos muestra cada personaje por separado (horas, XP, raw y ganancia) y el total de la cuenta. Cuando dos personajes tuyos comparten la plaza, la ganancia cuenta una sola vez en el total; la XP de cada uno se suma.", "↪️ Cada sustituto muestra en lugar de quién jugó: hunts, horas, XP y ganancia por personaje sustituido.", "🔁 Nueva tarjeta de sustitutos y 📋 resumen listo para Discord/WhatsApp: la cuenta, cada personaje y quién sustituyó a quién, con un toque."] },
         "ja": { "title": "huntカードとサブキャラ", "changes": ["🖼️ huntカード：goldに加えて、huntに追加したHunt Analyser（保存されます）からあなたのXP、XP/h、Raw XP、Raw XP/hを表示します。パーティーで自分の分を追加した人のXP/hと、誰が誰の代わりに入ったかも表示します。カードは📤 共有の横の🖼️ カードボタンから直接開けます。", "🧍 ソロセッションのカードにRaw XPとRaw XP/hを追加しました。", "⭐ lootsplitの交代：パーティーに登録済みのサブキャラがいると、紐づいたメインがリストに必ず表示され、最初から選択されます（メインがパーティーにいなくても）。これでhuntが正しいメインに入ります。", "📊 自分のサブキャラ：「メイン＋サブキャラ」でキャラごと（時間、XP、raw、利益）とアカウント合計を表示します。自分の2キャラが枠を分け合ったときは、合計で利益を1回だけ数えます。XPはキャラごとに合算します。", "↪️ 各サブキャラが誰の代わりにプレイしたかを表示：代わったキャラごとのhunt数、時間、XP、利益。", "🔁 サブキャラの新しいカードと、Discord/WhatsApp用の📋 まとめ：アカウント、各キャラ、誰が誰の代わりかをワンタップで。"] },
-        "de": { "title": "Hunt-Karte und Ersatz", "changes": ["🖼️ Hunt-Karte: Neben dem Gold zeigt sie deine XP, XP/h, Raw XP und Raw XP/h aus dem Hunt Analyser, den du zum Hunt hinzugefügt hast (er bleibt gespeichert). Außerdem die XP/h der Party-Mitglieder, die ihren hinzugefügt haben, und wer für wen gespielt hat. Die Karte öffnet sich direkt über den Button 🖼️ Karte neben 📤 Teilen.", "🧍 Die Karte der Solo-Session hat jetzt Raw XP und Raw XP/h.", "⭐ Lootsplit-Ersatz: Ist jemand in der Party ein eingetragener Ersatz, zeigt die Liste immer den verknüpften Main, schon ausgewählt, auch wenn der Main nicht in der Party war. So landet der Hunt beim richtigen Main.", "📊 Meine Ersatzspieler: Die Übersicht Main + Ersatz zeigt jeden Charakter getrennt (Stunden, XP, Raw und Gewinn) und das Kontogesamt. Wenn sich zwei deiner Charaktere einen Platz teilen, zählt der Gewinn im Gesamt nur einmal; die XP jedes Charakters wird addiert.", "↪️ Jeder Ersatz zeigt, für wen er gespielt hat: Hunts, Stunden, XP und Gewinn pro ersetztem Charakter.", "🔁 Neue Ersatz-Karte und 📋 fertige Zusammenfassung für Discord/WhatsApp: das Konto, jeder Charakter und wer wen ersetzt hat, mit einem Tipp."] },
+        "de": { "title": "Hunt-Karte und Ersatz", "changes": ["🖼️ Hunt-Karte: Neben dem Gold zeigt sie deine XP, XP/h, Raw XP und Raw XP/h aus dem Hunt Analyser, den du zur Hunt hinzugefügt hast (er bleibt gespeichert). Außerdem die XP/h der Party-Mitglieder, die ihren hinzugefügt haben, und wer für wen gespielt hat. Die Karte öffnet sich direkt über den Button 🖼️ Karte neben 📤 Teilen.", "🧍 Die Karte der Solo-Session hat jetzt Raw XP und Raw XP/h.", "⭐ Lootsplit-Ersatz: Ist jemand in der Party ein eingetragener Ersatz, zeigt die Liste immer den verknüpften Main, schon ausgewählt, auch wenn der Main nicht in der Party war. So landet die Hunt beim richtigen Main.", "📊 Meine Ersatzspieler: Die Übersicht Main + Ersatz zeigt jeden Charakter getrennt (Stunden, XP, Raw und Gewinn) und das Kontogesamt. Wenn sich zwei deiner Charaktere einen Platz teilen, zählt der Gewinn im Gesamt nur einmal; die XP jedes Charakters wird addiert.", "↪️ Jeder Ersatz zeigt, für wen er gespielt hat: Hunts, Stunden, XP und Gewinn pro ersetztem Charakter.", "🔁 Neue Ersatz-Karte und 📋 fertige Zusammenfassung für Discord/WhatsApp: das Konto, jeder Charakter und wer wen ersetzt hat, mit einem Fingertipp."] },
         "pl": { "title": "Karta huntu i zastępstwa", "changes": ["🖼️ Karta huntu: oprócz golda pokazuje twoje XP, XP/h, Raw XP i Raw XP/h z Hunt Analysera dodanego do huntu (zostaje zapisany). Pokazuje też XP/h osób z party, które dodały swój, i kto grał za kogo. Kartę otwiera od razu przycisk 🖼️ Karta obok 📤 Udostępnij.", "🧍 Karta sesji solo dostała Raw XP i Raw XP/h.", "⭐ Zastępstwa w lootsplicie: gdy ktoś w party jest zapisanym zastępstwem, lista zawsze pokazuje maina, z którym jest powiązany, od razu zaznaczonego, nawet jeśli maina nie było w party. Dzięki temu hunt trafia do właściwego maina.", "📊 Moje zastępstwa: panel Main + zastępstwa pokazuje każdą postać osobno (godziny, XP, raw i zysk) oraz sumę konta. Gdy dwie twoje postacie dzielą miejsce, zysk liczy się w sumie tylko raz; XP każdej postaci się sumuje.", "↪️ Każde zastępstwo pokazuje, za kogo grało: hunty, godziny, XP i zysk dla każdej zastąpionej postaci.", "🔁 Nowa karta zastępstw i 📋 gotowe podsumowanie na Discord/WhatsApp: konto, każda postać i kto kogo zastąpił, jednym dotknięciem."] },
         "fr": { "title": "Carte de hunt et remplaçants", "changes": ["🖼️ Carte de la hunt : en plus du gold, elle montre votre XP, XP/h, Raw XP et Raw XP/h, tirés du Hunt Analyser que vous avez ajouté à la hunt (il reste enregistré). Elle montre aussi l'XP/h des membres de la PT qui ont ajouté le leur et qui a joué à la place de qui. La carte s'ouvre directement avec le bouton 🖼️ Carte, à côté de 📤 Partager.", "🧍 La carte de la session solo affiche maintenant Raw XP et Raw XP/h.", "⭐ Remplacements du lootsplit : quand quelqu'un de la PT est un remplaçant inscrit, la liste montre toujours le main auquel il est lié, déjà coché, même si le main n'était pas dans la PT. Ainsi la hunt va au bon main.", "📊 Mes remplaçants : le tableau Main + remplaçants montre chaque personnage séparément (heures, XP, raw et profit) et le total du compte. Quand deux de vos personnages partagent une place, le profit ne compte qu'une fois dans le total ; l'XP de chacun s'additionne.", "↪️ Chaque remplaçant montre à la place de qui il a joué : hunts, heures, XP et profit par personnage remplacé.", "🔁 Nouvelle carte des remplaçants et 📋 résumé prêt pour Discord/WhatsApp : le compte, chaque personnage et qui a remplacé qui, en un geste."] },
-        "ru": { "title": "Карточка охоты и замены", "changes": ["🖼️ Карточка охоты: кроме голда показывает ваш опыт, XP/ч, Raw XP и Raw XP/ч из Hunt Analyser, добавленного к охоте (он сохраняется). Также показывает XP/ч участников пати, добавивших свой, и кто играл вместо кого. Карточка открывается сразу кнопкой 🖼️ Карточка рядом с 📤 Поделиться.", "🧍 В карточке соло-сессии появились Raw XP и Raw XP/ч.", "⭐ Замены в лутсплите: если в пати есть зарегистрированная замена, в списке всегда есть привязанный к ней мейн, уже выбранный, даже если мейна не было в пати. Так охота попадает к правильному мейну.", "📊 Мои замены: панель «Мейн + замены» показывает каждого персонажа отдельно (часы, опыт, raw и прибыль) и итог аккаунта. Если два ваших персонажа делят место, прибыль в итоге учитывается один раз; опыт каждого суммируется.", "↪️ Каждая замена показывает, вместо кого играла: охоты, часы, опыт и прибыль по каждому заменённому персонажу.", "🔁 Новая карточка замен и 📋 готовая сводка для Discord/WhatsApp: аккаунт, каждый персонаж и кто кого заменил — одним нажатием."] }
+        "ru": { "title": "Карточка охоты и замены", "changes": ["🖼️ Карточка охоты: кроме голда показывает ваш опыт, XP/h, Raw XP и Raw XP/h из Hunt Analyser, добавленного к охоте (он сохраняется). Также показывает XP/h участников пати, добавивших свой, и кто играл вместо кого. Карточка открывается сразу кнопкой 🖼️ Карточка рядом с 📤 Поделиться.", "🧍 В карточке соло-сессии появились Raw XP и Raw XP/h.", "⭐ Замены в лутсплите: если в пати есть зарегистрированная замена, в списке всегда есть привязанный к ней мейн, уже выбранный, даже если мейна не было в пати. Так охота попадает к правильному мейну.", "📊 Мои замены: панель «Мейн + замены» показывает каждого персонажа отдельно (часы, опыт, raw и прибыль) и итог аккаунта. Если два ваших персонажа делят место, прибыль в итоге учитывается один раз; опыт каждого суммируется.", "↪️ Каждая замена показывает, вместо кого играла: охоты, часы, опыт и прибыль по каждому заменённому персонажу.", "🔁 Новая карточка замен и 📋 готовая сводка для Discord/WhatsApp: аккаунт, каждый персонаж и кто кого заменил — одним нажатием."] }
       }
     },
     {
@@ -103,9 +124,9 @@
         "en": { "title": "General review", "changes": ["🪙 My characters: the Tibia Coin value is now inside each character's card, with the explanation shown only once. Before, an identical card appeared for each character without saying whose it was.", "🏠 Faster Home: when opening the site, boost, news and achievements were fetched twice; now only once. The boost credit got its own line.", "🔗 The TibiaData and \"Read on tibia.com\" links now use the app's color; before they were dark blue and almost invisible on the background.", "🧹 Cards and forms no longer have an empty strip at the bottom when there is no error.", "🌍 Missing translations: the next achievement's name on Home, the gain ranking header and the \"I wasn't the one who played\" explanation.", "🛠️ Party vault: tapping a button right after going back to the list no longer causes an error."] },
         "es": { "title": "Revisión general", "changes": ["🪙 Mis personajes: el valor de la Tibia Coin queda dentro de la tarjeta de cada personaje, con la explicación una sola vez. Antes aparecía una tarjeta igual para cada personaje, sin decir de quién era.", "🏠 Inicio más rápido: al abrir el sitio, boost, noticia y logros se buscaban dos veces; ahora solo una. El crédito del boost tiene su propia línea.", "🔗 Los enlaces TibiaData y \"Leer en tibia.com\" ahora usan el color de la app; antes eran azul oscuro, casi invisibles en el fondo.", "🧹 Tarjetas y formularios sin la franja vacía que sobraba abajo cuando no había error.", "🌍 Traducciones que faltaban: nombre del próximo logro en Inicio, encabezado del ranking de ganancia y la explicación de \"No fui yo quien jugó\".", "🛠️ Cofre de la party: tocar un botón justo después de volver a la lista ya no da error."] },
         "ja": { "title": "全体の見直し", "changes": ["🪙 自分のキャラ：Tibia Coinの価値は各キャラのカードの中に入り、説明は1回だけ表示されます。以前は同じカードがキャラごとに、誰のものか分からないまま並んでいました。", "🏠 ホームが速くなりました：サイトを開くとブースト、ニュース、実績を2回取得していましたが、1回になりました。ブーストのクレジットは別の行になりました。", "🔗 TibiaDataと「tibia.comで読む」のリンクがアプリの色になりました。以前は濃い青で、背景にほぼ溶け込んでいました。", "🧹 エラーがないときにカードやフォームの下に残っていた空白をなくしました。", "🌍 抜けていた翻訳：ホームの次の実績名、獲得ランキングの見出し、「自分はプレイしていない」の説明。", "🛠️ パーティーの金庫：一覧に戻った直後にボタンを押してもエラーにならなくなりました。"] },
-        "de": { "title": "Allgemeine Überarbeitung", "changes": ["🪙 Meine Charaktere: Der Tibia-Coin-Wert steht jetzt in der Karte jedes Charakters, die Erklärung nur einmal. Vorher erschien für jeden Charakter eine gleiche Karte, ohne zu sagen, zu wem sie gehört.", "🏠 Schnellere Startseite: Beim Öffnen wurden Boost, News und Erfolge doppelt geladen; jetzt nur einmal. Der Boost-Hinweis hat eine eigene Zeile.", "🔗 Die Links TibiaData und \"Auf tibia.com lesen\" haben jetzt die Farbe der App; vorher waren sie dunkelblau und kaum sichtbar.", "🧹 Karten und Formulare ohne den leeren Streifen unten, wenn kein Fehler da ist.", "🌍 Fehlende Übersetzungen: Name des nächsten Erfolgs auf der Startseite, Überschrift der Gewinn-Rangliste und die Erklärung zu \"Ich habe nicht gespielt\".", "🛠️ Party-Tresor: Ein Tipp auf einen Button direkt nach der Rückkehr zur Liste führt nicht mehr zu einem Fehler."] },
+        "de": { "title": "Allgemeine Überarbeitung", "changes": ["🪙 Meine Charaktere: Der Tibia-Coin-Wert steht jetzt in der Karte jedes Charakters, die Erklärung nur einmal. Vorher erschien für jeden Charakter eine gleiche Karte, ohne zu sagen, zu wem sie gehört.", "🏠 Schnellere Startseite: Beim Öffnen wurden Boost, News und Erfolge doppelt geladen; jetzt nur einmal. Der Boost-Hinweis hat eine eigene Zeile.", "🔗 Die Links TibiaData und \"Auf tibia.com lesen\" haben jetzt die Farbe der App; vorher waren sie dunkelblau und kaum sichtbar.", "🧹 Karten und Formulare ohne den leeren Streifen unten, wenn kein Fehler da ist.", "🌍 Fehlende Übersetzungen: Name des nächsten Erfolgs auf der Startseite, Überschrift der Gewinn-Rangliste und die Erklärung zu \"Ich habe nicht gespielt\".", "🛠️ Party-Tresor: Ein Fingertipp auf einen Button direkt nach der Rückkehr zur Liste führt nicht mehr zu einem Fehler."] },
         "pl": { "title": "Ogólny przegląd", "changes": ["🪙 Moje postacie: wartość Tibia Coin jest teraz w karcie każdej postaci, a wyjaśnienie pojawia się tylko raz. Wcześniej dla każdej postaci była taka sama karta, bez informacji, czyja.", "🏠 Szybszy Start: przy otwieraniu strony boost, wiadomość i osiągnięcia były pobierane dwa razy; teraz raz. Informacja o źródle boosta ma osobną linię.", "🔗 Linki TibiaData i \"Czytaj na tibia.com\" mają teraz kolor aplikacji; wcześniej były ciemnoniebieskie, prawie niewidoczne.", "🧹 Karty i formularze bez pustego paska na dole, gdy nie ma błędu.", "🌍 Brakujące tłumaczenia: nazwa następnego osiągnięcia na Starcie, nagłówek rankingu przyrostu i wyjaśnienie \"To nie ja grałem\".", "🛠️ Skarbiec party: dotknięcie przycisku zaraz po powrocie do listy nie powoduje już błędu."] },
-        "fr": { "title": "Révision générale", "changes": ["🪙 Mes personnages : la valeur du Tibia Coin est maintenant dans la carte de chaque personnage, avec l'explication une seule fois. Avant, une carte identique apparaissait pour chaque personnage, sans dire à qui elle était.", "🏠 Accueil plus rapide : à l'ouverture du site, boost, actualité et succès étaient chargés deux fois ; maintenant une seule. Le crédit du boost a sa propre ligne.", "🔗 Les liens TibiaData et \"Lire sur tibia.com\" prennent la couleur de l'app ; avant, ils étaient bleu foncé, presque invisibles.", "🧹 Cartes et formulaires sans la bande vide en bas quand il n'y a pas d'erreur.", "🌍 Traductions manquantes : nom du prochain succès sur l'Accueil, en-tête du classement de gain et l'explication de \"Ce n'est pas moi qui ai joué\".", "🛠️ Coffre de la party : toucher un bouton juste après être revenu à la liste ne provoque plus d'erreur."] },
+        "fr": { "title": "Révision générale", "changes": ["🪙 Mes personnages : la valeur du Tibia Coin est maintenant dans la carte de chaque personnage, avec l'explication une seule fois. Avant, une carte identique apparaissait pour chaque personnage, sans dire à qui elle était.", "🏠 Accueil plus rapide : à l'ouverture du site, boost, actualité et succès étaient chargés deux fois ; maintenant une seule. Le crédit du boost a sa propre ligne.", "🔗 Les liens TibiaData et « Lire sur tibia.com » prennent la couleur de l'app ; avant, ils étaient bleu foncé, presque invisibles.", "🧹 Cartes et formulaires sans la bande vide en bas quand il n'y a pas d'erreur.", "🌍 Traductions manquantes : nom du prochain succès sur l'Accueil, en-tête du classement de gain et l'explication de « Ce n'est pas moi qui ai joué ».", "🛠️ Coffre de la party : toucher un bouton juste après être revenu à la liste ne provoque plus d'erreur."] },
         "ru": { "title": "Общая проверка", "changes": ["🪙 Мои персонажи: стоимость Tibia Coin теперь внутри карточки каждого персонажа, а пояснение показывается один раз. Раньше у каждого персонажа была одинаковая карточка без указания, чья она.", "🏠 Главная быстрее: при открытии сайта буст, новость и достижения загружались дважды; теперь один раз. Источник буста вынесен в отдельную строку.", "🔗 Ссылки TibiaData и «Читать на tibia.com» теперь цвета приложения; раньше они были тёмно-синими и почти не видны.", "🧹 У карточек и форм больше нет пустой полосы внизу, когда нет ошибки.", "🌍 Недостающие переводы: название следующего достижения на Главной, заголовок рейтинга прироста и пояснение «Играл не я».", "🛠️ Сейф пати: нажатие кнопки сразу после возврата к списку больше не вызывает ошибку."] }
       }
     },
@@ -131,15 +152,15 @@
       "date": "2026-12-05",
       "title": "Meus substitutos",
       "changes": [
-        "🔁 Menu novo: Meus substitutos. Marque os personagens da sua conta que você joga como substituto e veja um painel com horas caçadas, XP estimada (e raw), XP efetiva (24h), lucro bruto e líquido estimado pelo set, além das hunts de cada um. Tocar numa hunt abre ela em 📜 Minhas hunts.",
+        "🔁 Menu novo: Meus substitutos. Marque os personagens da sua conta que você joga como substituto e veja um painel com horas caçadas, XP estimada (e raw), XP efetiva (24h), lucro bruto e líquido estimado pelo set, além das hunts de cada um. Tocar numa hunt abre-a em 📜 Minhas hunts.",
         "💰 Lootsplit: depois do Input Analyser, quem enviou responde se houve substituição na hunt. Quem entrou no lugar de alguém do lootsplit divide a mesma parte com ele, e a divisão conta os dois como uma pessoa só. Personagem cadastrado em Meus substitutos já vem marcado no lugar do main da conta.",
-        "🧹 Depois de colar o lootsplit, quem paga quem aparece uma vez só: no cartão da hunt, já aberto no topo da lista. As substituições ficam num lugar só, em ⚙️ Ajustes → 🔁 Substituições."
+        "🧹 Depois de colar o lootsplit, quem paga a quem aparece uma vez só: no cartão da hunt, já aberto no topo da lista. As substituições ficam num lugar só, em ⚙️ Ajustes → 🔁 Substituições."
       ],
       "tr": {
         "en": { "title": "My substitutes", "changes": ["🔁 New menu: My substitutes. Mark the characters on your account that you play as a substitute and see a panel with hours hunted, estimated XP (and raw), actual XP (24h), gross profit and net profit estimated from the set, plus each one's hunts. Tapping a hunt opens it in 📜 My hunts.", "💰 Lootsplit: after the Input Analyser, whoever sent it says whether anyone was replaced in the hunt. Whoever came in for someone in the lootsplit shares the same share with them, and the split counts both as one person. A character registered in My substitutes is already marked in place of the account's main.", "🧹 After pasting the lootsplit, who pays whom shows up only once: in the hunt's card, already open at the top of the list. Substitutions are in one place, in ⚙️ Settings → 🔁 Substitutions."] },
         "es": { "title": "Mis sustitutos", "changes": ["🔁 Menú nuevo: Mis sustitutos. Marca los personajes de tu cuenta que juegas como sustituto y mira un panel con horas cazadas, XP estimada (y raw), XP efectiva (24h), ganancia bruta y neta estimada por el set, además de las hunts de cada uno. Tocar una hunt la abre en 📜 Mis hunts.", "💰 Lootsplit: después del Input Analyser, quien lo envió responde si hubo sustituciones en la hunt. Quien entró en lugar de alguien del lootsplit divide la misma parte con él, y el reparto cuenta a los dos como una sola persona. Un personaje registrado en Mis sustitutos ya viene marcado en lugar del main de la cuenta.", "🧹 Después de pegar el lootsplit, quién paga a quién aparece una sola vez: en la tarjeta de la hunt, ya abierta arriba de la lista. Las sustituciones quedan en un solo lugar, en ⚙️ Ajustes → 🔁 Sustituciones."] },
         "ja": { "title": "自分のサブキャラ", "changes": ["🔁 新メニュー「自分のサブキャラ」。代わりに使う自分のキャラにチェックを入れると、狩り時間、推定XP（とraw）、実際のXP（24h）、総利益とセットから推定した純利益、キャラごとのhuntをまとめて見られます。huntをタップすると📜 マイhuntで開きます。", "💰 Lootsplit：Input Analyserのあと、送った人がhuntで交代があったかを答えます。lootsplitの誰かの代わりに入った人はその人と同じ取り分を分け合い、分配では2人を1人として数えます。自分のサブキャラに登録したキャラは、最初からアカウントのメインの代わりとして記録されます。", "🧹 lootsplitを貼り付けたあと、誰が誰に払うかは1回だけ表示されます：一覧の一番上で開いたhuntのカードの中です。交代の設定は⚙️ 設定 → 🔁 交代 の1か所にまとめました。"] },
-        "de": { "title": "Meine Ersatzspieler", "changes": ["🔁 Neues Menü: Meine Ersatzspieler. Markiere die Charaktere deines Kontos, die du als Ersatz spielst, und sieh eine Übersicht mit gejagten Stunden, geschätzter XP (und Raw), tatsächlicher XP (24h), Bruttogewinn und nach Set geschätztem Nettogewinn sowie den Hunts jedes Charakters. Ein Tipp auf eine Hunt öffnet sie in 📜 Meine Hunts.", "💰 Lootsplit: Nach dem Input Analyser gibt der Absender an, ob in der Hunt jemand ersetzt wurde. Wer für jemanden aus dem Lootsplit gekommen ist, teilt sich dessen Anteil, und die Aufteilung zählt beide als eine Person. Ein unter Meine Ersatzspieler eingetragener Charakter ist schon anstelle des Mains des Kontos markiert.", "🧹 Nach dem Einfügen des Lootsplits erscheint, wer wem zahlt, nur noch einmal: in der Karte der Hunt, schon geöffnet ganz oben in der Liste. Der Ersatz steht an einer Stelle, unter ⚙️ Einstellungen → 🔁 Ersatz."] },
+        "de": { "title": "Meine Ersatzspieler", "changes": ["🔁 Neues Menü: Meine Ersatzspieler. Markiere die Charaktere deines Kontos, die du als Ersatz spielst, und sieh eine Übersicht mit gejagten Stunden, geschätzter XP (und Raw), tatsächlicher XP (24h), Bruttogewinn und nach Set geschätztem Nettogewinn sowie den Hunts jedes Charakters. Ein Fingertipp auf eine Hunt öffnet sie in 📜 Meine Hunts.", "💰 Lootsplit: Nach dem Input Analyser gibt der Absender an, ob in der Hunt jemand ersetzt wurde. Wer für jemanden aus dem Lootsplit gekommen ist, teilt sich dessen Anteil, und die Aufteilung zählt beide als eine Person. Ein unter Meine Ersatzspieler eingetragener Charakter ist schon anstelle des Mains des Kontos markiert.", "🧹 Nach dem Einfügen des Lootsplits erscheint, wer wem zahlt, nur noch einmal: in der Karte der Hunt, schon geöffnet ganz oben in der Liste. Der Ersatz steht an einer Stelle, unter ⚙️ Einstellungen → 🔁 Ersatz."] },
         "pl": { "title": "Moje zastępstwa", "changes": ["🔁 Nowe menu: Moje zastępstwa. Zaznacz postacie z konta, którymi grasz na zastępstwo, i zobacz panel z godzinami polowań, szacowanym XP (i raw), faktycznym XP (24h), zyskiem brutto i netto szacowanym według setu oraz huntami każdej postaci. Dotknięcie huntu otwiera go w 📜 Moje hunty.", "💰 Lootsplit: po Input Analyserze wysyłający odpowiada, czy w huncie były zastępstwa. Kto wszedł za kogoś z lootsplitu, dzieli z nim tę samą część, a podział liczy obu jako jedną osobę. Postać zapisana w Moje zastępstwa jest od razu oznaczona w miejsce maina konta.", "🧹 Po wklejeniu lootsplitu informacja, kto komu płaci, pojawia się tylko raz: w karcie huntu, otwartej na górze listy. Zastępstwa są w jednym miejscu, w ⚙️ Ustawienia → 🔁 Zastępstwa."] },
         "fr": { "title": "Mes remplaçants", "changes": ["🔁 Nouveau menu : Mes remplaçants. Cochez les personnages de votre compte que vous jouez en remplaçant et voyez un tableau avec les heures de chasse, l'XP estimée (et raw), l'XP effective (24h), le profit brut et le net estimé selon le set, ainsi que les hunts de chacun. Toucher une hunt l'ouvre dans 📜 Mes hunts.", "💰 Lootsplit : après l'Input Analyser, celui qui l'a envoyé indique s'il y a eu des remplacements pendant la hunt. Celui qui est entré à la place de quelqu'un du lootsplit partage la même part avec lui, et le partage les compte comme une seule personne. Un personnage inscrit dans Mes remplaçants est déjà marqué à la place du main du compte.", "🧹 Après avoir collé le lootsplit, qui paie qui n'apparaît plus qu'une fois : dans la carte de la hunt, déjà ouverte en haut de la liste. Les remplacements sont au même endroit, dans ⚙️ Réglages → 🔁 Remplacements."] },
         "ru": { "title": "Мои замены", "changes": ["🔁 Новое меню: Мои замены. Отметьте персонажей своего аккаунта, которыми играете на замену, и смотрите панель с часами охоты, оценкой XP (и raw), фактическим XP (24h), прибылью брутто и чистой прибылью с учётом сета, а также охотами каждого. Нажатие на охоту открывает её в 📜 Мои охоты.", "💰 Лутсплит: после Input Analyser отправивший отвечает, были ли на охоте замены. Тот, кто зашёл вместо кого-то из лутсплита, делит с ним одну долю, и при разделе оба считаются одним человеком. Персонаж из «Мои замены» сразу отмечен вместо мейна аккаунта.", "🧹 После вставки лутсплита «кто кому платит» показывается только один раз: в карточке охоты, уже открытой вверху списка. Замены собраны в одном месте: ⚙️ Настройки → 🔁 Замены."] }
@@ -194,11 +215,11 @@
       "tr": {
         "en": { "title": "51 achievements", "changes": ["🏆 Achievements: from 13 to 51. They now have 🥉 Bronze, 🥈 Silver and 🥇 Gold levels and are split into Hunts, Party, Bosses, Progress and Special.", "👑 New achievements for bosses (first boss, bosses killed, bestiary, rare drop, vault and rotation), party (good payer, quick settlement, party leader) and progress (levels gained, goal reached, VIP List).", "🎂 Special achievement: hunt on 01/07/2027, Tibia's 30th anniversary.", "🏅 When several achievements unlock at once, you get a single notice."] },
         "es": { "title": "51 logros", "changes": ["🏆 Logros: de 13 a 51. Ahora tienen niveles 🥉 Bronce, 🥈 Plata y 🥇 Oro y se dividen en Cacerías, Party, Bosses, Progreso y Especiales.", "👑 Logros nuevos de bosses (primer boss, bosses muertos, bestiario, drop raro, cofre y rotación), de party (buen pagador, ajuste rápido, líder de la PT) y de progreso (niveles ganados, meta cumplida, VIP List).", "🎂 Logro especial: caza el 07/01/2027, aniversario de 30 años de Tibia.", "🏅 Cuando salen varios logros a la vez, aparece un solo aviso."] },
-        "ja": { "title": "実績が51個に", "changes": ["🏆 実績：13個から51個に増えました。🥉 ブロンズ、🥈 シルバー、🥇 ゴールドのレベルがあり、狩り・パーティー・ボス・成長・特別に分かれています。", "👑 ボス（初めてのボス、倒したボス数、図鑑、レアドロップ、金庫、ローテーション）、パーティー（きちんと払う人、すばやい精算、パーティーリーダー）、成長（上げたレベル、目標達成、VIPリスト）の新しい実績。", "🎂 特別な実績：Tibia 30周年の2027年1月7日に狩る。", "🏅 いくつもの実績が同時に解除されたときは、お知らせを1つにまとめます。"] },
-        "de": { "title": "51 Erfolge", "changes": ["🏆 Erfolge: von 13 auf 51. Sie haben jetzt die Stufen 🥉 Bronze, 🥈 Silber und 🥇 Gold und sind in Jagden, Party, Bosse, Fortschritt und Besondere aufgeteilt.", "👑 Neue Erfolge für Bosse (erster Boss, getötete Bosse, Bestiarium, seltener Drop, Tresor und Rotation), Party (guter Zahler, schnelle Abrechnung, Party-Leiter) und Fortschritt (gewonnene Level, Ziel erreicht, VIP-Liste).", "🎂 Besonderer Erfolg: Jage am 07.01.2027, dem 30. Geburtstag von Tibia.", "🏅 Wenn mehrere Erfolge auf einmal freigeschaltet werden, erscheint nur ein Hinweis."] },
-        "pl": { "title": "51 osiągnięć", "changes": ["🏆 Osiągnięcia: z 13 do 51. Mają teraz poziomy 🥉 Brąz, 🥈 Srebro i 🥇 Złoto i są podzielone na Polowania, Party, Bossów, Postęp i Specjalne.", "👑 Nowe osiągnięcia za bossów (pierwszy boss, zabici bossowie, bestiariusz, rzadki drop, skarbiec i rotacja), party (rzetelny płatnik, szybkie rozliczenie, lider party) i postęp (zdobyte poziomy, osiągnięty cel, Lista VIP).", "🎂 Osiągnięcie specjalne: poluj 07.01.2027, w 30. rocznicę Tibii.", "🏅 Gdy kilka osiągnięć odblokuje się naraz, pojawia się jeden komunikat."] },
+        "ja": { "title": "実績が51個に", "changes": ["🏆 実績：13個から51個に増えました。🥉 ブロンズ、🥈 シルバー、🥇 ゴールドのレベルがあり、狩り・パーティー・ボス・成長・特別に分かれています。", "👑 ボス（初めてのボス、倒したボス数、図鑑、レアドロップ、金庫、ローテーション）、パーティー（きちんと払う人、すばやい精算、パーティーリーダー）、成長（上げたレベル、目標達成、VIP List）の新しい実績。", "🎂 特別な実績：Tibia 30周年の2027年1月7日に狩る。", "🏅 いくつもの実績が同時に解除されたときは、お知らせを1つにまとめます。"] },
+        "de": { "title": "51 Erfolge", "changes": ["🏆 Erfolge: von 13 auf 51. Sie haben jetzt die Stufen 🥉 Bronze, 🥈 Silber und 🥇 Gold und sind in Jagden, Party, Bosse, Fortschritt und Besondere aufgeteilt.", "👑 Neue Erfolge für Bosse (erster Boss, getötete Bosse, Bestiarium, seltener Drop, Tresor und Rotation), Party (guter Zahler, schnelle Abrechnung, Party-Leiter) und Fortschritt (gewonnene Level, Ziel erreicht, VIP List).", "🎂 Besonderer Erfolg: Jage am 07.01.2027, dem 30. Geburtstag von Tibia.", "🏅 Wenn mehrere Erfolge auf einmal freigeschaltet werden, erscheint nur ein Hinweis."] },
+        "pl": { "title": "51 osiągnięć", "changes": ["🏆 Osiągnięcia: z 13 do 51. Mają teraz poziomy 🥉 Brąz, 🥈 Srebro i 🥇 Złoto i są podzielone na Polowania, Party, Bossowie, Postęp i Specjalne.", "👑 Nowe osiągnięcia za bossów (pierwszy boss, zabici bossowie, bestiariusz, rzadki drop, skarbiec i rotacja), party (rzetelny płatnik, szybkie rozliczenie, lider party) i postęp (zdobyte poziomy, osiągnięty cel, VIP List).", "🎂 Osiągnięcie specjalne: poluj 07.01.2027, w 30. rocznicę Tibii.", "🏅 Gdy kilka osiągnięć odblokuje się naraz, pojawia się jeden komunikat."] },
         "fr": { "title": "51 succès", "changes": ["🏆 Succès : de 13 à 51. Ils ont maintenant des niveaux 🥉 Bronze, 🥈 Argent et 🥇 Or et sont répartis en Chasses, Party, Boss, Progression et Spéciaux.", "👑 Nouveaux succès pour les boss (premier boss, boss tués, bestiaire, drop rare, coffre et rotation), la party (bon payeur, règlement rapide, chef de party) et la progression (niveaux gagnés, objectif atteint, VIP List).", "🎂 Succès spécial : chassez le 07/01/2027, pour les 30 ans de Tibia.", "🏅 Quand plusieurs succès se débloquent en même temps, un seul avis apparaît."] },
-        "ru": { "title": "51 достижение", "changes": ["🏆 Достижения: было 13, стало 51. Теперь у них есть уровни 🥉 Бронза, 🥈 Серебро и 🥇 Золото, а сами они разделены на Охоту, Пати, Боссов, Прогресс и Особые.", "👑 Новые достижения за боссов (первый босс, убитые боссы, бестиарий, редкий дроп, хранилище и ротация), за пати (надёжный плательщик, быстрый расчёт, лидер пати) и за прогресс (полученные уровни, достигнутая цель, список VIP).", "🎂 Особое достижение: поохотьтесь 07.01.2027, в день 30-летия Tibia.", "🏅 Если открывается сразу несколько достижений, появляется одно уведомление."] }
+        "ru": { "title": "51 достижение", "changes": ["🏆 Достижения: было 13, стало 51. Теперь у них есть уровни 🥉 Бронза, 🥈 Серебро и 🥇 Золото, а сами они разделены на Охоту, Пати, Боссов, Прогресс и Особые.", "👑 Новые достижения за боссов (первый босс, убитые боссы, бестиарий, редкий дроп, хранилище и ротация), за пати (надёжный плательщик, быстрый расчёт, лидер пати) и за прогресс (полученные уровни, достигнутая цель, VIP List).", "🎂 Особое достижение: поохотьтесь 07.01.2027, в день 30-летия Tibia.", "🏅 Если открывается сразу несколько достижений, появляется одно уведомление."] }
       }
     },
     {
@@ -227,7 +248,7 @@
       "title": "Lootsplit de bosses mais claro",
       "changes": [
         "👑 Lootsplit de bosses: a lista vem primeiro, com o que você ainda paga ou recebe no topo. Para enviar uma luta nova, toque em ＋ Novo lootsplit de boss.",
-        "🧾 Cada luta virou um cartão só, na ordem do que você faz: o seu acerto, quem paga quem, os jogadores, a sua sessão da luta, o cofre e os ajustes. A mesma luta não aparece mais duas vezes, aqui e em 💀 Meus bosses.",
+        "🧾 Cada luta virou um cartão só, na ordem do que você faz: o seu acerto, quem paga a quem, os jogadores, a sua sessão da luta, o cofre e os ajustes. A mesma luta não aparece mais duas vezes, aqui e em 💀 Meus bosses.",
         "🔋 Stamina Recover: o aviso da safe zone segue o Winter Update 2026, em que o bônus das resting areas fica sempre ativo."
       ],
       "tr": {
@@ -362,7 +383,7 @@
           "title": "言語に合わせたリンクとカード",
           "changes": [
             "🌐 名前のリンク先はサイトの言語に合わせます：ポルトガル語はTibiaWiki BR、英語はTibiaWiki (tibia.fandom.com)、その他の言語はクリーチャーがtibia.com、それ以外はfandomです。ページがある場合のみリンクになります。",
-            "🃏 アイテム、クリーチャー、ボス、NPC、狩場にマウスを合わせる（スマホではタップ）と、価格、ルート、弱点、レベル、地図など、利用できる詳細のカードが開きます。",
+            "🃏 アイテム、クリーチャー、ボス、NPC、狩場にマウスを合わせる（スマホではタップ）と、価格、loot、弱点、レベル、地図など、利用できる詳細のカードが開きます。",
             "📚 カードの上部にはメインページのサイトを強調表示し、各ブロックにデータの出典を示します。他のページがあれば開くボタンが表示されます。",
             "🖼️ クリーチャーとボスは、今日のブーストも含め、tibia.comの公式画像がある場合はそれを使います。",
             "👑 ボス：送信した直後のlootsplitの結果で、支払い済み・受け取り済み・リーダーの確認を押すと、画面がすぐに更新されるようになりました。"
@@ -382,9 +403,9 @@
           "title": "Linki w twoim języku i karty",
           "changes": [
             "🌐 Link przy nazwach zależy od języka strony: TibiaWiki BR po portugalsku, TibiaWiki (tibia.fandom.com) po angielsku, a w innych językach tibia.com dla stworzeń i fandom dla reszty. Link pojawia się tylko, gdy strona istnieje.",
-            "🃏 Najedź na przedmiot, stworzenie, bossa, NPC lub miejsce polowań (na telefonie dotknij), aby otworzyć kartę z dostępnymi szczegółami, takimi jak ceny, łup, słabości, poziom i mapa.",
+            "🃏 Najedź na przedmiot, stworzenie, bossa, NPC lub miejsce polowań (na telefonie dotknij), aby otworzyć kartę z dostępnymi szczegółami, takimi jak ceny, loot, słabości, poziom i mapa.",
             "📚 U góry karty wyróżniona jest witryna strony głównej, każdy blok podaje źródło danych, a gdy jest inna strona, otwiera ją przycisk.",
-            "🖼️ Stworzenia i bossowie mają oficjalny obrazek z tibia.com, jeśli istnieje, także w boostzie na dziś.",
+            "🖼️ Stworzenia i bossowie mają oficjalny obrazek z tibia.com, jeśli istnieje, także w booście na dziś.",
             "👑 Bossowie: w wyniku właśnie wysłanego lootsplitu przyciski „Zapłaciłem”, „Otrzymałem” i potwierdzenie lidera od razu aktualizują ekran."
           ]
         },
@@ -392,7 +413,7 @@
           "title": "Liens dans votre langue et fiches",
           "changes": [
             "🌐 Le lien des noms suit la langue du site : TibiaWiki BR en portugais, TibiaWiki (tibia.fandom.com) en anglais et, dans les autres langues, tibia.com pour les créatures et fandom pour le reste. Il n'y a de lien que si la page existe.",
-            "🃏 Survolez un objet, une créature, un boss, un PNJ ou un lieu de chasse (sur téléphone, touchez-le) pour ouvrir une fiche avec les détails disponibles : prix, butin, faiblesses, niveau et carte.",
+            "🃏 Survolez un objet, une créature, un boss, un PNJ ou un lieu de chasse (sur téléphone, touchez-le) pour ouvrir une fiche avec les détails disponibles : prix, loot, faiblesses, niveau et carte.",
             "📚 Le haut de la fiche met en avant le site de la page principale, chaque bloc indique l'origine des données et, s'il existe une autre page, un bouton permet de l'ouvrir.",
             "🖼️ Les créatures et les boss utilisent l'image officielle de tibia.com quand elle existe, y compris dans le boost du jour.",
             "👑 Boss : dans le résultat du lootsplit que vous venez d'envoyer, « J'ai payé », « Reçu » et la confirmation du leader mettent désormais l'écran à jour immédiatement."
@@ -513,11 +534,11 @@
           ]
         },
         "pl": {
-          "title": "Historia i bossowie w Wszystko",
+          "title": "Historia i bossowie w karcie Wszystko",
           "changes": [
             "📜 Nowe menu Moje hunty i Moi bossowie: wybierz jedną ze swoich postaci, szukaj po dacie, nazwie lub graczu i otwieraj przesłane wpisy pogrupowane miesiącami. W starszych lootsplitach też można udostępniać oraz tworzyć i anulować link.",
             "📑 W raportach karta Wszystko sumuje teraz także bossów, a nowa karta Party + Solo tylko hunty. Karta Boss liczy lootsplity bossów. To samo przesłane jako hunt i jako boss liczy się raz.",
-            "⚔️ Ukryty koszt jest teraz tylko pokazywany: nie zmniejsza zysku z hunta i nie trafia do tekstu ani karty podsumowania. Tuż pod nim widać Zysk po odjęciu ukrytego kosztu."
+            "⚔️ Ukryty koszt jest teraz tylko pokazywany: nie zmniejsza zysku z huntu i nie trafia do tekstu ani karty podsumowania. Tuż pod nim widać Zysk po odjęciu ukrytego kosztu."
           ]
         },
         "fr": {
@@ -595,9 +616,9 @@
           "changes": [
             "📑 Raporty mają przyciski okresu na każdej karcie: 7, 15, 30, 45, 90, 180 i 360 dni oraz Wszystko. Każdy przycisk pokazuje liczbę wpisów. W długich okresach wykresy łączą dane tygodniami lub miesiącami.",
             "🧭 Nowy przegląd okresów: wszystkie obok siebie według zysku, zysku na godzinę lub XP na godzinę, dotknij, aby otworzyć. Podsumowanie porównuje też z poprzednim okresem tej samej długości.",
-            "📅 W raportach: wybierz hunta (w kartach Wszystko, Party i Solo), aby zobaczyć tylko jego liczby i porównać z poprzednim okresem. Nowy kalendarz pokazuje dni z wpisami: zysk na zielono, stratę na czerwono. Aplikacja pamięta też ostatnio wybrany okres.",
-            "🎯 Dokładniejsze liczby: 7 dni to teraz dziś i 6 dni wstecz, XP na godzinę liczy tylko sesje z Hunt Analyser, a karta Wszystko uwzględnia zasady podziału i pokazuje, z kim grałeś we wszystkich party. Raporty sumują wszystkie twoje lootsplity.",
-            "👑 Publiczny link do lootsplitu bossów otwiera teraz wynik bossów. Wcześniej mógł otworzyć huntę w party. Strona, podsumowanie i obraz pokazują teraz, że chodzi o bossów. Jeśli przed tą wersją udało ci się wysłać link do bossów, utwórz nowy i wyślij go ponownie."
+            "📅 W raportach: wybierz hunt (w kartach Wszystko, Party i Solo), aby zobaczyć tylko jego liczby i porównać z poprzednim okresem. Nowy kalendarz pokazuje dni z wpisami: zysk na zielono, stratę na czerwono. Aplikacja pamięta też ostatnio wybrany okres.",
+            "🎯 Dokładniejsze liczby: 7 dni to teraz dziś i 6 dni wstecz, XP na godzinę liczy tylko sesje z Hunt Analyserem, a karta Wszystko uwzględnia zasady podziału i pokazuje, z kim grałeś we wszystkich party. Raporty sumują wszystkie twoje lootsplity.",
+            "👑 Publiczny link do lootsplitu bossów otwiera teraz wynik bossów. Wcześniej mógł otworzyć hunt w party. Strona, podsumowanie i obraz pokazują teraz, że chodzi o bossów. Jeśli przed tą wersją udało ci się wysłać link do bossów, utwórz nowy i wyślij go ponownie."
           ]
         },
         "fr": {
@@ -777,7 +798,7 @@
         "pl": {
           "title": "Widoczny potwierdzony set",
           "changes": [
-            "🔁 W sesji przycisk ⚔️ Użyty set pokazuje teraz, gdy set jest tym potwierdzonym dla danego huntu, i zostawia zaznaczone pole „Zawsze używaj tego setu na tym hunt”."
+            "🔁 W sesji przycisk ⚔️ Użyty set pokazuje teraz, gdy set jest tym potwierdzonym dla danego huntu, i zostawia zaznaczone pole „Zawsze używaj tego setu na tym huncie”."
           ]
         },
         "fr": {
@@ -816,7 +837,7 @@
           "title": "Set confirmado tras cada hunt",
           "changes": [
             "⚔️ Al terminar la hunt, el Hardcore ahora responde en secuencia: la hunt, el Hunt Analyser, el Input Analyser y, por último, el set de imbuements usado. Vale para el lootsplit de la party y para el Hunt Analyser solo.",
-            "🧠 La app recuerda el set de cada hunt y pregunta si es el mismo la próxima vez. Si confirmas, lo usa solo en esa hunt, y el botón ⚔️ Set usado sigue en las sesiones para cambiarlo cuando quieras.",
+            "🧠 La app recuerda el set de cada hunt y pregunta si es el mismo la próxima vez. Si confirmas, lo usa automáticamente en esa hunt, y el botón ⚔️ Set usado sigue en las sesiones para cambiarlo cuando quieras.",
             "➕ ¿No tienes el set correcto? El paso tiene un botón que te lleva directo a la pestaña Sets para crear uno nuevo, con un atajo para volver a la hunt."
           ]
         },
@@ -837,10 +858,10 @@
           ]
         },
         "pl": {
-          "title": "Potwierdzenie setu po każdym hunt",
+          "title": "Potwierdzenie setu po każdym huncie",
           "changes": [
             "⚔️ Po zakończeniu huntu gracz Hardcore odpowiada teraz po kolei: hunt, Hunt Analyser, Input Analyser i na końcu użyty set imbuementów. Działa dla lootsplitu w party i dla Hunt Analysera solo.",
-            "🧠 Aplikacja pamięta set każdego huntu i następnym razem pyta, czy to ten sam. Jeśli potwierdzisz, sama użyje tego setu na tym hunt, a przycisk ⚔️ Użyty set zostaje w sesjach, by zmienić go w każdej chwili.",
+            "🧠 Aplikacja pamięta set każdego huntu i następnym razem pyta, czy to ten sam. Jeśli potwierdzisz, sama użyje tego setu na tym huncie, a przycisk ⚔️ Użyty set zostaje w sesjach, by zmienić go w każdej chwili.",
             "➕ Nie masz odpowiedniego setu? Krok ma przycisk, który prowadzi prosto do karty Sety, aby utworzyć nowy, ze skrótem powrotu do huntu."
           ]
         },
@@ -888,7 +909,7 @@
             "🧭 Configuración ahora tiene «Dónde configurar»: atajos por tema (personaje, hunts e imbuements) que te llevan directo al lugar correcto, incluidas las pestañas de Equipamiento.",
             "🗂️ Equipamiento quedó en pestañas (Ítems, Sets, Precios e Informe), cada una con lo que se usa junto, y funciona mejor en el celular.",
             "🧩 En tus sesiones, el botón Gestionar sets te lleva a donde armas los sets; si aún no tienes ninguno, hay un atajo para crear el primero.",
-            "🚀 Más fácil empezar: Equipamiento tiene una guía de primeros pasos, abre en la última pestaña que usaste y, cuando falta el precio de un material, muestra un aviso con un botón para informarlo. En las sesiones solo, el set de la hunt ahora entra solo cuando eliges el lugar, como en la party."
+            "🚀 Más fácil empezar: Equipamiento tiene una guía de primeros pasos, abre en la última pestaña que usaste y, cuando falta el precio de un material, muestra un aviso con un botón para informarlo. En las sesiones solo, el set de la hunt ahora entra automáticamente cuando eliges el lugar, como en la party."
           ]
         },
         "ja": {
@@ -912,7 +933,7 @@
         "pl": {
           "title": "Ustawienia według tematu",
           "changes": [
-            "🧭 Ustawienia mają teraz „Gdzie skonfigurować”: skróty według tematu (postać, huntów i imbuementy), które prowadzą prosto we właściwe miejsce, także do kart Wyposażenia.",
+            "🧭 Ustawienia mają teraz „Gdzie skonfigurować”: skróty według tematu (postać, hunty i imbuementy), które prowadzą prosto we właściwe miejsce, także do kart Wyposażenia.",
             "🗂️ Wyposażenie jest teraz w kartach (Przedmioty, Sety, Ceny i Raport), każda z tym, czego używa się razem, i lepiej działa na telefonie.",
             "🧩 W twoich sesjach przycisk Zarządzaj setami prowadzi do miejsca, gdzie tworzysz sety; gdy nie masz jeszcze żadnego, jest skrót do utworzenia pierwszego.",
             "🚀 Łatwiejszy start: Wyposażenie ma przewodnik pierwszych kroków, otwiera się na ostatnio użytej karcie, a gdy brakuje ceny materiału, pokazuje komunikat z przyciskiem do jej podania. W sesjach solo set huntu stosuje się teraz sam po wybraniu miejsca, tak jak w party."
@@ -993,7 +1014,7 @@
           "changes": [
             "🔁 Équipements : le nouveau bouton Remplacer change l'imbuement (ou le niveau) d'un emplacement en une seule fois. Réinitialiser, Remplacer et « J'ai utilisé sans le noter » ouvrent maintenant un panneau dans la page, au lieu de fenêtres du navigateur, et les cartes ne se ferment plus après chaque action.",
             "⏳ Avertissement quand un imbuement va bientôt finir : sur l'Accueil et dans Équipements, vous voyez combien il reste pour atteindre les 20 h. Le coût de l'imbuement choisi s'affiche dès l'ouverture de la liste.",
-            "🛡️ Données plus sûres : impossible de réduire les emplacements en dessous du nombre d'imbuements ou de définir un effet d'usine qui bloque un imbuement actif. Réinitialiser sans prix renseigné ne fait plus disparaître l'imbuement."
+            "🛡️ Données plus sûres : impossible de réduire les emplacements en dessous du nombre d'imbuements ou de définir un effet d'origine qui bloque un imbuement actif. Réinitialiser sans prix renseigné ne fait plus disparaître l'imbuement."
           ]
         },
         "ru": {
@@ -1047,7 +1068,7 @@
         "fr": {
           "title": "Corrections du tableur",
           "changes": [
-            "📊 Le tableur affiche maintenant le type d'équipement et les éléments d'usine dans votre langue, et les nombres dans les textes utilisent le même séparateur décimal que les cellules. L'ouverture dans Google Sheets a été testée."
+            "📊 Le tableur affiche maintenant le type d'équipement et les éléments d'origine dans votre langue, et les nombres dans les textes utilisent le même séparateur décimal que les cellules. L'ouverture dans Google Sheets a été testée."
           ]
         },
         "ru": {
@@ -1083,7 +1104,7 @@
             "🪙 Tibia Coin value per character: fill it in once and see what 1, 25 and 250 Tibia Coin are worth in gold coins. In the boss vault and in item prices the value also shows in Tibia Coin, and you can type in either.",
             "📥 Export to Excel: download the spreadsheet with the numbers behind the charts (sessions, days, hunts, party, XP, bosses and equipment) to keep and follow your character.",
             "🌍 Texts reviewed in all 7 languages: Equipment, the live session and screens that were still in Portuguese. When you change language, the open screen updates right away.",
-            "⏱️ Imbuements now count hours upward, with a notice every 20 h to redo them. Each equipment also keeps the total hours per imbuement type, which only grows and shows on the card, the weekly report and the spreadsheet."
+            "⏱️ Imbuements now count hours upward, with a notice every 20 h to redo them. Each piece of equipment also keeps the total hours per imbuement type, which only grows and shows on the card, the weekly report and the spreadsheet."
           ]
         },
         "es": {
@@ -1152,14 +1173,14 @@
           ]
         },
         "ru": {
-          "title": "Party, Tibia Coin и таблица",
+          "title": "Пати, Tibia Coin и таблица",
           "summary": "Расходы на имбуементы в party, недельный отчёт по party, стоимость Tibia Coin и экспорт в Excel.",
           "changes": [
-            "⚔️ В хантах в party, которыми поделился кто-то другой, у каждого, у кого есть набор для этого места, расходы на имбуементы списываются сами: время уходит со счётчика, стоимость — с вашего баланса и попадает в отчёт.",
-            "📅 Новый недельный отчёт по party на главной: ханты, часы, ваша доля, расходы на имбуементы и с кем вы играли чаще всего.",
+            "⚔️ В хантах в пати, которыми поделился кто-то другой, у каждого, у кого есть набор для этого места, расходы на имбуементы списываются сами: время уходит со счётчика, стоимость — с вашего баланса и попадает в отчёт.",
+            "📅 Новый недельный отчёт по пати на главной: ханты, часы, ваша доля, расходы на имбуементы и с кем вы играли чаще всего.",
             "🧩 Заводской эффект предметов: при выборе известного предмета сайт сам заполняет слоты и стихии и не принимает имбуемент той же стихии. Удаление ханта или сессии возвращает часы имбуементов (у боссов — нет).",
             "🪙 Стоимость Tibia Coin для каждого персонажа: укажите её один раз и смотрите, сколько gold coins стоят 1, 25 и 250 Tibia Coin. В хранилище боссов и в ценах предметов значение тоже показывается в Tibia Coin, а вводить можно в любом из двух полей.",
-            "📥 Экспорт в Excel: скачайте таблицу с числами, на которых построены графики (сессии, дни, ханты, party, XP, боссы и экипировка), чтобы сохранить их и следить за персонажем.",
+            "📥 Экспорт в Excel: скачайте таблицу с числами, на которых построены графики (сессии, дни, ханты, пати, XP, боссы и экипировка), чтобы сохранить их и следить за персонажем.",
             "🌍 Тексты проверены на всех 7 языках: экипировка, живая сессия и экраны, которые всё ещё были на португальском. При смене языка открытый экран обновляется сразу.",
             "⏱️ Имбуементы теперь считают часы вверх, с напоминанием каждые 20 ч о том, что пора обновить. Каждая экипировка также хранит общее число часов по типам имбуементов — оно только растёт и видно на карточке, в недельном отчёте и в таблице."
           ]
@@ -1262,10 +1283,10 @@
           "title": "Equipamiento y sesión en vivo",
           "summary": "Un panel solo + party, sesión en vivo y gastos ocultos en la ganancia.",
           "changes": [
-            "📊 Un panel por personaje: el Hunt Session Stacker ahora suma tus sesiones solo y las de la party (el Hunt Analyser unido al lootsplit), con el filtro Todo / Solo / Party. Lo que ya enviaste entra solo, sin contar la misma sesión dos veces.",
-            "⏱️ Sesión en vivo para el Player Hardcore: cada Hunt Analyser que pegas queda guardado y acumulado. ¿Te saltaste un horario? El siguiente envío ya trae todo. Elige recordar cada 15, 30 o 60 minutos. Si el analizador se reinicia, el sitio pregunta antes de abrir otra sesión.",
-            "⚔️ Equipamiento (Player Hardcore): registra armas, armaduras, escudos, cascos, botas, anillos y amuletos con los imbuements que usas. El sitio muestra la forma más barata de montar cada imbuement (ítems del market o gold token, incluso mezclando ambos) y el costo por hora de uso de las 20 horas.",
-            "🎒 Arma sets por hunt (ej.: Crypts), vincúlalos a tus hunts y bosses e informa las pausas. El gasto invisible entra solo en la ganancia neta, solo la tuya. Los anillos y amuletos recargables con silver token también cuentan.",
+            "📊 Un panel por personaje: el Hunt Session Stacker ahora suma tus sesiones solo y las de la party (el Hunt Analyser unido al lootsplit), con el filtro Todo / Solo / Party. Lo que ya enviaste entra automáticamente, sin contar la misma sesión dos veces.",
+            "⏱️ Sesión en vivo para el Jugador Hardcore: cada Hunt Analyser que pegas queda guardado y acumulado. ¿Te saltaste un horario? El siguiente envío ya trae todo. Elige recordar cada 15, 30 o 60 minutos. Si el analizador se reinicia, el sitio pregunta antes de abrir otra sesión.",
+            "⚔️ Equipamiento (Jugador Hardcore): registra armas, armaduras, escudos, cascos, botas, anillos y amuletos con los imbuements que usas. El sitio muestra la forma más barata de montar cada imbuement (ítems del market o gold token, incluso mezclando ambos) y el costo por hora de uso de las 20 horas.",
+            "🎒 Arma sets por hunt (ej.: Crypts), vincúlalos a tus hunts y bosses e informa las pausas. El gasto invisible entra automáticamente en la ganancia neta, solo en la tuya. Los anillos y amuletos recargables con silver token también cuentan.",
             "📅 Informe semanal con las horas y el gasto de cada ítem, más lo que ya se pagó y aún no se usó. Los precios vienen del promedio de los jugadores de tu mundo y puedes informar los tuyos. Sets y piezas se pueden compartir por la VIP List."
           ]
         },
@@ -1369,7 +1390,7 @@
           ]
         },
         "pl": {
-          "title": "Ostrzeżenie o niskim Input Analyser",
+          "title": "Ostrzeżenie o niskim Input Analyserze",
           "summary": "Gdy twój Input Analyser wygląda na zbyt niski, aplikacja ostrzeże przed zapisem.",
           "changes": [
             "🛡️ Jeśli Input Analyser ma bardzo niskie wartości jak na hunt, 4rt3mi5 ostrzeże przed zapisem, z podpowiedzią, by przełączyć z \"Recent values\" na \"Session values\". Jeśli wartości są poprawne, wystarczy potwierdzić.",
@@ -1380,7 +1401,7 @@
           "title": "Alerte Input Analyser trop bas",
           "summary": "Si votre Input Analyser semble trop bas, l'app vous prévient avant d'enregistrer.",
           "changes": [
-            "🛡️ Si l'Input Analyser a des valeurs très basses pour la hunt, 4rt3mi5 vous prévient avant d'enregistrer, avec l'astuce de passer de \"Recent values\" à \"Session values\". Si les valeurs sont justes, il suffit de confirmer.",
+            "🛡️ Si l'Input Analyser a des valeurs très basses pour la hunt, 4rt3mi5 vous prévient avant d'enregistrer, avec l'astuce de passer de « Recent values » à « Session values ». Si les valeurs sont justes, il suffit de confirmer.",
             "🛠️ Si un Input Analyser ou une session a été envoyé par erreur et ne peut plus être modifié, l'administrateur peut le corriger depuis le panneau : Input Analyser, Hunt Analyser et Party Hunt Analyser."
           ]
         },
@@ -1447,15 +1468,15 @@
           "changes": [
             "👯 Powiadomienie o duplikacie pokazuje teraz oba hunty obok siebie i ma przycisk \"Połącz obie\" od razu na miejscu, bez otwierania czegokolwiek.",
             "💸 Powiadomienie o zaległych rozliczeniach ma przycisk \"Przejdź do rozliczenia\": otwiera Lootsplit tylko z huntami do rozliczenia, z pierwszym już otwartym.",
-            "🔔 Powiadomienia prowadzą teraz tam, gdzie można się nimi zająć: kropka zaległych rozliczeń (w menu i na dole) otwiera Lootsplit od razu na pierwszym hunt do rozliczenia, a pozostałe powiadomienia mają przycisk do właściwego ekranu."
+            "🔔 Powiadomienia prowadzą teraz tam, gdzie można się nimi zająć: kropka zaległych rozliczeń (w menu i na dole) otwiera Lootsplit od razu na pierwszym huncie do rozliczenia, a pozostałe powiadomienia mają przycisk do właściwego ekranu."
           ]
         },
         "fr": {
           "title": "Fusionner les doublons et aller droit au but",
           "summary": "Le bouton de fusion est dans l'avis lui-même, et l'avis de paiement mène directement à la hunt.",
           "changes": [
-            "👯 L'avis de doublon montre maintenant les deux hunts côte à côte, avec le bouton \"Fusionner les deux\" sur place, sans rien ouvrir.",
-            "💸 L'avis de paiements en attente a un bouton \"Aller régler\" : il ouvre le Lootsplit avec seulement les hunts à régler, la première déjà ouverte.",
+            "👯 L'avis de doublon montre maintenant les deux hunts côte à côte, avec le bouton « Fusionner les deux » sur place, sans rien ouvrir.",
+            "💸 L'avis de paiements en attente a un bouton « Aller régler » : il ouvre le Lootsplit avec seulement les hunts à régler, la première déjà ouverte.",
             "🔔 Les avis mènent maintenant à l'endroit où les traiter : la pastille des paiements en attente (dans le menu et en bas) ouvre le Lootsplit directement sur la première hunt à régler, et les autres avis ont un bouton vers le bon écran."
           ]
         },
@@ -1513,7 +1534,7 @@
           "summary": "Dieselbe Party-Session wird nicht mehr doppelt gespeichert, und deine Hunts haben Suche und Filter.",
           "changes": [
             "👯 Schluss mit doppelten Hunts: Hat ein anderes Party-Mitglied denselben Party Hunt Analyser schon gesendet, erkennt 4rt3mi5 die Session und nutzt die vorhandene, auch wenn die Endzeit leicht abweicht. Wer später sendet, ergänzt nur seinen Teil: Hunt Analyser und Input Analyser. Ist die neue Version vollständiger, wird die Hunt aktualisiert.",
-            "🔗 Schon doppelte Hunts? Start und Lootsplit warnen dich, und der Button \"Beide zusammenführen\" behält nur die vollständigste und übernimmt Ort, Input Analysers, Markierungen und Zahlungen.",
+            "🔗 Schon doppelte Hunts? Start und Lootsplit warnen dich, und der Button \"Beide zusammenführen\" behält nur die vollständigste und übernimmt Ort, Input Analyser, Markierungen und Zahlungen.",
             "📚 Lootsplit: neue Liste \"Meine Party-Hunts\" mit Suche nach Datum, Ort oder Spieler, Filtern (offen, ohne Ort, Duplikate), Monaten und \"Mehr anzeigen\". Der Start zeigt die neuesten und führt dorthin."
           ]
         },
@@ -1522,7 +1543,7 @@
           "summary": "Ta sama sesja drużyny nie zapisuje się już dwa razy, a twoje hunty mają wyszukiwarkę i filtry.",
           "changes": [
             "👯 Koniec z podwójnymi huntami: jeśli inny członek drużyny wysłał już ten sam Party Hunt Analyser, 4rt3mi5 rozpoznaje sesję i używa istniejącej, nawet gdy godzina końca jest nieco inna. Kto wyśle później, uzupełnia tylko swoją część: Hunt Analyser i Input Analyser. Jeśli nowa wersja jest pełniejsza, hunt zostaje zaktualizowany.",
-            "🔗 Masz już zduplikowane hunty? Start i Lootsplit ostrzegają, a przycisk \"Połącz obie\" zostawia tylko najpełniejszą, przenosząc miejsce, Input Analysers, oznaczenia i płatności.",
+            "🔗 Masz już zduplikowane hunty? Start i Lootsplit ostrzegają, a przycisk \"Połącz obie\" zostawia tylko najpełniejszy, przenosząc miejsce, Input Analysery, oznaczenia i płatności.",
             "📚 Lootsplit: nowa lista \"Moje hunty w drużynie\" z wyszukiwaniem po dacie, miejscu lub graczu, filtrami (do rozliczenia, bez miejsca, duplikaty), miesiącami i \"Pokaż więcej\". Start pokazuje ostatnie i prowadzi do niej."
           ]
         },
@@ -1531,8 +1552,8 @@
           "summary": "La même session de party n'est plus enregistrée deux fois, et vos hunts ont une recherche et des filtres.",
           "changes": [
             "👯 Fini les hunts en double : si un autre membre de la party a déjà envoyé le même Party Hunt Analyser, 4rt3mi5 reconnaît la session et utilise celle qui existe, même si l'heure de fin diffère un peu. Celui qui envoie ensuite complète seulement sa partie : Hunt Analyser et Input Analyser. Si la nouvelle version est plus complète, la hunt est mise à jour.",
-            "🔗 Vous avez déjà des hunts en double ? L'accueil et le Lootsplit vous avertissent, et le bouton \"Fusionner les deux\" ne garde que la plus complète en reportant le lieu, les Input Analysers, les marques et les paiements.",
-            "📚 Lootsplit : nouvelle liste \"Mes hunts en party\" avec recherche par date, lieu ou joueur, filtres (à régler, sans lieu, doublons), mois et \"Afficher plus\". L'accueil montre les dernières et y mène."
+            "🔗 Vous avez déjà des hunts en double ? L'accueil et le Lootsplit vous avertissent, et le bouton « Fusionner les deux » ne garde que la plus complète en reportant le lieu, les Input Analysers, les marques et les paiements.",
+            "📚 Lootsplit : nouvelle liste « Mes hunts en party » avec recherche par date, lieu ou joueur, filtres (à régler, sans lieu, doublons), mois et « Afficher plus ». L'accueil montre les dernières et y mène."
           ]
         },
         "ru": {
@@ -1540,7 +1561,7 @@
           "summary": "Одна и та же сессия пати больше не сохраняется дважды, а у ваших охот есть поиск и фильтры.",
           "changes": [
             "👯 Больше никаких дублей охот: если другой участник пати уже отправил тот же Party Hunt Analyser, 4rt3mi5 узнаёт сессию и использует существующую, даже если время окончания немного отличается. Кто отправляет позже, добавляет только своё: Hunt Analyser и Input Analyser. Если новая версия полнее, охота обновляется.",
-            "🔗 Уже есть дубли? Главная и Lootsplit предупредят вас, а кнопка «Объединить обе» оставит только самую полную, перенеся место, Input Analysers, отметки и платежи.",
+            "🔗 Уже есть дубли? Главная и Lootsplit предупредят вас, а кнопка «Объединить обе» оставит только самую полную, перенеся место, Input Analyser, отметки и платежи.",
             "📚 Lootsplit: новый список «Мои охоты в пати» с поиском по дате, месту или игроку, фильтрами (к расчёту, без места, дубликаты), месяцами и «Показать ещё». Главная показывает последние и ведёт к списку."
           ]
         }
@@ -1605,16 +1626,16 @@
             "⏱️ Hunt Session Stacker: nowa \"Sesja na żywo\". Ustaw cel XP/h, od czasu do czasu wklej Hunt Analyser i zobacz tempo huntu, tempo od ostatniej aktualizacji oraz porównanie ze swoją średnią. Nic nie jest zapisywane na serwerze, a po zakończeniu wybierasz, czy zapisać sesję.",
             "🌍 Ranking Ogólny: filtr według świata. Każdy świat pokazuje swoje top 200 w kategorii, a twój świat jest na górze listy. Do następnego skanowania pojawiają się gracze ze świata z ogólnego top 1000.",
             "🌍 Filtr świata działa też w zakładkach Użytkownicy 4rt3mi5 i Znajomi, a \"Wszystkie światy\" to zawsze ustawienie domyślne.",
-            "✍️ Sprawdzono wszystkie teksty: poprawiono portugalski, ujednolicono nazwy (Hunt Analyser, Input Analyser i marka 4rt3mi5), spójną formę zwrotu we francuskim, a teksty bez tłumaczenia pojawiają się teraz we wszystkich 7 językach."
+            "✍️ Sprawdzono wszystkie teksty: poprawiono portugalski, ujednolicono nazwy (Hunt Analyser, Input Analyser i marka 4rt3mi5), wprowadzono spójną formę zwrotu we francuskim, a teksty bez tłumaczenia pojawiają się teraz we wszystkich 7 językach."
           ]
         },
         "fr": {
           "title": "Session en direct et classement par monde",
           "summary": "Suivez le rythme d'XP de votre hunt pendant que vous jouez et filtrez le classement Général par votre monde.",
           "changes": [
-            "⏱️ Hunt Session Stacker : nouvelle \"Session en direct\". Définissez un objectif d'XP/h, collez le Hunt Analyser de temps en temps et voyez le rythme de la hunt, le rythme depuis la dernière mise à jour et la comparaison avec votre moyenne. Rien n'est enregistré sur le serveur, et à la fin vous choisissez d'enregistrer la session.",
+            "⏱️ Hunt Session Stacker : nouvelle « Session en direct ». Définissez un objectif d'XP/h, collez le Hunt Analyser de temps en temps et voyez le rythme de la hunt, le rythme depuis la dernière mise à jour et la comparaison avec votre moyenne. Rien n'est enregistré sur le serveur, et à la fin vous choisissez d'enregistrer la session.",
             "🌍 Classement Général : filtre par monde. Chaque monde affiche son top 200 par catégorie, avec votre monde en tête de liste. Tant que le prochain scan n'a pas tourné, ceux du monde présents dans le top 1000 général s'affichent.",
-            "🌍 Le filtre par monde fonctionne aussi dans les onglets Utilisateurs de 4rt3mi5 et Amis, et \"Tous les mondes\" est toujours la valeur par défaut.",
+            "🌍 Le filtre par monde fonctionne aussi dans les onglets Utilisateurs de 4rt3mi5 et Amis, et « Tous les mondes » est toujours la valeur par défaut.",
             "✍️ Tous les textes ont été relus : portugais corrigé, noms uniformisés (Hunt Analyser, Input Analyser et la marque 4rt3mi5), vouvoiement cohérent en français, et les textes sans traduction apparaissent maintenant dans les 7 langues."
           ]
         },
@@ -1639,7 +1660,7 @@
         "🚪 Ao entrar, você vai direto para o 🏠 Início. O Solo/Party deixou de ser perguntado e é trocado pelos menus.",
         "💬 Lootsplit: as mensagens para quem não tem o app agora dizem o nome da pessoa também na frase, e quem só recebe tem a sua versão.",
         "📤 Lootsplit: novo botão \"Compartilhar\" com resumo para Discord/WhatsApp, só os comandos, imagem e link público.",
-        "🔗 Link público: quem abrir vê o resultado e quem paga quem, sem criar conta. Vale 30 dias e pode ser cancelado.",
+        "🔗 Link público: quem abrir vê o resultado e quem paga a quem, sem criar conta. Vale 30 dias e pode ser cancelado.",
         "✔ O líder da PT pode confirmar o pagamento por quem esqueceu de marcar.",
         "🎯 Início: \"Essa hunt serve?\" compara a sua meta por hora com as suas hunts e com os lugares do seu level, e o 📝 Recap da semana vira texto pronto para postar.",
         "🔥 Corrigido: a imagem do boss do dia não aparecia."
@@ -1653,7 +1674,7 @@
             "💬 Lootsplit: the messages for people without the app now also say the person's name in the sentence, and those who only receive have their own version.",
             "📤 Lootsplit: a new \"Share\" button with a Discord/WhatsApp summary, just the commands, an image and a public link.",
             "🔗 Public link: whoever opens it sees the result and who pays whom, no account needed. Valid for 30 days and can be canceled.",
-            "✔ The PT leader can confirm the payment for someone who forgot to mark it.",
+            "✔ The party leader can confirm the payment for someone who forgot to mark it.",
             "🎯 Home: \"Is this hunt good enough?\" compares your hourly goal with your hunts and with places at your level, and the 📝 Weekly recap becomes a ready-to-post text.",
             "🔥 Fixed: the image of the boss of the day did not show up."
           ]
@@ -1692,7 +1713,7 @@
             "💬 Lootsplit: Die Nachrichten für Leute ohne die App nennen den Namen jetzt auch im Satz, und wer nur empfängt, hat eine eigene Version.",
             "📤 Lootsplit: neuer Button \"Teilen\" mit Zusammenfassung für Discord/WhatsApp, nur den Befehlen, einem Bild und einem öffentlichen Link.",
             "🔗 Öffentlicher Link: Wer ihn öffnet, sieht das Ergebnis und wer wem zahlt, ohne Konto. 30 Tage gültig und widerrufbar.",
-            "✔ Der PT-Leader kann die Zahlung für jemanden bestätigen, der vergessen hat, sie zu markieren.",
+            "✔ Der Party-Leader kann die Zahlung für jemanden bestätigen, der vergessen hat, sie zu markieren.",
             "🎯 Startseite: \"Reicht diese Hunt?\" vergleicht dein Stundenziel mit deinen Hunts und mit Orten auf deinem Level, und der 📝 Wochenrückblick wird zum fertigen Text zum Posten.",
             "🔥 Behoben: Das Bild des Bosses des Tages wurde nicht angezeigt."
           ]
@@ -1705,7 +1726,7 @@
             "💬 Lootsplit: wiadomości dla osób bez aplikacji zawierają teraz imię także w zdaniu, a ten, kto tylko otrzymuje, ma własną wersję.",
             "📤 Lootsplit: nowy przycisk \"Udostępnij\" z podsumowaniem na Discord/WhatsApp, samymi komendami, obrazem i publicznym linkiem.",
             "🔗 Publiczny link: kto go otworzy, zobaczy wynik i kto komu płaci, bez konta. Ważny 30 dni i można go anulować.",
-            "✔ Lider PT może potwierdzić płatność za osobę, która zapomniała ją zaznaczyć.",
+            "✔ Lider drużyny może potwierdzić płatność za osobę, która zapomniała ją zaznaczyć.",
             "🎯 Start: \"Czy ten hunt wystarczy?\" porównuje twój cel godzinowy z twoimi huntami i miejscami na twoim levelu, a 📝 Podsumowanie tygodnia staje się gotowym tekstem do wrzucenia.",
             "🔥 Naprawiono: obraz bossa dnia się nie wyświetlał."
           ]
@@ -1716,10 +1737,10 @@
           "changes": [
             "🚪 À la connexion, vous allez directement à 🏠 Accueil. Solo/Party n'est plus demandé et se change depuis les menus.",
             "💬 Lootsplit : les messages pour ceux qui n'ont pas l'app indiquent maintenant le nom aussi dans la phrase, et celui qui ne fait que recevoir a sa version.",
-            "📤 Lootsplit : nouveau bouton \"Partager\" avec résumé pour Discord/WhatsApp, seulement les commandes, une image et un lien public.",
+            "📤 Lootsplit : nouveau bouton « Partager » avec résumé pour Discord/WhatsApp, seulement les commandes, une image et un lien public.",
             "🔗 Lien public : celui qui l'ouvre voit le résultat et qui paie qui, sans compte. Valable 30 jours et annulable.",
             "✔ Le chef de la PT peut confirmer le paiement pour quelqu'un qui a oublié de le marquer.",
-            "🎯 Accueil : \"Cette hunt convient ?\" compare votre objectif horaire à vos hunts et aux lieux de votre niveau, et le 📝 Récap de la semaine devient un texte prêt à publier.",
+            "🎯 Accueil : « Cette hunt convient ? » compare votre objectif horaire à vos hunts et aux lieux de votre niveau, et le 📝 Récap de la semaine devient un texte prêt à publier.",
             "🔥 Corrigé : l'image du boss du jour ne s'affichait pas."
           ]
         },
@@ -1730,8 +1751,8 @@
             "🚪 При входе вы сразу попадаете на 🏠 Главную. Solo/Party больше не спрашивается и переключается в меню.",
             "💬 Lootsplit: сообщения для тех, у кого нет приложения, теперь называют имя и внутри фразы, а у того, кто только получает, есть своя версия.",
             "📤 Lootsplit: новая кнопка «Поделиться» с итогом для Discord/WhatsApp, только командами, картинкой и публичной ссылкой.",
-            "🔗 Публичная ссылка: кто откроет, увидит результат и кто кому платит, без аккаунта. Действует 30 дней и её можно отменить.",
-            "✔ Лидер PT может подтвердить оплату за того, кто забыл отметить.",
+            "🔗 Публичная ссылка: кто откроет, увидит результат и кто кому платит, без аккаунта. Действует 30 дней, и её можно отменить.",
+            "✔ Лидер пати может подтвердить оплату за того, кто забыл отметить.",
             "🎯 Главная: «Подходит ли эта охота?» сравнивает вашу цель в час с вашими охотами и местами вашего уровня, а 📝 Итоги недели становятся готовым текстом для публикации.",
             "🔥 Исправлено: картинка босса дня не отображалась."
           ]
@@ -1744,7 +1765,7 @@
       "title": "Início mais vivo e Lootsplit para compartilhar",
       "summary": "O Início mostra o que importa hoje (boost do dia, conquistas e tendência das suas hunts) e o Lootsplit vira texto pronto para o Discord ou o WhatsApp.",
       "changes": [
-        "🔥 Início: novo cartão \"Boost de hoje\" com a criatura e o boss boosted do dia, mais um cartão de Conquistas com a próxima mais perto de sair e um mini-gráfico de tendência das suas hunts.",
+        "🔥 Início: novo cartão \"Boost de hoje\" com a criatura e o boss boosted do dia, mais um cartão de Conquistas com a próxima mais perto de sair e um minigráfico de tendência das suas hunts.",
         "💬 Lootsplit: botão \"Copiar resumo para Discord/WhatsApp\" com a hunt, o valor de cada um e quem transfere para quem.",
         "🛡️ Hunts: filtro por vocação (Knight, Paladin, Druid, Sorcerer ou Monk) junto com o filtro de level. Entram só jogadores com vocação já conhecida.",
         "📈 Ao salvar uma sessão, a confirmação mostra o XP e o XP/h. No ranking de XP, passar o mouse na origem do número explica de onde ele vem, e termos como Loot, Supplies e Loot type ganharam explicação.",
@@ -1865,7 +1886,7 @@
         "pl": {
           "title": "Poprawka zakładki Znajomi",
           "changes": [
-            "🔧 Zakładka Znajomi w Rankingach nie pojawia się już na innych ekranach, na przykład na stronie newsów Tibia."
+            "🔧 Zakładka Znajomi w Rankingach nie pojawia się już na innych ekranach, na przykład na stronie Wiadomości z Tibii."
           ]
         },
         "fr": {
@@ -1894,7 +1915,7 @@
         "en": {
           "title": "Solo XP and WhatsApp invite",
           "changes": [
-            "📊 Solo hunt XP now counts in the XP control: if a character is not on the highscore (outside the top 1000), the 30 and 90-day gain uses the solo sessions you sent.",
+            "📊 Solo hunt XP now counts in the XP control: if a character is not on the highscore (outside the top 1000), the 30- and 90-day gain uses the solo sessions you sent.",
             "🤝 WhatsApp invite: when you add someone who has no account yet, the app asks if you want to invite them. Enter their area code and mobile number, and a ready message opens in WhatsApp for you to send."
           ]
         },
@@ -1908,7 +1929,7 @@
         "ja": {
           "title": "単独XPとWhatsApp招待",
           "changes": [
-            "📊 単独ハントのXPがXP管理に含まれるようになりました。キャラクターがハイスコアにない場合（上位1000位の外）、30日・90日の獲得XPは送信した単独セッションから計算します。",
+            "📊 単独ハントのXPがXP管理に含まれるようになりました。キャラクターがhighscoreにない場合（上位1000位の外）、30日・90日の獲得XPは送信した単独セッションから計算します。",
             "🤝 WhatsAppでの招待：アカウントのない人を追加すると、招待するか確認します。市外局番と携帯番号を入力すると、準備された文面がWhatsAppで開き、送信できます。"
           ]
         },
@@ -1922,14 +1943,14 @@
         "pl": {
           "title": "XP solo i zaproszenie przez WhatsApp",
           "changes": [
-            "📊 XP z huntów solo liczy się teraz w kontroli XP: jeśli postaci nie ma w highscore (poza top 1000), zysk z 30 i 90 dni korzysta z sesji solo, które wysłałeś.",
+            "📊 XP z huntów solo liczy się teraz w kontroli XP: jeśli postaci nie ma w highscore (poza top 1000), przyrost z 30 i 90 dni korzysta z sesji solo, które wysłałeś.",
             "🤝 Zaproszenie przez WhatsApp: gdy dodasz osobę bez konta, aplikacja zapyta, czy chcesz ją zaprosić. Wpisz numer kierunkowy i komórkę, a gotowa wiadomość otworzy się w WhatsAppie do wysłania."
           ]
         },
         "fr": {
           "title": "XP solo et invitation WhatsApp",
           "changes": [
-            "📊 Le XP des hunts solo compte maintenant dans le contrôle d'XP : si le personnage n'est pas au highscore (hors du top 1000), le gain sur 30 et 90 jours utilise les sessions solo que vous avez envoyées.",
+            "📊 L'XP des hunts solo compte maintenant dans le contrôle d'XP : si le personnage n'est pas au highscore (hors du top 1000), le gain sur 30 et 90 jours utilise les sessions solo que vous avez envoyées.",
             "🤝 Invitation par WhatsApp : en ajoutant quelqu'un qui n'a pas encore de compte, l'app demande si vous voulez l'inviter. Saisissez l'indicatif et le portable, et le message prêt s'ouvre dans WhatsApp pour l'envoi."
           ]
         },
@@ -1977,19 +1998,19 @@
           ]
         },
         "de": {
-          "title": "VIP-Liste und Freunde-Tab",
+          "title": "VIP List und Freunde-Tab",
           "changes": [
-            "⭐ VIP-Liste: Füge einen beliebigen Nick hinzu und verfolge die Grundinfos (Beruf, Level, HP, Mana, Kapazität, in 30 und 90 Tagen gewonnene XP und Hunts in 30 Tagen). Du bittest um das, was du sehen willst; die Person akzeptiert oder lehnt ab und wählt, was sie teilt. Ausschalten fragt nach Bestätigung und entfernt die Details sofort; wieder einschalten braucht erneut eine Erlaubnis.",
+            "⭐ VIP List: Füge einen beliebigen Nick hinzu und verfolge die Grundinfos (Beruf, Level, HP, Mana, Kapazität, in 30 und 90 Tagen gewonnene XP und Hunts in 30 Tagen). Du bittest um das, was du sehen willst; die Person akzeptiert oder lehnt ab und wählt, was sie teilt. Ausschalten fragt nach Bestätigung und entfernt die Details sofort; wieder einschalten braucht erneut eine Erlaubnis.",
             "🤝 Einladungen: Wer die Anfrage erhält, sieht, wer gefragt hat und was, und entscheidet, was freigegeben wird.",
-            "👥 Freunde-Tab in den Ranglisten: deine Charaktere und die Personen auf deiner VIP-Liste, sortiert nach Level oder nach XP der letzten 30/90 Tage."
+            "👥 Freunde-Tab in den Ranglisten: deine Charaktere und die Personen auf deiner VIP List, sortiert nach Level oder nach XP der letzten 30/90 Tage."
           ]
         },
         "pl": {
-          "title": "Lista VIP i zakładka Znajomi",
+          "title": "VIP List i zakładka Znajomi",
           "changes": [
-            "⭐ Lista VIP: dodaj dowolny nick i śledź podstawowe dane (zawód, level, HP, manę, cap, XP zdobyte w 30 i 90 dni oraz hunty w 30 dni). Prosisz o to, co chcesz widzieć; druga osoba akceptuje lub odrzuca, wybierając, co udostępnia. Wyłączenie wymaga potwierdzenia i od razu usuwa szczegóły; ponowne włączenie wymaga nowej zgody.",
+            "⭐ VIP List: dodaj dowolny nick i śledź podstawowe dane (profesja, level, HP, mana, cap, XP zdobyte w 30 i 90 dni oraz hunty w 30 dni). Prosisz o to, co chcesz widzieć; druga osoba akceptuje lub odrzuca, wybierając, co udostępnia. Wyłączenie wymaga potwierdzenia i od razu usuwa szczegóły; ponowne włączenie wymaga nowej zgody.",
             "🤝 Zaproszenia: kto dostaje prośbę, widzi, kto ją wysłał i o co prosi, i decyduje, co udostępnić.",
-            "👥 Zakładka Znajomi w Rankingach: twoje postacie i osoby z listy VIP, posortowane według levelu lub XP zdobytego w 30/90 dni."
+            "👥 Zakładka Znajomi w Rankingach: twoje postacie i osoby z VIP List, posortowane według levelu lub XP zdobytego w 30/90 dni."
           ]
         },
         "fr": {
@@ -2019,7 +2040,7 @@
       ],
       "tr": {
         "en": {
-          "title": "XP only as a 30 and 90 day gain",
+          "title": "XP only as a 30- and 90-day gain",
           "changes": [
             "📊 Everywhere in the rankings, XP is always the gain over the last 30 or 90 days. The character's total XP was removed from the screens, and the General tab no longer has a total XP metric."
           ]
@@ -2074,49 +2095,49 @@
         "en": {
           "title": "Rankings in tabs and player profile",
           "changes": [
-            "🥇 The menu is now called Rankings, with two tabs: Artemis users (XP gained in 30 and 90 days) and General (top 1000 across all worlds, by level, skills and other metrics, in pages of 100).",
-            "👤 Click a tracked player's name to see the profile: vocation, level, HP, mana and cap calculated by the game's rules (from level 8), XP gained and daily, monthly and quarterly XP charts from 21/11/2026, and recent skill and achievement changes."
+            "🥇 The menu is now called Rankings, with two tabs: 4rt3mi5 users (XP gained in 30 and 90 days) and General (top 1000 across all worlds, by level, skills and other metrics, in pages of 100).",
+            "👤 Click a tracked player's name to see the profile: vocation, level, HP, mana and cap calculated by the game's rules (from level 8), XP gained and daily, monthly and quarterly XP charts from Nov 21, 2026, and recent skill and achievement changes."
           ]
         },
         "es": {
           "title": "Rankings por pestañas y ficha del jugador",
           "changes": [
-            "🥇 El menú ahora se llama Rankings, con dos pestañas: Usuarios de Artemis (XP ganado en 30 y 90 días) y General (top 1000 de todos los mundos, por level, skills y demás métricas, en páginas de 100).",
+            "🥇 El menú ahora se llama Rankings, con dos pestañas: Usuarios de 4rt3mi5 (XP ganado en 30 y 90 días) y General (top 1000 de todos los mundos, por level, skills y demás métricas, en páginas de 100).",
             "👤 Haz clic en el nombre de un jugador seguido para ver la ficha: vocación, level, HP, mana y cap calculados con la regla del juego (desde el level 8), XP ganado y gráficos de XP diaria, mensual y trimestral desde el 21/11/2026, y los cambios recientes de skills y achievements."
           ]
         },
         "ja": {
           "title": "タブ式のランキングとプロフィール",
           "changes": [
-            "🥇 メニューは「Rankings」になり、2つのタブがあります：Artemisユーザー（30日・90日で得たXP）と総合（全ワールドのトップ1000、レベル・スキルなど、100件ずつのページ）。",
+            "🥇 メニューは「Rankings」になり、2つのタブがあります：4rt3mi5ユーザー（30日・90日で得たXP）と総合（全ワールドのトップ1000、レベル・スキルなど、100件ずつのページ）。",
             "👤 追跡中のプレイヤー名をクリックするとプロフィールが開きます：職業、レベル、HP、マナ、キャップ（ゲームのルールで計算、レベル8以上）、獲得XP、2026/11/21以降の日次・月次・四半期のXPグラフ、最近のスキル・アチーブメントの変化。"
           ]
         },
         "de": {
           "title": "Ranglisten in Tabs und Spielerprofil",
           "changes": [
-            "🥇 Das Menü heißt jetzt Rangliste, mit zwei Tabs: Artemis-Nutzer (in 30 und 90 Tagen gewonnene XP) und Gesamt (Top 1000 aller Welten nach Level, Skills und weiteren Werten, in Seiten zu 100).",
+            "🥇 Das Menü heißt jetzt Rangliste, mit zwei Tabs: 4rt3mi5-Nutzer (in 30 und 90 Tagen gewonnene XP) und Gesamt (Top 1000 aller Welten nach Level, Skills und weiteren Werten, in Seiten zu 100).",
             "👤 Klicke auf den Namen eines beobachteten Spielers, um das Profil zu sehen: Beruf, Level, HP, Mana und Kapazität nach den Spielregeln berechnet (ab Level 8), gewonnene XP und Diagramme der täglichen, monatlichen und vierteljährlichen XP ab 21.11.2026 sowie letzte Änderungen bei Skills und Achievements."
           ]
         },
         "pl": {
           "title": "Rankingi w zakładkach i karta gracza",
           "changes": [
-            "🥇 Menu nazywa się teraz Rankingi, z dwiema zakładkami: Użytkownicy Artemis (XP zdobyte w 30 i 90 dni) oraz Ogólny (top 1000 ze wszystkich światów, według levelu, umiejętności i innych wartości, po 100 na stronę).",
-            "👤 Kliknij imię śledzonego gracza, aby zobaczyć kartę: zawód, level, HP, manę i cap obliczone wg zasad gry (od levelu 8), zdobyte XP oraz wykresy dziennego, miesięcznego i kwartalnego XP od 21.11.2026 i ostatnie zmiany umiejętności i achievementów."
+            "🥇 Menu nazywa się teraz Rankingi, z dwiema zakładkami: Użytkownicy 4rt3mi5 (XP zdobyte w 30 i 90 dni) oraz Ogólny (top 1000 ze wszystkich światów, według levelu, umiejętności i innych wartości, po 100 na stronę).",
+            "👤 Kliknij imię śledzonego gracza, aby zobaczyć kartę: profesję, level, HP, manę i cap obliczone wg zasad gry (od levelu 8), zdobyte XP oraz wykresy dziennego, miesięcznego i kwartalnego XP od 21.11.2026 i ostatnie zmiany umiejętności i osiągnięć."
           ]
         },
         "fr": {
           "title": "Classements en onglets et fiche du joueur",
           "changes": [
-            "🥇 Le menu s'appelle maintenant Classements, avec deux onglets : Utilisateurs d'Artemis (XP gagnée sur 30 et 90 jours) et Général (top 1000 de tous les mondes, par level, compétences et autres métriques, par pages de 100).",
+            "🥇 Le menu s'appelle maintenant Classements, avec deux onglets : Utilisateurs de 4rt3mi5 (XP gagnée sur 30 et 90 jours) et Général (top 1000 de tous les mondes, par level, compétences et autres métriques, par pages de 100).",
             "👤 Cliquez sur le nom d'un joueur suivi pour voir sa fiche : vocation, level, HP, mana et cap calculés selon les règles du jeu (à partir du level 8), XP gagnée et graphiques de l'XP quotidienne, mensuelle et trimestrielle depuis le 21/11/2026, et les changements récents de compétences et d'achievements."
           ]
         },
         "ru": {
           "title": "Рейтинги с вкладками и карточка игрока",
           "changes": [
-            "🥇 Меню теперь называется «Рейтинги», с двумя вкладками: Пользователи Artemis (XP за 30 и 90 дней) и Общий (топ-1000 по всем мирам, по уровню, навыкам и прочим показателям, по 100 на странице).",
+            "🥇 Меню теперь называется «Рейтинги», с двумя вкладками: Пользователи 4rt3mi5 (XP за 30 и 90 дней) и Общий (топ-1000 по всем мирам, по уровню, навыкам и прочим показателям, по 100 на странице).",
             "👤 Нажмите на имя отслеживаемого игрока, чтобы открыть карточку: профессия, уровень, HP, мана и кап, рассчитанные по правилам игры (с 8 уровня), полученный XP и графики дневного, месячного и квартального XP с 21.11.2026, а также последние изменения навыков и достижений."
           ]
         }
@@ -2151,7 +2172,7 @@
         "ja": {
           "title": "全ワールドのスキャン",
           "changes": [
-            "🌍 毎日 09:00（ブラジリア時間）に全90ワールドのハイスコア（XPとスキル）をスキャンし、前日と比較します。上がれば緑の +、下がれば赤で表示。",
+            "🌍 毎日09:00（ブラジリア時間）に全90ワールドのhighscore（XPとスキル）をスキャンし、前日と比較します。上がれば緑の +、下がれば赤で表示。",
             "🔁 ワールド移動：追跡中のキャラクターが別のワールドに移ると、ワールド移動が1回と数えられます。",
             "📊 管理画面に、初回読み込み、直近の更新、平均の所要時間を表示します。"
           ]
@@ -2316,8 +2337,8 @@
           "title": "XP ranking: daily snapshot and clear rules",
           "changes": [
             "📊 The XP ranking now shows every character registered on the site, and each account sees its rank next to the other registered ones.",
-            "⏱️ XP is saved every day at 09:00 (Brasília time). The tracker only counts XP from the day each character is registered on the site, and for the 30 and 90 day windows only from 21/11/2026.",
-            "📝 A note at the top of the ranking explains this. The part with the 21/11/2026 date disappears by itself on 19/02/2027, 90 days later."
+            "⏱️ XP is saved every day at 09:00 (Brasília time). The tracker only counts XP from the day each character is registered on the site, and for the 30- and 90-day windows only from Nov 21, 2026.",
+            "📝 A note at the top of the ranking explains this. The part with the Nov 21, 2026 date disappears by itself on Feb 19, 2027, 90 days later."
           ]
         },
         "es": {
@@ -2332,8 +2353,8 @@
           "title": "XPランキング：毎日のスナップショットと明確なルール",
           "changes": [
             "📊 XPランキングにはサイトに登録された全キャラクターが表示され、各アカウントは他の登録者と並んで自分の順位を見られます。",
-            "⏱️ XPは毎日 09:00（ブラジリア時間）に保存されます。トラッカーは各キャラクターをサイトに登録した日からのXPだけを数え、30日・90日の期間は2026/11/21からのみ数えます。",
-            "📝 ランキング上部の注記で説明しています。2026/11/21 の日付の部分は、90日後の 2027/02/19 に自動で消えます。"
+            "⏱️ XPは毎日09:00（ブラジリア時間）に保存されます。トラッカーは各キャラクターをサイトに登録した日からのXPだけを数え、30日・90日の期間は2026/11/21からのみ数えます。",
+            "📝 ランキング上部の注記で説明しています。2026/11/21の日付の部分は、90日後の2027/02/19に自動で消えます。"
           ]
         },
         "de": {
@@ -2417,7 +2438,7 @@
           "changes": [
             "🔐 Wejście bez zależności od TibiaData: kto już zalogował się na urządzeniu, nie musi weryfikować się ponownie przez 30 dni, nawet gdy TibiaData nie działa, a postać oznaczona ręcznie jako zweryfikowana wchodzi zawsze. Po upływie terminu weryfikacja jest znowu wymagana.",
             "📊 Ranking XP z TibiaData: XP zdobyte w ostatnich 30 dniach (i 90 dniach, w osobnej zakładce) przez osoby z rankingu. TibiaData nie przechowuje historii, więc aplikacja zapisuje jeden punkt XP dziennie; przyrost pokazuje istniejącą historię i informuje, gdy jest jeszcze krótka.",
-            "📝 Moja lista: każde konto układa własną listę postaci (znajomi, cele, rywale) i widzi ich XP z 30 i 90 dni. Tylko Ty widzisz swoją listę."
+            "📝 Moja lista: każde konto układa własną listę postaci (znajomi, cele, rywale) i widzi ich XP z 30 i 90 dni. Tylko ty widzisz swoją listę."
           ]
         },
         "fr": {
@@ -2461,7 +2482,7 @@
         "ja": {
           "title": "キャラクター検索が復旧",
           "changes": [
-            "🔎 キャラクター検索が復旧：4rt3mi5 は TibiaData の新しい API（v5）を使うようになりました。旧版（v4）が不調でも v5 は応答し続けます。ログインとコメント確認は通常どおり動作します。v5 が失敗した場合は v4 を予備として使います。ハイスコアからの正確な経験値も v5 に移行しました。"
+            "🔎 キャラクター検索が復旧：4rt3mi5 は TibiaData の新しい API（v5）を使うようになりました。旧版（v4）が不調でも v5 は応答し続けます。ログインとコメント確認は通常どおり動作します。v5 が失敗した場合は v4 を予備として使います。highscoreからの正確な経験値も v5 に移行しました。"
           ]
         },
         "de": {
@@ -2507,7 +2528,7 @@
         "es": {
           "title": "Login con TibiaData inestable",
           "changes": [
-            "🔐 Login con TibiaData inestable: cuando TibiaData está caído, el código de entrada sigue generándose (vale 4 horas). Solo pon el código en el comentario del personaje y toca conferir cuando vuelva. El envío de sesiones nunca dependió de esto y sigue funcionando. Además, un personaje que no existe ahora se rechaza con el mensaje correcto, y un TibiaData inestable ya no se confunde con un personaje inexistente."
+            "🔐 Login con TibiaData inestable: cuando TibiaData está caído, el código de entrada sigue generándose (vale 4 horas). Solo pon el código en el comentario del personaje y toca verificar cuando vuelva. El envío de sesiones nunca dependió de esto y sigue funcionando. Además, un personaje que no existe ahora se rechaza con el mensaje correcto, y un TibiaData inestable ya no se confunde con un personaje inexistente."
           ]
         },
         "ja": {
@@ -2531,7 +2552,7 @@
         "fr": {
           "title": "Connexion quand TibiaData est instable",
           "changes": [
-            "🔐 Connexion quand TibiaData est instable : si TibiaData est hors ligne, le code de connexion est quand même généré (valable 4 heures). Il suffit de mettre le code dans le commentaire du personnage et de appuyer sur vérifier quand il revient. L'envoi des sessions n'en a jamais dépendu et fonctionne toujours. Un personnage inexistant est aussi refusé avec le bon message, et un TibiaData instable n'est plus confondu avec un personnage inexistant."
+            "🔐 Connexion quand TibiaData est instable : si TibiaData est hors ligne, le code de connexion est quand même généré (valable 4 heures). Il suffit de mettre le code dans le commentaire du personnage et d'appuyer sur vérifier quand il revient. L'envoi des sessions n'en a jamais dépendu et fonctionne toujours. Un personnage inexistant est aussi refusé avec le bon message, et un TibiaData instable n'est plus confondu avec un personnage inexistant."
           ]
         },
         "ru": {
@@ -2577,9 +2598,9 @@
         "ja": {
           "title": "パーティ登録と金庫",
           "changes": [
-            "🛡️ マイパーティと金庫（メニュー ☰ → Party）：狩り・ボス・両方用のパーティ編成をレギュラーと控えで登録できます。以後、ルート分配で 🔁 控えとして入った人（と誰の代わりか）が自動でマークされ、毎回伝える必要はありません。",
+            "🛡️ マイパーティと金庫（メニュー ☰ → Party）：狩り・ボス・両方用のパーティ編成をレギュラーと控えで登録できます。以後、lootsplitで 🔁 控えとして入った人（と誰の代わりか）が自動でマークされ、毎回伝える必要はありません。",
             "🗃️ パーティ金庫：パーティのアイテム在庫を一か所にまとめ、各アイテムの価値も表示。価格はメンバーがいつでも変更でき、在庫の合計額と幅が表示されます。",
-            "金庫の各アイテムには入手元の袋が付きます：🟡 黄色の無地は Drop、🟢 $付きの緑は Service、🔴 $付きの赤は購入。Service では依頼者の確定ルーンを価値の半額でパーティが引き取り、レギュラーで割ります（75kk のルーン → 37.5kk ÷ 5 = 1人 7.5kk）。各自の「transfer」と「✔ 支払い済み」付き。売れたら利益はレギュラーで分け、アイテムを購入した人には支払った分が戻ります。",
+            "金庫の各アイテムには入手元の袋が付きます：🟡 黄色の無地は Drop、🟢 $付きの緑は Service、🔴 $付きの赤は購入。Service では依頼者の確定ルーンを価値の半額でパーティが引き取り、レギュラーで割ります（75kkのルーン → 37.5kk ÷ 5 = 1人7.5kk）。各自の「transfer」と「✔ 支払い済み」付き。売れたら利益はレギュラーで分け、アイテムを購入した人には支払った分が戻ります。",
             "👑 Graveborn：誰かがクラフト用に Crypt Rune を買ったときのボタン（支払額を入力）と、金庫のどのアイテムを使うか選ぶ 🔨 クラフトボタン。クラフト品は概算価格を表示：ドロップは 0〜平均価格、購入品は支払額。売値は売ったときだけ入力し、両方とも比較用に残ります。",
             "🛠️ サーバーのメンテナンス：システムと Docker の更新を適用し、サーバーの自動処理がより安定しました。"
           ]
@@ -2597,7 +2618,7 @@
         "pl": {
           "title": "Zarejestrowane party i skarbiec",
           "changes": [
-            "🛡️ Moje party i skarbiec (menu ☰ → Party): zarejestruj skład party na hunty, bossy lub oba, z graczami podstawowymi i rezerwowymi. Od tej chwili lootsplity same oznaczają, kto wszedł jako 🔁 rezerwowy (i za kogo), bez podawania tego za każdym razem.",
+            "🛡️ Moje party i skarbiec (menu ☰ → Party): zarejestruj skład party na hunty, bossów lub oba, z graczami podstawowymi i rezerwowymi. Od tej chwili lootsplity same oznaczają, kto wszedł jako 🔁 zastępca (i za kogo), bez podawania tego za każdym razem.",
             "🗃️ Skarbiec party: cały zapas przedmiotów party w jednym miejscu, z wartością każdego przedmiotu. Każdy członek może zmienić cenę w dowolnej chwili, a skarbiec pokazuje łączną wartość i zakres zapasu.",
             "Każdy przedmiot w skarbcu ma woreczek pochodzenia: 🟡 żółty i czysty dla Drop, 🟢 zielony z $ dla Service i 🔴 czerwony z $ dla Zakupu. W Service gwarantowana runa klienta zostaje w party za połowę wartości, podzieloną między graczy podstawowych (runa za 75kk → 37,5kk ÷ 5 = 7,5kk na osobę), z \"transfer\" i \"✔ Już zapłaciłem\" dla każdego. Przy sprzedaży zysk dzieli się między graczy podstawowych, a kto kupił przedmiot, odzyskuje to, co zapłacił.",
             "👑 Graveborn: przycisk, gdy ktoś kupi Crypt Rune do craftu (pyta o zapłaconą cenę), i przycisk 🔨 Craftuj, który pyta, których przedmiotów ze skarbca użyć. Scraftowany przedmiot pokazuje przybliżoną cenę: dropy są warte od 0 do średniej ceny, zakupy tyle, ile zapłacono. Cena sprzedaży jest pytana dopiero przy sprzedaży, a obie informacje zostają do porównania.",
@@ -2644,7 +2665,7 @@
           "changes": [
             "🤝 Substitutions (new in the ☰ menu): is someone going to play your character? Create an upload link and send it to them. They paste the Hunt Analyser or the Party Hunt Analyser, no account needed, and everything is saved on your character, marked as \"played by someone else\". The link only uploads, works for a short time and you can cancel it whenever you want.",
             "👑 Bosses: every session and lootsplit gets the rotation's name (e.g. \"Bastions: Cobra + Falcon Bastion\", \"GT + GD\", \"Last room GT + Ferumbras\") and a 🗃️ Rotation vault. Keep drops there to sell later, even those that dropped for another member. When selling, tick the Market fee (2.5%, capped at 2,500,000 gp) and the app splits the net among those who were there that day, with the transfer commands. Crypt Runes can become a Crypt weapon: the ones missing and bought count as a cost. Every drop has a code and its drop day (#12 · 17/11/2026), and before using the set a screen shows which runes (with date and who dropped them) will be used, so the party can confirm.",
-            "🎮 With the name of the player's character in the link, that person can also upload while logged into their own 4rt3mi5 account: the Lootsplit is recognised on its own and nothing goes to their character. They see what they played for you in \"I played for someone else\".",
+            "🎮 With the name of the player's character in the link, that person can also upload while logged into their own 4rt3mi5 account: the Lootsplit is recognized on its own and nothing goes to their character. They see what they played for you in \"I played for someone else\".",
             "🔁 The right character: a Lootsplit is only saved with a character of yours that is in the party. If you were on another of your characters, the app saves it on the right one and switches by itself. In the Stacker, a session at the same time as a lootsplit goes to that party's character, and the same session can no longer be on two characters.",
             "🏷️ Marks on the lootsplit: \"🤝 I wasn't the one who played\" on your character and \"🔁 Substitute\" for whoever took the place of someone from the usual party (the app tries to find out on its own). What someone else played counts in your totals but stays out of rankings, records and comparisons. 🛡️ A lootsplit uploaded by someone who wasn't in the party can be taken over by someone from the party, and the Home screen warns you when someone tries to link one of your characters to another account.",
             "💻 The Windows app has been discontinued: 4rt3mi5 is now just the website. The download is gone and the installed app no longer works. Use 4rt3mi5 in your browser, on PC or phone."
@@ -2665,7 +2686,7 @@
           "title": "代理プレイ、ローテーション、保管庫",
           "changes": [
             "🤝 代理プレイ（☰メニューに新登場）：誰かがあなたのキャラクターでプレイしますか？送信リンクを作ってその人に送りましょう。その人がHunt AnalyserかParty Hunt Analyserを貼り付けると、アカウントなしで、すべてあなたのキャラクターに「他の人がプレイ」として保存されます。リンクは送信専用で、短い期間だけ有効、いつでもキャンセルできます。",
-            "👑 ボス: 各セッションとLootsplitにローテーション名（例: 「Bastions: Cobra + Falcon Bastion」「GT + GD」「Last room GT + Ferumbras」）と🗃️ ローテーションの保管庫が付きます。あとで売るドロップを保管でき、他のメンバーに出たものも登録できます。売却時にMarketの手数料（2.5%、上限2,500,000 gp）にチェックすると、純額をその日にいた人で分け、送金コマンドも表示します。Crypt RuneはCrypt武器にでき、不足分を購入した場合はコストとして計算します。 各ドロップにはコードとドロップ日（#12 · 17/11/2026）が付き、セットを使う前に、使うルーン（日付とドロップした人）を一覧で確認できます。",
+            "👑 ボス：各セッションとLootsplitにローテーション名（例：「Bastions: Cobra + Falcon Bastion」「GT + GD」「Last room GT + Ferumbras」）と🗃️ ローテーションの保管庫が付きます。あとで売るドロップを保管でき、他のメンバーに出たものも登録できます。売却時にMarketの手数料（2.5%、上限2,500,000 gp）にチェックすると、純額をその日にいた人で分け、送金コマンドも表示します。Crypt RuneはCrypt武器にでき、不足分を購入した場合はコストとして計算します。各ドロップにはコードとドロップ日（#12 · 17/11/2026）が付き、セットを使う前に、使うルーン（日付とドロップした人）を一覧で確認できます。",
             "🎮 リンクにプレイする人のキャラクター名を入れると、その人は自分の4rt3mi5アカウントからも送信できます。Lootsplitは自動で認識され、その人のキャラクターには何も入りません。代わりにプレイした内容は「他の人の代わりにプレイした記録」で確認できます。",
             "🔁 正しいキャラクター：Lootsplitはパーティーにいるあなたのキャラクターでのみ保存されます。別の自分のキャラクターを選んでいた場合は、正しいキャラクターに保存して自動で切り替えます。Stackerでは、Lootsplitと同じ時間のセッションはそのパーティーのキャラクターに入り、同じセッションが2つのキャラクターに入ることはなくなりました。",
             "🏷️ Lootsplitのマーク：自分のキャラクターに「🤝 自分はプレイしていない」、いつものパーティーの誰かの代わりに入った人に「🔁 代わり」（アプリが自動で推測します）。他の人がプレイした分は合計には入りますが、ランキング・記録・比較からは外れます。 🛡️ パーティーにいなかった人が送信したLootsplitは、パーティーの誰かが引き受けられます。また、誰かがあなたのキャラクターを別のアカウントに連携しようとするとホームでお知らせします。",
@@ -2675,44 +2696,44 @@
         "de": {
           "title": "Vertretungen, Rotationen und Tresor",
           "changes": [
-            "🤝 Vertretungen (neu im ☰-Menü): Spielt jemand deinen Charakter? Erstelle einen Upload-Link und schick ihn der Person. Sie fügt den Hunt Analyser oder den Party Hunt Analyser ein, ganz ohne Konto, und alles wird bei deinem Charakter gespeichert, markiert als „von jemand anderem gespielt\". Der Link lädt nur hoch, gilt nur kurz und du kannst ihn jederzeit stornieren.",
-            "👑 Bosse: Jede Session und jeder Lootsplit bekommt den Namen der Rotation (z. B. „Bastions: Cobra + Falcon Bastion\", „GT + GD\", „Last room GT + Ferumbras\") und einen 🗃️ Rotationstresor. Bewahre dort Drops für den späteren Verkauf auf, auch die, die bei einem anderen Mitglied gedroppt sind. Beim Verkauf hakst du die Market-Gebühr an (2,5 %, höchstens 2.500.000 gp) und die App teilt den Nettobetrag unter allen, die an dem Tag dabei waren, mit den Überweisungsbefehlen. Crypt Runes können zu einer Crypt-Waffe werden: fehlende, gekaufte Runen zählen als Kosten. Jeder Drop hat einen Code und den Drop-Tag (#12 · 17/11/2026), und bevor das Set verwendet wird, zeigt ein Fenster, welche Runen (mit Datum und wer sie gedroppt hat) verwendet werden, damit die Party bestätigen kann.",
-            "🎮 Steht der Charakter der spielenden Person im Link, kann sie auch über ihr eigenes 4rt3mi5-Konto hochladen: Der Lootsplit wird selbst erkannt und nichts landet bei ihrem Charakter. Unter „Ich habe für jemanden gespielt\" sieht sie, was sie für dich gespielt hat.",
+            "🤝 Vertretungen (neu im ☰-Menü): Spielt jemand deinen Charakter? Erstelle einen Upload-Link und schick ihn der Person. Sie fügt den Hunt Analyser oder den Party Hunt Analyser ein, ganz ohne Konto, und alles wird bei deinem Charakter gespeichert, markiert als „von jemand anderem gespielt“. Der Link lädt nur hoch, gilt nur kurz und du kannst ihn jederzeit stornieren.",
+            "👑 Bosse: Jede Session und jeder Lootsplit bekommt den Namen der Rotation (z. B. „Bastions: Cobra + Falcon Bastion“, „GT + GD“, „Last room GT + Ferumbras“) und einen 🗃️ Rotationstresor. Bewahre dort Drops für den späteren Verkauf auf, auch die, die bei einem anderen Mitglied gedroppt sind. Beim Verkauf hakst du die Market-Gebühr an (2,5 %, höchstens 2.500.000 gp) und die App teilt den Nettobetrag unter allen, die an dem Tag dabei waren, mit den Überweisungsbefehlen. Crypt Runes können zu einer Crypt-Waffe werden: fehlende, gekaufte Runen zählen als Kosten. Jeder Drop hat einen Code und den Drop-Tag (#12 · 17/11/2026), und bevor das Set verwendet wird, zeigt ein Fenster, welche Runen (mit Datum und wer sie gedroppt hat) verwendet werden, damit die Party bestätigen kann.",
+            "🎮 Steht der Charakter der spielenden Person im Link, kann sie auch über ihr eigenes 4rt3mi5-Konto hochladen: Der Lootsplit wird selbst erkannt und nichts landet bei ihrem Charakter. Unter „Ich habe für jemanden gespielt“ sieht sie, was sie für dich gespielt hat.",
             "🔁 Der richtige Charakter: Ein Lootsplit wird nur mit einem deiner Charaktere gespeichert, der in der Party ist. Warst du auf einem anderen deiner Charaktere, speichert die App beim richtigen und wechselt selbst. Im Stacker geht eine Session zur gleichen Zeit wie ein Lootsplit an den Charakter dieser Party, und dieselbe Session liegt nicht mehr bei zwei Charakteren.",
-            "🏷️ Markierungen im Lootsplit: „🤝 Ich habe nicht gespielt\" bei deinem Charakter und „🔁 Ersatz\" für jemanden, der für ein Mitglied der üblichen Party eingesprungen ist (die App versucht, es selbst zu erkennen). Was jemand anderes gespielt hat, zählt zu deinen Summen, aber nicht zu Ranglisten, Rekorden und Vergleichen. 🛡️ Ein Lootsplit, den jemand außerhalb der Party hochgeladen hat, kann von jemandem aus der Party übernommen werden, und der Start zeigt eine Warnung, wenn jemand einen deiner Charaktere mit einem anderen Konto verknüpfen will.",
+            "🏷️ Markierungen im Lootsplit: „🤝 Ich habe nicht gespielt“ bei deinem Charakter und „🔁 Ersatz“ für jemanden, der für ein Mitglied der üblichen Party eingesprungen ist (die App versucht, es selbst zu erkennen). Was jemand anderes gespielt hat, zählt zu deinen Summen, aber nicht zu Ranglisten, Rekorden und Vergleichen. 🛡️ Ein Lootsplit, den jemand außerhalb der Party hochgeladen hat, kann von jemandem aus der Party übernommen werden, und der Start zeigt eine Warnung, wenn jemand einen deiner Charaktere mit einem anderen Konto verknüpfen will.",
             "💻 Die Windows-App wurde eingestellt: 4rt3mi5 ist jetzt nur noch die Website. Der Download ist weg und die installierte App funktioniert nicht mehr. Nutze 4rt3mi5 im Browser, am PC oder Handy."
           ]
         },
         "pl": {
           "title": "Zastępstwa, rotacje i skarbiec",
           "changes": [
-            "🤝 Zastępstwa (nowość w menu ☰): ktoś zagra Twoją postacią? Utwórz link do przesyłania i wyślij go tej osobie. Wkleja Hunt Analyser albo Party Hunt Analyser, bez zakładania konta, a wszystko zapisuje się na Twojej postaci z oznaczeniem „grane przez inną osobę”. Link służy tylko do przesyłania, działa krótko i możesz go anulować w każdej chwili.",
+            "🤝 Zastępstwa (nowość w menu ☰): ktoś zagra twoją postacią? Utwórz link do przesyłania i wyślij go tej osobie. Wkleja Hunt Analyser albo Party Hunt Analyser, bez zakładania konta, a wszystko zapisuje się na twojej postaci z oznaczeniem „grane przez inną osobę”. Link służy tylko do przesyłania, działa krótko i możesz go anulować w każdej chwili.",
             "👑 Bossowie: każda sesja i lootsplit dostaje nazwę rotacji (np. „Bastions: Cobra + Falcon Bastion”, „GT + GD”, „Last room GT + Ferumbras”) i 🗃️ Skarbiec rotacji. Trzymaj tam dropy do późniejszej sprzedaży, także te, które wypadły innemu członkowi. Przy sprzedaży zaznacz Opłatę Market (2,5%, maksymalnie 2 500 000 gp), a aplikacja podzieli kwotę netto między obecnych tego dnia i poda polecenia przelewów. Crypt Runes mogą stać się bronią Crypt: brakujące, kupione runy liczą się jako koszt. Każdy drop ma kod i dzień dropu (#12 · 17/11/2026), a przed użyciem zestawu ekran pokazuje, które runy (z datą i kto je wydropił) zostaną użyte, żeby drużyna mogła potwierdzić.",
-            "🎮 Gdy w linku jest postać osoby, która gra, może ona też przesyłać ze swojego konta 4rt3mi5: lootsplit jest rozpoznawany sam i nic nie trafia do jej postaci. W „Grałem za kogoś” widzi, co zagrała za Ciebie.",
-            "🔁 Właściwa postać: lootsplit zapisuje się tylko z Twoją postacią, która jest w drużynie. Jeśli byłeś na innej swojej postaci, aplikacja zapisze na właściwej i sama się przełączy. W Stackerze sesja z tej samej pory co lootsplit trafia do postaci z tej drużyny, a ta sama sesja nie trafi już na dwie postacie.",
-            "🏷️ Oznaczenia w lootsplicie: „🤝 To nie ja grałem” na Twojej postaci i „🔁 Zastępca” dla kogoś, kto wszedł za członka stałej drużyny (aplikacja próbuje to wykryć sama). To, co zagrała inna osoba, wlicza się do sum, ale nie do rankingów, rekordów i porównań. 🛡️ Lootsplit przesłany przez kogoś spoza drużyny może przejąć ktoś z drużyny, a Start ostrzega, gdy ktoś próbuje połączyć Twoją postać z innym kontem.",
+            "🎮 Gdy w linku jest postać osoby, która gra, może ona też przesyłać ze swojego konta 4rt3mi5: lootsplit jest rozpoznawany sam i nic nie trafia do jej postaci. W „Grałem za kogoś” widzi, co zagrała za ciebie.",
+            "🔁 Właściwa postać: lootsplit zapisuje się tylko z twoją postacią, która jest w drużynie. Jeśli byłeś na innej swojej postaci, aplikacja zapisze na właściwej i sama się przełączy. W Stackerze sesja z tej samej pory co lootsplit trafia do postaci z tej drużyny, a ta sama sesja nie trafi już na dwie postacie.",
+            "🏷️ Oznaczenia w lootsplicie: „🤝 To nie ja grałem” na twojej postaci i „🔁 Zastępca” dla kogoś, kto wszedł za członka stałej drużyny (aplikacja próbuje to wykryć sama). To, co zagrała inna osoba, wlicza się do sum, ale nie do rankingów, rekordów i porównań. 🛡️ Lootsplit przesłany przez kogoś spoza drużyny może przejąć ktoś z drużyny, a Start ostrzega, gdy ktoś próbuje połączyć twoją postać z innym kontem.",
             "💻 Aplikacja na Windows została wycofana: 4rt3mi5 to teraz tylko strona. Pobieranie zniknęło, a zainstalowana aplikacja już nie działa. Korzystaj z 4rt3mi5 w przeglądarce, na PC lub telefonie."
           ]
         },
         "fr": {
           "title": "Remplacements, rotations et coffre",
           "changes": [
-            "🤝 Remplacements (nouveau dans le menu ☰) : quelqu'un va jouer ton personnage ? Crée un lien d'envoi et envoie-le-lui. La personne colle le Hunt Analyser ou le Party Hunt Analyser, sans compte, et tout est enregistré sur ton personnage, marqué « joué par quelqu'un d'autre ». Le lien sert seulement à envoyer, il est valable peu de temps et tu peux l'annuler quand tu veux.",
-            "👑 Boss : chaque session et chaque lootsplit reçoit le nom de la rotation (ex. : « Bastions: Cobra + Falcon Bastion », « GT + GD », « Last room GT + Ferumbras ») et un 🗃️ Coffre de la rotation. Gardes-y les drops à vendre plus tard, même ceux tombés pour un autre membre. À la vente, coche la Taxe du Market (2,5 %, plafonnée à 2 500 000 gp) et l'app partage le net entre ceux qui étaient là ce jour-là, avec les commandes de transfert. Les Crypt Runes peuvent devenir une arme Crypt : celles qui manquaient et ont été achetées comptent comme un coût. Chaque drop a un code et son jour (#12 · 17/11/2026), et avant d'utiliser l'ensemble un écran montre quelles runes (avec la date et qui les a drop) seront utilisées, pour que la PT confirme.",
-            "🎮 Avec le nom du personnage de celui qui va jouer dans le lien, cette personne peut aussi envoyer depuis son propre compte 4rt3mi5 : le Lootsplit est reconnu tout seul et rien ne va sur son personnage. Elle voit dans « J'ai joué pour quelqu'un » ce qu'elle a joué pour toi.",
-            "🔁 Le bon personnage : un Lootsplit n'est enregistré qu'avec un de tes personnages qui est dans la PT. Si tu étais sur un autre de tes personnages, l'app l'enregistre sur le bon et change toute seule. Dans le Stacker, une session à la même heure qu'un lootsplit va sur le personnage de cette PT, et une même session ne peut plus être sur deux personnages.",
-            "🏷️ Marques sur le lootsplit : « 🤝 Ce n'est pas moi qui ai joué » sur ton personnage et « 🔁 Remplaçant » pour celui qui a pris la place d'un membre de la PT habituelle (l'app essaie de le deviner seule). Ce que quelqu'un d'autre a joué compte dans tes totaux, mais reste hors des classements, records et comparaisons. 🛡️ Un lootsplit envoyé par quelqu'un qui n'était pas dans la PT peut être pris en charge par quelqu'un de la PT, et l'Accueil prévient quand quelqu'un essaie de lier un de tes personnages à un autre compte.",
-            "💻 L'app Windows a été arrêtée : 4rt3mi5 est désormais seulement le site. Le téléchargement n'existe plus et l'app installée ne fonctionne plus. Utilise 4rt3mi5 dans ton navigateur, sur PC ou mobile."
+            "🤝 Remplacements (nouveau dans le menu ☰) : quelqu'un va jouer votre personnage ? Créez un lien d'envoi et envoyez-le-lui. La personne colle le Hunt Analyser ou le Party Hunt Analyser, sans compte, et tout est enregistré sur votre personnage, marqué « joué par quelqu'un d'autre ». Le lien sert seulement à envoyer, il est valable peu de temps et vous pouvez l'annuler quand vous voulez.",
+            "👑 Boss : chaque session et chaque lootsplit reçoit le nom de la rotation (ex. : « Bastions: Cobra + Falcon Bastion », « GT + GD », « Last room GT + Ferumbras ») et un 🗃️ Coffre de la rotation. Gardez-y les drops à vendre plus tard, même ceux tombés pour un autre membre. À la vente, cochez la Taxe du Market (2,5 %, plafonnée à 2 500 000 gp) et l'app partage le net entre ceux qui étaient là ce jour-là, avec les commandes de transfert. Les Crypt Runes peuvent devenir une arme Crypt : celles qui manquaient et ont été achetées comptent comme un coût. Chaque drop a un code et son jour (#12 · 17/11/2026), et avant d'utiliser l'ensemble un écran montre quelles runes (avec la date et qui les a droppées) seront utilisées, pour que la PT confirme.",
+            "🎮 Avec le nom du personnage de celui qui va jouer dans le lien, cette personne peut aussi envoyer depuis son propre compte 4rt3mi5 : le Lootsplit est reconnu tout seul et rien ne va sur son personnage. Elle voit dans « J'ai joué pour quelqu'un » ce qu'elle a joué pour vous.",
+            "🔁 Le bon personnage : un Lootsplit n'est enregistré qu'avec un de vos personnages qui est dans la PT. Si vous étiez sur un autre de vos personnages, l'app l'enregistre sur le bon et change toute seule. Dans le Stacker, une session à la même heure qu'un lootsplit va sur le personnage de cette PT, et une même session ne peut plus être sur deux personnages.",
+            "🏷️ Marques sur le lootsplit : « 🤝 Ce n'est pas moi qui ai joué » sur votre personnage et « 🔁 Remplaçant » pour celui qui a pris la place d'un membre de la PT habituelle (l'app essaie de le deviner seule). Ce que quelqu'un d'autre a joué compte dans vos totaux, mais reste hors des classements, records et comparaisons. 🛡️ Un lootsplit envoyé par quelqu'un qui n'était pas dans la PT peut être pris en charge par quelqu'un de la PT, et l'Accueil prévient quand quelqu'un essaie de lier un de vos personnages à un autre compte.",
+            "💻 L'app Windows a été arrêtée : 4rt3mi5 est désormais seulement le site. Le téléchargement n'existe plus et l'app installée ne fonctionne plus. Utilisez 4rt3mi5 dans votre navigateur, sur PC ou mobile."
           ]
         },
         "ru": {
           "title": "Замены, ротации и хранилище",
           "changes": [
             "🤝 Замены (новое в меню ☰): кто-то будет играть вашим персонажем? Создайте ссылку для отправки и пришлите её. Человек вставит Hunt Analyser или Party Hunt Analyser без аккаунта, и всё сохранится на вашем персонаже с пометкой «играл другой человек». Ссылка только отправляет, действует недолго, и её можно отменить в любой момент.",
-            "👑 Боссы: каждая сессия и lootsplit получают название ротации (напр.: «Bastions: Cobra + Falcon Bastion», «GT + GD», «Last room GT + Ferumbras») и 🗃️ Хранилище ротации. Храните там дроп для продажи позже, даже выпавший другим участникам. При продаже отметьте Комиссию Market (2,5%, не больше 2 500 000 gp), и приложение разделит чистую сумму между теми, кто был в тот день, с командами перевода. Crypt Runes можно превратить в оружие Crypt: недостающие купленные руны учитываются как затраты. У каждого дропа есть код и день (#12 · 17/11/2026), а перед использованием набора экран показывает, какие руны (с датой и тем, у кого выпали) будут использованы, чтобы пати подтвердило.",
+            "👑 Боссы: каждая сессия и lootsplit получают название ротации (напр.: «Bastions: Cobra + Falcon Bastion», «GT + GD», «Last room GT + Ferumbras») и 🗃️ Хранилище ротации. Храните там дроп для продажи позже, даже выпавший другим участникам. При продаже отметьте Комиссию Market (2,5%, не больше 2 500 000 gp), и приложение разделит чистую сумму между теми, кто был в тот день, с командами перевода. Crypt Runes можно превратить в оружие Crypt: недостающие купленные руны учитываются как затраты. У каждого дропа есть код и день (#12 · 17/11/2026), а перед использованием набора экран показывает, какие руны (с датой и тем, у кого выпали) будут использованы, чтобы пати подтвердила.",
             "🎮 Если в ссылке указан персонаж того, кто будет играть, он сможет отправлять и из своего аккаунта 4rt3mi5: lootsplit распознаётся сам, и ничего не попадает на его персонажа. В разделе «Я играл за другого» он видит, что сыграл за вас.",
-            "🔁 Правильный персонаж: lootsplit сохраняется только с вашим персонажем, который есть в пати. Если вы были на другом своём персонаже, приложение сохранит на нужном и переключится само. В Stacker сессия в то же время, что и lootsplit, попадает к персонажу из этого пати, а одна сессия больше не может быть у двух персонажей.",
-            "🏷️ Отметки в lootsplit: «🤝 Играл не я» на вашем персонаже и «🔁 Замена» для того, кто вошёл вместо кого-то из постоянного пати (приложение пытается определить само). Сыгранное другим человеком входит в ваши итоги, но не учитывается в рейтингах, рекордах и сравнениях. 🛡️ Lootsplit, отправленный тем, кого не было в пати, может взять на себя кто-то из пати, а Главная предупреждает, когда кто-то пытается привязать вашего персонажа к другому аккаунту.",
+            "🔁 Правильный персонаж: lootsplit сохраняется только с вашим персонажем, который есть в пати. Если вы были на другом своём персонаже, приложение сохранит на нужном и переключится само. В Stacker сессия в то же время, что и lootsplit, попадает к персонажу из этой пати, а одна сессия больше не может быть у двух персонажей.",
+            "🏷️ Отметки в lootsplit: «🤝 Играл не я» на вашем персонаже и «🔁 Замена» для того, кто вошёл вместо кого-то из постоянной пати (приложение пытается определить само). Сыгранное другим человеком входит в ваши итоги, но не учитывается в рейтингах, рекордах и сравнениях. 🛡️ Lootsplit, отправленный тем, кого не было в пати, может взять на себя кто-то из пати, а Главная предупреждает, когда кто-то пытается привязать вашего персонажа к другому аккаунту.",
             "💻 Приложение для Windows больше не поддерживается: теперь 4rt3mi5 — только сайт. Скачивание убрано, установленное приложение больше не работает. Пользуйтесь 4rt3mi5 в браузере на ПК или телефоне."
           ]
         }
@@ -2735,7 +2756,7 @@
             "🆓 No account needed: the login screen now has the Lootsplit. Paste the Party Hunt Analyser and instantly see who transfers to whom, with the commands and the message ready to copy into Tibia. Nothing is saved.",
             "📰 Without an account you can also read the 2 newest Tibia news. Want more news in your language, everything saved and hunt-by-hunt analysis? Create your account: it's completely free.",
             "👁️ Guest account: sees every screen of the app, but cannot send, save or change anything.",
-            "📚 Credits: TibiaWiki (tibia.fandom.com) was added as the source of the bosses and their loot (CC BY-SA licence), and TibiaData is shown as the source of the tibia.com news in the Credits and on every news screen."
+            "📚 Credits: TibiaWiki (tibia.fandom.com) was added as the source of the bosses and their loot (CC BY-SA license), and TibiaData is shown as the source of the tibia.com news in the Credits and on every news screen."
           ]
         },
         "es": {
@@ -2753,7 +2774,7 @@
             "🆓 アカウント不要：ログイン画面でLootsplitが使えるようになりました。Party Hunt Analyserを貼り付けると、誰が誰に送金するかがすぐに分かり、コマンドとメッセージをそのままTibiaにコピーできます。何も保存されません。",
             "📰 アカウントがなくても、最新のTibiaニュースを2件読めます。もっと多くのニュースをあなたの言語で読み、すべてを保存し、ハントごとに分析したいですか？アカウントを作成しましょう。完全無料です。",
             "👁️ ゲストアカウント：アプリのすべての画面を見られますが、送信・保存・変更は一切できません。",
-            "📚 クレジット：ボスとそのルートの出典としてTibiaWiki（tibia.fandom.com、CC BY-SAライセンス）を追加し、tibia.comのニュースの出典としてTibiaDataをクレジットとすべてのニュース画面に表示するようにしました。"
+            "📚 クレジット：ボスとそのlootの出典としてTibiaWiki（tibia.fandom.com、CC BY-SAライセンス）を追加し、tibia.comのニュースの出典としてTibiaDataをクレジットとすべてのニュース画面に表示するようにしました。"
           ]
         },
         "de": {
@@ -2862,9 +2883,9 @@
         "ru": {
           "title": "Меню-дерево и новости на вашем языке",
           "changes": [
-            "Меню ☰ теперь в виде веток: в Инструментах Соло ведёт к Hunt Session Stacker, Boss Session Stacker и соло-хантам; Party ведёт к Lootsplit, Lootsplit боссов и хантам в party. Затем идут Tibia и Аккаунт.",
+            "Меню ☰ теперь в виде веток: в Инструментах Соло ведёт к Hunt Session Stacker, Boss Session Stacker и соло-хантам; Party ведёт к Lootsplit, Lootsplit боссов и хантам в пати. Затем идут Tibia и Аккаунт.",
             "👑 Боссы следуют Соло/Party: в Соло это Boss Session Stacker (ваша сессия, только ваша); в Party вставьте Party Hunt Analyser боя, и сразу получите lootsplit с тем, кто кому переводит, и сообщением для чата Tibia.",
-            "🏠 Главная выделяет самую свежую новость Tibia, а сразу под ней — ваш последний хант: соло или в party, по переключателю внизу, не уходя с экрана.",
+            "🏠 Главная выделяет самую свежую новость Tibia, а сразу под ней — ваш последний хант: соло или в пати, по переключателю внизу, не уходя с экрана.",
             "📰 Новости, 💬 «Что говорят CM?» и описания в 📅 Календаре теперь показываются на языке, выбранном в ⚙️ Настройках, с машинным переводом английского оригинала."
           ]
         }
@@ -2893,7 +2914,7 @@
         "ja": {
           "title": "イベントカレンダー",
           "changes": [
-            "📅 メニューのTibiaセクションにカレンダーを追加：tibia.comの今月のイベントを、イベントごとの色で4rt3mi5のデザインで表示します。日付をタップするとその日の内容が見られ、下には日付と説明付きの今月の一覧があります。⏱はサーバーセーブでイベントが始まる／終わる日です。"
+            "📅 メニューのTibiaセクションにカレンダーを追加：tibia.comの今月のイベントを、イベントごとの色で4rt3mi5のデザインで表示します。日付をタップするとその日の内容が見られ、下には日付と説明付きの今月の一覧があります。⏱はserver saveでイベントが始まる／終わる日です。"
           ]
         },
         "de": {
@@ -2960,7 +2981,7 @@
         "ja": {
           "title": "ソロ／パーティーとTibiaニュース",
           "changes": [
-            "ログイン時に、今日のハントがソロかパーティーかを選びます。下部のバーは常に表示され、いつでも切り替えられます。ソロは📈 Hunt Session Stacker、パーティーは💰 Lootsplitを開きます。☰メニューもこの選択に連動し、すっきりしました。 スイッチはそれに関係する画面にだけ表示され、メニューは4rt3mi5のツールを先に、その下にTibia関連を並べるようになりました。",
+            "ログイン時に、今日のハントがソロかパーティーかを選びます。下部のバーは常に表示され、いつでも切り替えられます。ソロは📈 Hunt Session Stacker、パーティーは💰 Lootsplitを開きます。☰メニューもこの選択に連動し、すっきりしました。スイッチはそれに関係する画面にだけ表示され、メニューは4rt3mi5のツールを先に、その下にTibia関連を並べるようになりました。",
             "Lootsplitでは、Party Hunt Analyserを貼り付けた直後に誰が誰に送金するかがコピー用コマンド付きで表示され、アプリを持っていない人にTibiaのチャットで送れるメッセージも用意されます。続いてプレイヤータイプに合わせた次のステップが表示され、ハードコアは金色のボタンでInput Analyserまで案内されます。空欄の項目も保存されます。",
             "🗺️ Huntsはソロとパーティーのハントを分け、各ハントでのあなたの履歴を表示し、ソロはソロ同士、パーティーはパーティー同士でのみ比較します。詳細（クリーチャー、アイテム、ダメージ）は自分が狩ったハントにだけ表示され、ハードコアは公開のInput Analyserも見られます。",
             "📰 ニュースでは、CipSoftがtibia.comのLatest Newsで公開した内容（News Ticker、Featured Article、ニュース）を原文のまま表示します。ニュースは保存されるので、tibia.comがオフラインやメンテナンス中でも読めます。",
@@ -2983,7 +3004,7 @@
           "title": "Solo czy Party i wiadomości z Tibii",
           "changes": [
             "Przy logowaniu wybierz, czy dzisiejszy hunt jest solo, czy w party. Pasek na dole jest zawsze widoczny, więc możesz zmienić w każdej chwili: Solo otwiera 📈 Hunt Session Stacker, a Party otwiera 💰 Lootsplit. Menu ☰ podąża za tym wyborem i jest prostsze. Przełącznik pojawia się tylko na ekranach, które od niego zależą, a menu pokazuje teraz najpierw Narzędzia 4rt3mi5, a pod nimi to, co pochodzi z Tibii.",
-            "W Lootsplit zaraz po wklejeniu Party Hunt Analysera widać, kto komu przelewa, z komendami gotowymi do skopiowania, oraz gotową wiadomość do wysłania na czacie Tibii osobom bez aplikacji. Potem pojawia się kolejny krok zależnie od typu gracza: Hardcore jest prowadzony złotym przyciskiem aż do Input Analyser, a puste pola zostają zapisane.",
+            "W Lootsplit zaraz po wklejeniu Party Hunt Analysera widać, kto komu przelewa, z komendami gotowymi do skopiowania, oraz gotową wiadomość do wysłania na czacie Tibii osobom bez aplikacji. Potem pojawia się kolejny krok zależnie od typu gracza: Hardcore jest prowadzony złotym przyciskiem aż do Input Analysera, a puste pola zostają zapisane.",
             "🗺️ Hunts oddziela teraz hunty solo od huntów w party, pokazuje twoją historię w każdym huncie i porównuje tylko solo z solo oraz party z party. Szczegóły (stwory, przedmioty i obrażenia) pojawiają się w huntach, w których polowałeś; gracz Hardcore widzi też publiczny Input Analyser.",
             "📰 Nowości pokazują teraz to, co CipSoft publikuje w Latest News na tibia.com (News Ticker, Featured Article i wiadomości), w oryginalnym języku. Wiadomości są zapisywane, więc można je czytać nawet gdy tibia.com jest offline lub w trakcie konserwacji.",
             "💬 Co mówią CM-i? otwiera News Archive z tibia.com już przefiltrowane na ostatni tydzień, ze wszystkim zaznaczonym. Zmień okres, kategorie i typy albo wyszukaj słowo we wszystkich wiadomościach od 2000 roku.",
@@ -3004,9 +3025,9 @@
         "ru": {
           "title": "Соло или Party и новости Tibia",
           "changes": [
-            "При входе выберите, будет ли сегодняшний хант соло или в party. Панель внизу всегда видна, переключаться можно в любой момент: Соло открывает 📈 Hunt Session Stacker, а Party — 💰 Lootsplit. Меню ☰ следует этому выбору и стало компактнее. Переключатель показывается только на экранах, которые от него зависят, а в меню сначала идут Инструменты 4rt3mi5, а ниже — то, что приходит из Tibia.",
-            "В Lootsplit сразу после вставки Party Hunt Analyser видно, кто кому переводит, с готовыми для копирования командами, и готовое сообщение для чата Tibia тем, у кого нет приложения. Затем идёт следующий шаг по вашему типу игрока: Хардкор-игрока золотая кнопка ведёт до Input Analyser, а незаполненное сохраняется.",
-            "🗺️ Hunts теперь разделяет соло-ханты и ханты в party, показывает вашу историю на каждом ханте и сравнивает только соло с соло и party с party. Подробности (существа, предметы и урон) видны на хантах, где вы охотились; Хардкор-игрок видит также публичный Input Analyser.",
+            "При входе выберите, будет ли сегодняшний хант соло или в пати. Панель внизу всегда видна, переключаться можно в любой момент: Соло открывает 📈 Hunt Session Stacker, а Party — 💰 Lootsplit. Меню ☰ следует этому выбору и стало компактнее. Переключатель показывается только на экранах, которые от него зависят, а в меню сначала идут Инструменты 4rt3mi5, а ниже — то, что приходит из Tibia.",
+            "В Lootsplit сразу после вставки Party Hunt Analyser видно, кто кому переводит, с готовыми для копирования командами, и готовое сообщение для чата Tibia тем, у кого нет приложения. Затем идёт следующий шаг по вашему типу игрока: у хардкор-игрока золотая кнопка ведёт до Input Analyser, а незаполненное сохраняется.",
+            "🗺️ Hunts теперь разделяет соло-ханты и ханты в пати, показывает вашу историю на каждом ханте и сравнивает только соло с соло и пати с пати. Подробности (существа, предметы и урон) видны на хантах, где вы охотились; Хардкор-игрок видит также публичный Input Analyser.",
             "📰 Новости теперь показывают то, что CipSoft публикует в Latest News на tibia.com (News Ticker, Featured Article и новости), на языке оригинала. Новости сохраняются, поэтому их можно читать, даже когда tibia.com недоступен или на обслуживании.",
             "💬 «Что говорят CM?» открывает News Archive с tibia.com, уже отфильтрованный за последнюю неделю, со всеми отмеченными пунктами. Измените период, категории и типы или найдите слово во всех новостях с 2000 года.",
             "Заметки о версиях 4rt3mi5 теперь называются 🧾 Изменения: они есть в меню и в закреплённой кнопке в правом нижнем углу, которая становится золотой при выходе новой версии."
@@ -3073,14 +3094,14 @@
             "✉️ Kontakt z administratorem: dotknij \"Hilay\" w stopce dowolnego ekranu, nawet bez konta. Język zmienisz na tym samym ekranie, a szybkie potwierdzenie zatrzymuje roboty.",
             "©️ Stopka z linkami do Tibii i CipSoft, twórcy gry, oraz ekran Podziękowania ze stronami, z których pochodzą obrazy, mapa i dane (TibiaWiki BR, TibiaMaps.io i TibiaData), wymienionymi też tam, gdzie się pojawiają.",
             "💻 Aplikacja na Windows jest teraz w ☰ → Aplikacja na Windows, z ostrzeżeniem CipSoft o pobieraniu programów ze stron fanowskich. Wszystko nadal działa w przeglądarce, bez pobierania.",
-            "🛡️ Kółko Twojej postaci w menu ☰ pokazuje oficjalną grafikę profesji (Knight, Paladin, Druid lub Sorcerer), a w stopce jest logo Tibii, oba z oficjalnego Fankitu CipSoft."
+            "🛡️ Kółko twojej postaci w menu ☰ pokazuje oficjalną grafikę profesji (Knight, Paladin, Druid lub Sorcerer), a w stopce jest logo Tibii, oba z oficjalnego Fankitu CipSoft."
           ]
         },
         "fr": {
           "title": "Nouvelle adresse, contact et crédits",
           "changes": [
             "🌐 Nouvelle adresse : artemishunt.com.br. L'ancienne adresse fonctionne toujours et mène à la nouvelle ; dans le navigateur, reconnectez-vous une fois.",
-            "✉️ Contacter l'administrateur : touchez \"Hilay\" dans le pied de page de n'importe quel écran, même sans compte. La langue se change sur ce même écran, et une vérification rapide bloque les robots.",
+            "✉️ Contacter l'administrateur : touchez « Hilay » dans le pied de page de n'importe quel écran, même sans compte. La langue se change sur ce même écran, et une vérification rapide bloque les robots.",
             "©️ Pied de page avec les liens de Tibia et de CipSoft, le créateur du jeu, et un écran Crédits avec les sites qui fournissent images, carte et données (TibiaWiki BR, TibiaMaps.io et TibiaData), aussi cités là où ils apparaissent.",
             "💻 L'app Windows se trouve maintenant dans ☰ → App pour Windows, avec l'avertissement de CipSoft sur le téléchargement de programmes depuis des fansites. Tout fonctionne toujours dans le navigateur, sans rien télécharger.",
             "🛡️ Le cercle de votre personnage dans le menu ☰ affiche l'illustration officielle de la vocation (Knight, Paladin, Druid ou Sorcerer), et le pied de page montre le logo de Tibia, tous deux issus du Fankit officiel de CipSoft."
@@ -3170,7 +3191,7 @@
           "title": "Menu Solo et Groupe, type de joueur et clés sans expiration",
           "changes": [
             "☰ Nouveau menu : Solo (📈 Hunt Session Stacker et 👑 Boss) et Groupe (💰 Lootsplit et 👑 Boss). Dans le Stacker, la fenêtre pour coller le Hunt Analyser s'ouvre toute seule.",
-            "💾 Enregistrez d'abord, indiquez la hunt ensuite : la session est enregistrée même sans lieu, avec la mention \"hunt sans lieu\" pour le choisir quand vous voulez (une fois choisi, le lieu peut être changé 2 fois). Le lootsplit ne pose aucune question : le partage s'affiche tout de suite, et le lieu, votre session et l'Input Analyser sont des options sur la carte elle-même.",
+            "💾 Enregistrez d'abord, indiquez la hunt ensuite : la session est enregistrée même sans lieu, avec la mention « hunt sans lieu » pour le choisir quand vous voulez (une fois choisi, le lieu peut être changé 2 fois). Le lootsplit ne pose aucune question : le partage s'affiche tout de suite, et le lieu, votre session et l'Input Analyser sont des options sur la carte elle-même.",
             "🎮 En créant votre compte, indiquez quel type de joueur vous êtes : Hardcore, Classique ou Débutant. Vous pouvez le changer quand vous voulez dans ⚙️ Paramètres, et le type décide de ce que l'app demande et de ce que vous partagez.",
             "🛡️ Ajoutez l'Input Analyser : combien de dégâts vous avez reçus, l'élément et les créatures qui ont le plus frappé. Dans le lootsplit, chaque membre du groupe ajoute sa session et son Input Analyser, et tout le groupe les voit. Si la session de quelqu'un ne correspond pas au Party Hunt Analyser, une petite alerte discrète apparaît.",
             "📊 Comparer mes hunts : voyez dans quelle hunt vous avez fait le plus d'XP et de profit pour le même temps. La comparaison des 🗺️ Hunts montre les dégâts de chaque lieu. 🔒 Le nombre de créatures et de loot n'est maintenant visible que par le propriétaire.",
@@ -3272,7 +3293,7 @@
       "title": "Atualiza sem fechar",
       "changes": [
         "⚡ O app de Windows se atualiza sem fechar: quando sai versão nova, aparece \"Atualizar agora\" e a tela nova entra em 1 segundo, sem perder o login.",
-        "🌙 O resto da atualização instala sozinho quando você fechar o app, sem janela e sem interromper a hunt. Se tiver pressa, use \"Reiniciar agora\".",
+        "🌙 O resto da atualização se instala sozinho quando você fechar o app, sem janela e sem interromper a hunt. Se tiver pressa, use \"Reiniciar agora\".",
         "🔄 Com o app aberto, ele procura versão nova a cada 30 minutos, não só ao abrir."
       ],
       "tr": {
@@ -3319,8 +3340,8 @@
         "fr": {
           "title": "Mise à jour sans fermer",
           "changes": [
-            "⚡ L'app Windows se met à jour sans se fermer : quand une nouvelle version sort, \"Mettre à jour maintenant\" apparaît et le nouvel écran se charge en 1 seconde, sans vous déconnecter.",
-            "🌙 Le reste de la mise à jour s'installe tout seul quand vous fermez l'app, sans fenêtre et sans interrompre votre hunt. Pressé ? Utilisez \"Redémarrer maintenant\".",
+            "⚡ L'app Windows se met à jour sans se fermer : quand une nouvelle version sort, « Mettre à jour maintenant » apparaît et le nouvel écran se charge en 1 seconde, sans vous déconnecter.",
+            "🌙 Le reste de la mise à jour s'installe tout seul quand vous fermez l'app, sans fenêtre et sans interrompre votre hunt. Pressé ? Utilisez « Redémarrer maintenant ».",
             "🔄 Tant que l'app est ouverte, elle cherche une nouvelle version toutes les 30 minutes, pas seulement au démarrage."
           ]
         },
@@ -3403,7 +3424,7 @@
         "es": {
           "title": "Ícono nuevo en Windows",
           "changes": [
-            "🏹 La app de Windows tiene ícono propio: el arco dorado de 4rt3mi5 aparece en la barra de tareas, el escritorio, el menú Inicio y el instalador, en lugar del ícono de Python. Si un acceso anclado sigue con el ícono viejo, desáncalo y vuelve a anclar la app."
+            "🏹 La app de Windows tiene ícono propio: el arco dorado de 4rt3mi5 aparece en la barra de tareas, el escritorio, el menú Inicio y el instalador, en lugar del ícono de Python. Si un acceso anclado sigue con el ícono viejo, desánclalo y vuelve a anclar la app."
           ]
         },
         "ja": {
@@ -3479,7 +3500,7 @@
         "fr": {
           "title": "Launcher corrigé",
           "changes": [
-            "🌙 Le launcher de 4rt3mi5 installe et met à jour l'app à nouveau : il s'arrêtait parfois avec l'erreur \"GitHub a répondu 403\". Si vous avez téléchargé le launcher avant, retéléchargez-le avec le bouton \"Télécharger l'app\"."
+            "🌙 Le launcher de 4rt3mi5 installe et met à jour l'app à nouveau : il s'arrêtait parfois avec l'erreur « GitHub a répondu 403 ». Si vous avez téléchargé le launcher avant, retéléchargez-le avec le bouton « Télécharger l'app »."
           ]
         },
         "ru": {
@@ -3562,7 +3583,7 @@
           "title": "Nouvelle adresse et menu renouvelé",
           "changes": [
             "🌐 Nouvelle adresse plus simple : artemis-hunt.duckdns.org, avec connexion sécurisée et sans page d'avertissement avant d'entrer. L'ancienne adresse fonctionne toujours.",
-            "⬇ Si vous ouvrez 4rt3mi5 dans le navigateur, vous voyez le bouton \"Télécharger l'app\" pour Windows, avec le lien de l'analyse VirusTotal et quoi faire si Windows affiche \"Windows a protégé votre ordinateur\".",
+            "⬇ Si vous ouvrez 4rt3mi5 dans le navigateur, vous voyez le bouton « Télécharger l'app » pour Windows, avec le lien de l'analyse VirusTotal et quoi faire si Windows affiche « Windows a protégé votre ordinateur ».",
             "🌙 Nouveau launcher de 4rt3mi5 : un écran avec Artémis sur l'Olympe sous la pleine lune, qui installe, met à jour et ouvre l'app en un clic. C'est toujours le même fichier, donc l'avertissement de Windows n'apparaît plus à chaque version.",
             "☰ Menu renouvelé : éléments répartis en Chasser, Boss, Progression et Compte, avec l'écran actuel mis en avant en doré.",
             "💰 Le Lootsplit du menu indique combien de paiements sont encore en attente, et le bas du menu indique si le serveur est en ligne.",
@@ -3599,7 +3620,7 @@
           "title": "Protected passwords and expired key",
           "changes": [
             "🔒 All passwords are encrypted with Argon2id, the strongest standard available. Nobody, not even the admin, can find out your password.",
-            "🆘 New \"Forgot account/password?\" on the Log in screen: leave your WhatsApp and the admin sends you a code to create a new password.",
+            "🆘 New \"Forgot account/password?\" on the Login screen: leave your WhatsApp and the admin sends you a code to create a new password.",
             "🌎 The WhatsApp field now has the country with its flag and calling code. Tap the flag and search by typing any part of the country name.",
             "⏰ Expired key? When you sign in, you renew it for free right away and get back to the app, with the same characters and bonuses.",
             "❄️ While your key is expired, your day streak is frozen: when you renew, it continues where it stopped. A day without sending while the key is active still resets the streak.",
@@ -3654,7 +3675,7 @@
           "title": "Mots de passe protégés et clé expirée",
           "changes": [
             "🔒 Tous les mots de passe sont chiffrés avec Argon2id, le standard le plus fort du marché. Personne, pas même l'administrateur, ne peut connaître votre mot de passe.",
-            "🆘 Nouveau \"Compte/mot de passe oublié ?\" sur l'écran de connexion : laissez votre WhatsApp et l'administrateur vous envoie un code pour créer un nouveau mot de passe.",
+            "🆘 Nouveau « Compte/mot de passe oublié ? » sur l'écran de connexion : laissez votre WhatsApp et l'administrateur vous envoie un code pour créer un nouveau mot de passe.",
             "🌎 Le champ WhatsApp a maintenant le pays avec son drapeau et son indicatif. Touchez le drapeau et cherchez en tapant n'importe quelle partie du nom du pays.",
             "⏰ Clé expirée ? En vous connectant, vous la renouvelez gratuitement tout de suite et vous retrouvez l'app, avec les mêmes personnages et bonus.",
             "❄️ Tant que la clé est expirée, votre série de jours est gelée : en renouvelant, elle reprend là où elle s'était arrêtée. Un jour sans envoi avec la clé active remet toujours la série à zéro.",
@@ -3698,7 +3719,7 @@
           "title": "Cuenta con contraseña",
           "changes": [
             "🔐 Ahora 4rt3mi5 tiene cuentas con contraseña: toca \"Crear una cuenta\" (nombre solo con letras y números) o \"Entrar\". En otro celular o PC, basta con entrar en la cuenta: no hace falta verificar el personaje de nuevo.",
-            "🔑 En el primer acceso de la cuenta, genera tu clave gratis o escribe el código de acceso que ya tienes. Si ya usabas la app en este dispositivo, tu código se vincula a la cuenta solo.",
+            "🔑 En el primer acceso de la cuenta, genera tu clave gratis o escribe el código de acceso que ya tienes. Si ya usabas la app en este dispositivo, tu código se vincula a la cuenta automáticamente.",
             "🆘 ¿Perdiste el código o tu personaje ya tiene código de acceso? Deja tu WhatsApp y el administrador se pone en contacto para recuperarlo.",
             "🔒 Muchas contraseñas incorrectas seguidas bloquean el acceso por un tiempo, para proteger tu cuenta."
           ]
@@ -3733,7 +3754,7 @@
         "fr": {
           "title": "Compte avec mot de passe",
           "changes": [
-            "🔐 4rt3mi5 a maintenant des comptes avec mot de passe : touchez \"Créer un compte\" (lettres et chiffres uniquement) ou \"Se connecter\". Sur un autre téléphone ou PC, il suffit de se connecter : pas besoin de vérifier à nouveau le personnage.",
+            "🔐 4rt3mi5 a maintenant des comptes avec mot de passe : touchez « Créer un compte » (lettres et chiffres uniquement) ou « Se connecter ». Sur un autre téléphone ou PC, il suffit de se connecter : pas besoin de vérifier à nouveau le personnage.",
             "🔑 Au premier accès du compte, générez votre clé gratuite ou tapez le code d'accès que vous avez déjà. Si vous utilisiez déjà l'app sur cet appareil, le code est lié au compte automatiquement.",
             "🆘 Code perdu, ou votre personnage a déjà un code d'accès ? Laissez votre WhatsApp et l'administrateur vous contacte pour le récupérer.",
             "🔒 Trop de mauvais mots de passe d'affilée bloquent l'accès pendant un moment, pour protéger votre compte."
@@ -3745,7 +3766,7 @@
             "🔐 В 4rt3mi5 появились аккаунты с паролем: нажмите «Создать аккаунт» (только буквы и цифры) или «Войти». На другом телефоне или ПК просто войдите в аккаунт: подтверждать персонажа заново не нужно.",
             "🔑 При первом входе в аккаунт создайте бесплатный ключ или введите код доступа, который у вас уже есть. Если вы уже пользовались приложением на этом устройстве, код привяжется к аккаунту сам.",
             "🆘 Потеряли код или у вашего персонажа уже есть код доступа? Оставьте свой WhatsApp, и администратор свяжется с вами для восстановления.",
-            "🔒 Слишком много неверных паролей подряд блокируют доступ на время, чтобы защитить ваш аккаунт."
+            "🔒 Слишком много неверных паролей подряд блокирует доступ на время, чтобы защитить ваш аккаунт."
           ]
         }
       }
@@ -3797,7 +3818,7 @@
           "changes": [
             "🔑 Sklep jest teraz twoją rejestracją: darmowy klucz generujesz tylko raz. Każdy klucz zaczyna od 7 dni.",
             "👥 Jeden klucz na konto, do 50 postaci. Każda postać może być tylko w jednym kluczu: zweryfikuj ją komentarzem na tibia.com albo poproś admina o potwierdzenie.",
-            "🔄 Pozycja \"Odnów klucz o 7 darmowych dni\" pojawia się w menu ☰, gdy zostaną mniej niż 3 dni. Odnowienie nadal jest darmowe."
+            "🔄 Pozycja \"Odnów klucz o 7 darmowych dni\" pojawia się w menu ☰, gdy zostanie mniej niż 3 dni. Odnowienie nadal jest darmowe."
           ]
         },
         "fr": {
@@ -3805,7 +3826,7 @@
           "changes": [
             "🔑 La boutique est maintenant votre inscription : vous générez votre clé gratuite une seule fois. Toute clé commence avec 7 jours.",
             "👥 Une clé par compte, avec jusqu'à 50 personnages. Chaque personnage ne peut être que dans une clé : vérifiez-le par le commentaire de tibia.com ou demandez à l'admin de le valider.",
-            "🔄 L'élément \"Renouvelez votre clé de 7 jours gratuits\" apparaît dans le menu ☰ quand il reste moins de 3 jours. Le renouvellement reste gratuit."
+            "🔄 L'élément « Renouvelez votre clé de 7 jours gratuits » apparaît dans le menu ☰ quand il reste moins de 3 jours. Le renouvellement reste gratuit."
           ]
         },
         "ru": {
@@ -3859,7 +3880,7 @@
         "fr": {
           "title": "Renouvellement gratuit",
           "changes": [
-            "🔑 Nouvel élément dans le menu ☰ : \"Renouvelez votre clé de 7 jours gratuits\". Quand il reste moins de 7 jours, touchez-le et votre clé est de nouveau valable 7 jours à partir d'aujourd'hui, avec les mêmes personnages."
+            "🔑 Nouvel élément dans le menu ☰ : « Renouvelez votre clé de 7 jours gratuits ». Quand il reste moins de 7 jours, touchez-le et votre clé est de nouveau valable 7 jours à partir d'aujourd'hui, avec les mêmes personnages."
           ]
         },
         "ru": {
@@ -3923,7 +3944,7 @@
         "fr": {
           "title": "Boutique et clé gratuite",
           "changes": [
-            "🔑 Nouveau bouton \"Générez votre nouvelle clé\" sur l'écran d'entrée : il ouvre la boutique de 4rt3mi5, où vous générez tout de suite une clé gratuite de 7 jours et entrez avec.",
+            "🔑 Nouveau bouton « Générez votre nouvelle clé » sur l'écran d'entrée : il ouvre la boutique de 4rt3mi5, où vous générez tout de suite une clé gratuite de 7 jours et entrez avec.",
             "📊 Pour savoir quoi améliorer, 4rt3mi5 compte maintenant combien de fois chaque écran est ouvert et utilisé (sans garder qui) et enregistre les jours où chaque code est entré dans l'app.",
             "🔒 La protection contre ceux qui essaient de deviner les codes d'accès est plus forte."
           ]
@@ -4009,10 +4030,10 @@
         "fr": {
           "title": "Règlements, classement et drops rares",
           "changes": [
-            "💸 Lootsplit avec \"✔ J'ai payé\" : marquez chaque virement effectué (celui qui reçoit peut aussi marquer \"✔ Reçu\"). L'accueil montre combien vous devez encore ou avez à recevoir.",
+            "💸 Lootsplit avec « ✔ J'ai payé » : marquez chaque virement effectué (celui qui reçoit peut aussi marquer « ✔ Reçu »). L'accueil montre combien vous devez encore ou avez à recevoir.",
             "⚖️ Règles de partage : celui qui a envoyé le lootsplit peut retirer quelqu'un du partage ou donner un montant fixe à quelqu'un qui a seulement aidé. L'app recalcule les virements tout de suite.",
-            "📊 Après l'envoi d'une session dans le 📈 Hunt Session Stacker, l'app compare l'XP/h et le balance/h avec votre moyenne dans cette hunt.",
-            "🥇 Nouveau classement entre amis : XP, profit et heures de la semaine ou du mois. N'apparaît que celui qui touche \"Entrer\", et on peut sortir quand on veut.",
+            "📊 Après l'envoi d'une session dans le 📈 Hunt Session Stacker, l'app compare l'XP/h et la balance/h avec votre moyenne dans cette hunt.",
+            "🥇 Nouveau classement entre amis : XP, profit et heures de la semaine ou du mois. N'apparaît que celui qui touche « Entrer », et on peut sortir quand on veut.",
             "📤 Pas d'internet au moment d'envoyer ? L'app garde le texte et l'envoie toute seule quand la connexion revient. ⏰ Elle prévient aussi sur l'accueil 3 jours avant l'expiration de votre code d'accès.",
             "💎 Drop rare de boss : célébration quand tombe un objet très rare (selon TibiaWiki) ou valant 500k gp ou plus, avec historique dans la 👑 Rotation des boss. Les objets de boss sans acheteur NPC demandent votre prix au même endroit, et les images d'objets et de créatures chargent plus vite."
           ]
@@ -4058,7 +4079,7 @@
           "title": "Rotación de bosses",
           "changes": [
             "👑 Nueva Rotación de bosses, con Solo y Party: pega el Hunt Analyser de la pelea y ve la ganancia, los bosses muertos, el loot de cada boss y los ítems, como en el Stacker.",
-            "En Party, la app pregunta si quieres hacer el lootsplit. Si sí, pega el Party Hunt Analyser: el reparto aparece en la pestaña de bosses de todos los de la PT. Si no, la sesión queda guardada solo para ti.",
+            "En Party, la app pregunta si quieres hacer el lootsplit. Si es así, pega el Party Hunt Analyser: el reparto aparece en la pestaña de bosses de todos los de la PT. Si no, la sesión queda guardada solo para ti.",
             "Cuando alguien de la PT envía su propia sesión del mismo boss, se une sola al lootsplit de la party.",
             "¿Mataste un boss en medio de una hunt común del 📈 Hunt Session Stacker? Entra en la pestaña de bosses, con su loot estimado sumado a la ganancia de bosses.",
             "🔒 Los datos de bosses son privados: solo tú ves los tuyos, y cada lootsplit solo aparece para quien estaba en la PT.",
@@ -4150,7 +4171,7 @@
           "title": "Logros, música y tarjeta",
           "changes": [
             "🏆 Logros: 13 desafíos (Maratón, Primer kk, Ángel de la guarda y otros) con barra de progreso y celebración cuando desbloqueas uno.",
-            "🔥 Racha de días: envía una hunt o sesión por día y, cada 30 días seguidos, tu código de acceso gana +7 días de validez solo.",
+            "🔥 Racha de días: envía una hunt o sesión por día y, cada 30 días seguidos, tu código de acceso gana +7 días de validez automáticamente.",
             "🎵 Banda sonora de Tibia bajita: el Anthem en la apertura, Special Boss Lairs en 🗺️ Hunts y el tema de los reyes en el Stacker. Botón de sonido en todas las pantallas: un toque lo silencia al instante, y la app recuerda tu elección.",
             "🖼️ Tarjeta para compartir la hunt o la sesión en Discord y WhatsApp, además de 🏅 ranking de la PT por daño, curación y balance, con color por vocación.",
             "📋 Pegar directo: copia el analyser en Tibia y presiona Ctrl+V en cualquier pantalla (o toca Pegar). También hay evolución semanal de XP y ganancia, ítems más valiosos o más dropeados e imágenes de ítems y criaturas.",
@@ -4164,7 +4185,7 @@
             "🔥 連続日数：毎日ハントかセッションを送ると、30日連続ごとにアクセスコードの有効期限が自動で+7日されます。",
             "🎵 控えめなTibiaのBGM：オープニングにAnthem、🗺️ HuntsにSpecial Boss Lairs、Stackerに王たちのテーマ。全画面にサウンドボタンがあり、1タップですぐミュートでき、選択は記憶されます。",
             "🖼️ ハントやセッションをDiscordやWhatsAppで共有できるカードと、ダメージ、回復、balanceによる🏅 PTランキング（職業ごとの色付き）。",
-            "📋 そのまま貼り付け：Tibiaでanalyserをコピーし、どの画面でもCtrl+Vを押す（または「貼り付け」をタップ）だけ。週ごとのXPと利益の推移、最も価値のあるアイテムや最も多くドロップしたアイテム、アイテムとクリーチャーの画像もあります。",
+            "📋 そのまま貼り付け：TibiaでAnalyserをコピーし、どの画面でもCtrl+Vを押す（または「貼り付け」をタップ）だけ。週ごとのXPと利益の推移、最も価値のあるアイテムや最も多くドロップしたアイテム、アイテムとクリーチャーの画像もあります。",
             "ルーンと金色の粒子の新しいオープニング、数値がカウントアップする演出、きれいになった読み込み画面、そして4rt3mi5のアイコンをホーム画面に追加するオプション（「はい」をタップしたときだけ）。"
           ]
         },
@@ -4173,7 +4194,7 @@
           "changes": [
             "🏆 Erfolge: 13 Herausforderungen (Marathon, Erstes kk, Schutzengel und mehr) mit Fortschrittsbalken und Feier, wenn du einen freischaltest.",
             "🔥 Tagesserie: Sende jeden Tag eine Hunt oder Session, und alle 30 Tage am Stück bekommt dein Zugangscode automatisch +7 Tage Gültigkeit.",
-            "🎵 Leiser Tibia-Soundtrack: die Anthem beim Start, Special Boss Lairs in 🗺️ Hunts und das Thema der Könige im Stacker. Sound-Button auf jedem Bildschirm: Ein Tipp schaltet sofort stumm, und die App merkt sich deine Wahl.",
+            "🎵 Leiser Tibia-Soundtrack: die Anthem beim Start, Special Boss Lairs in 🗺️ Hunts und das Thema der Könige im Stacker. Sound-Button auf jedem Bildschirm: Ein Fingertipp schaltet sofort stumm, und die App merkt sich deine Wahl.",
             "🖼️ Karte zum Teilen der Hunt oder Session auf Discord und WhatsApp, dazu ein 🏅 Party-Ranking nach Schaden, Heilung und Balance, farbig nach Vokation.",
             "📋 Direkt einfügen: Kopiere den Analyser in Tibia und drücke Strg+V auf jedem Bildschirm (oder tippe auf Einfügen). Dazu der wöchentliche Verlauf von XP und Profit, die wertvollsten oder am häufigsten gedroppten Items und Bilder von Items und Kreaturen.",
             "Neuer Start mit Rune und goldenen Partikeln, Zahlen, die hochzählen, schönere Ladebildschirme und die Option, das 4rt3mi5-Symbol auf den Startbildschirm zu legen (nur wenn du auf Ja tippst)."
@@ -4197,7 +4218,7 @@
             "🔥 Série de jours : envoyez une hunt ou une session par jour et, tous les 30 jours d'affilée, votre code d'accès gagne tout seul +7 jours de validité.",
             "🎵 Bande-son de Tibia toute douce : l'Anthem à l'ouverture, Special Boss Lairs dans 🗺️ Hunts et le thème des rois dans le Stacker. Bouton de son sur tous les écrans : une touche coupe le son tout de suite, et l'app retient votre choix.",
             "🖼️ Carte pour partager la hunt ou la session sur Discord et WhatsApp, plus un 🏅 classement du groupe par dégâts, soins et balance, avec une couleur par vocation.",
-            "📋 Coller directement : copiez l'analyser dans Tibia et appuyez sur Ctrl+V sur n'importe quel écran (ou touchez Coller). Il y a aussi l'évolution hebdomadaire de l'XP et du profit, les objets les plus précieux ou les plus droppés et les images des objets et créatures.",
+            "📋 Coller directement : copiez l'Analyser dans Tibia et appuyez sur Ctrl+V sur n'importe quel écran (ou touchez Coller). Il y a aussi l'évolution hebdomadaire de l'XP et du profit, les objets les plus précieux ou les plus droppés et les images des objets et créatures.",
             "Nouvelle ouverture avec rune et particules dorées, chiffres qui défilent jusqu'à la valeur, écrans de chargement plus beaux et l'option de mettre l'icône de 4rt3mi5 sur l'écran d'accueil (seulement si vous touchez Oui)."
           ]
         },
@@ -4328,7 +4349,7 @@
           "title": "Zurück-Button und Sicherheit",
           "changes": [
             "Button ← oben, um zum vorherigen Bildschirm zurückzukehren (das \"Zurück\" des Handys funktioniert auch).",
-            "Ein Tipp auf das 4rt3mi5-Logo bringt dich von jedem Bildschirm zur Startseite.",
+            "Ein Fingertipp auf das 4rt3mi5-Logo bringt dich von jedem Bildschirm zur Startseite.",
             "\"Charakter wechseln\" hat jetzt eine Option zum Zurückgehen.",
             "Dein Zugangscode und der Gerätetoken sind auf dem PC verschlüsselt (Windows-App), und der Server speichert den Token nur als Hash.",
             "Zu viele Versuche mit falschem Code sperren vorübergehend, wer zu raten versucht."
@@ -4347,9 +4368,9 @@
         "fr": {
           "title": "Bouton retour et sécurité",
           "changes": [
-            "Bouton ← en haut pour revenir à l'écran précédent (le \"retour\" du téléphone fonctionne aussi).",
+            "Bouton ← en haut pour revenir à l'écran précédent (le « retour » du téléphone fonctionne aussi).",
             "Toucher le logo 4rt3mi5 ramène à l'accueil depuis n'importe quel écran.",
-            "\"Changer de personnage\" a maintenant une option pour revenir.",
+            "« Changer de personnage » a maintenant une option pour revenir.",
             "Votre code d'accès et le jeton de l'appareil sont chiffrés sur le PC (app Windows), et le serveur ne garde le jeton que sous forme de hash.",
             "Trop de tentatives avec un mauvais code bloquent temporairement celui qui essaie de deviner."
           ]
@@ -4361,7 +4382,7 @@
             "Нажатие на логотип 4rt3mi5 ведёт на главную с любого экрана.",
             "В «Сменить персонажа» теперь можно вернуться назад.",
             "Ваш код доступа и токен устройства зашифрованы на ПК (приложение для Windows), а сервер хранит токен только в виде хеша.",
-            "Много попыток с неверным кодом временно блокируют того, кто пытается подобрать."
+            "Много попыток с неверным кодом временно блокирует того, кто пытается подобрать."
           ]
         }
       }
@@ -4613,7 +4634,7 @@
           "title": "グラフと削除",
           "changes": [
             "ハントを削除できるのは送った人だけです。",
-            "Lootsplitがdamageとhealingを保存し、貢献度のグラフを表示します（「グラフ」リンク）。"
+            "Lootsplitがダメージと回復を保存し、貢献度のグラフを表示します（「グラフ」リンク）。"
           ]
         },
         "de": {
@@ -4627,14 +4648,14 @@
           "title": "Wykresy i usuwanie",
           "changes": [
             "Tylko osoba, która wysłała hunt, może go usunąć.",
-            "Lootsplit zapisuje damage i healing i pokazuje wykresy udziału (link \"Wykres\")."
+            "Lootsplit zapisuje obrażenia i leczenie i pokazuje wykresy udziału (link \"Wykres\")."
           ]
         },
         "fr": {
           "title": "Graphiques et suppression",
           "changes": [
             "Seule la personne qui a envoyé une hunt peut la supprimer.",
-            "Le Lootsplit garde damage et healing et affiche des graphiques de contribution (lien \"Graphique\")."
+            "Le Lootsplit garde les dégâts et les soins et affiche des graphiques de contribution (lien « Graphique »)."
           ]
         },
         "ru": {

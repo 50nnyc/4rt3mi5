@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.36.6";
+const APP_VERSION = "0.36.7";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -1686,7 +1686,7 @@ function huntCard(h, name, title) {
     ${myGearLine(h)}
     ${actionBox(view(h, name), h)}
     ${chartToggle(h, name)} ${shareMenuButton(h)}
-    ${h.kind === "boss" ? "" : partyShared(h)}
+    ${h.kind === "boss" ? bossInputs(h) : partyShared(h)}
     <details style="margin-top:4px"><summary class="link">Transferências e detalhes da PT ▾</summary>
       <h2>Transferências</h2>${transfersBox(h)}
       <h2>Jogadores</h2>${partyTable(h, name)}
@@ -1760,7 +1760,7 @@ function dupBox(h) {
     <div class="hint">Unir deixa só a mais completa e leva para ela o local, os Input Analysers, as marcações e os pagamentos.</div>
     <button class="btn2" style="margin-top:8px" data-merge="${h.id}:${s.id}">Unir as duas</button></div>`;
 }
-function historyItem(h, name) {
+function historyItem(h, name, own = null) {
   const v = view(h, name);
   const dup = (h.similar || []).length ? ` <span class="dupbadge">possível duplicata</span>` : "";
   return `<details class="card" data-k="hunt:${h.id}" data-hid="${h.id}"><summary>
@@ -1769,11 +1769,16 @@ function historyItem(h, name) {
         <span class="${h.profit_each >= 0 ? "gold" : "neg"}">${kk(h.profit_each)} cada (${kk(h.profit_each_per_hour)}/h)</span></div>
       <div class="muted hl-place">${h.place ? `📍 <span data-i18n-skip>${placeLink(h.place.name)}</span>` : `<span class="muted">📍 sem local</span>`}${dup}</div>
     </summary>${dupBox(h)}${claimBanner(h)}${rulesLine(h)}${actionBox(v, h)}
-    <h2>${v.inParty && (v.totalPay || v.totalGet) ? "💸 Os outros acertos da PT" : "💸 Quem paga quem"}</h2>${transfersBox(h, v.inParty ? name : "")}
+    ${partyShared(h)}${own ? ownAnalyser(own) : ""}
+    <h2>${v.inParty && (v.totalPay || v.totalGet) ? "💸 Os outros acertos da PT" : "💸 Quem paga a quem"}</h2>${transfersBox(h, v.inParty ? name : "")}
     <h2>👥 Jogadores</h2>${partyTable(h, name)}
     <div class="boss-tools">${chartToggle(h, name)} ${shareMenuButton(h)}</div>
-    ${partyShared(h)}${huntPlaceRow(h)}
+    ${huntPlaceRow(h)}
     ${lootAdjust(h)}</details>`;
+}
+/** 0.36.7: o seu Hunt Analyser desta hunt, dentro do card dela. */
+function ownAnalyser(s) {
+  return `<details class="hi-own" data-hk="s${s.id}"><summary class="link">🧍 ${esc(T("Meu Hunt Analyser desta hunt"))} ▾</summary>${soloItem(s)}</details>`;
 }
 /** 0.35.3: regras, substitutos e apagar ficam juntos no fim do cartão (antes vinham misturados com o acerto). */
 function lootAdjust(h) {
@@ -2668,7 +2673,7 @@ async function huntHistory(nick) {
     mine.delete(h.id);
     return { key: `h${h.id}`, at: h.started_at, type: "party",
       text: hiText(hiDate(h.started_at), h.place && h.place.name, h.players.map((p) => p.name)),
-      html: () => historyItem(h, nick) + (own ? `<details class="card hi-sub" data-hk="s${own.id}"><summary class="link">${esc(T("Meu Hunt Analyser desta hunt"))} ▾</summary>${soloItem(own)}</details>` : "") };
+      html: () => historyItem(h, nick, own) };  // 0.36.7: o seu Hunt Analyser vai dentro do card da hunt (antes vinha num card solto embaixo)
   });
   const sessions = [...st.sessions.filter((s) => s.source !== "party"), ...mine.values()].map((s) => ({
     key: `s${s.id}`, at: s.started_at, type: s.source === "party" ? "party" : "solo",
@@ -3707,7 +3712,8 @@ function bossHuntItem(h, own = []) {
         <span class="${h.profit_each >= 0 ? "gold" : "neg"}">${kk(h.profit_each)} cada (${kk(h.profit_each_per_hour)}/h)</span></div>
     </summary>
     ${claimBanner(h)}${rulesLine(h)}${actionBox(v, h)}
-    <h2>💸 Quem paga quem</h2>${transfersBox(h)}
+    ${bossInputs(h)}
+    <h2>💸 Quem paga a quem</h2>${transfersBox(h)}
     <h2>👥 Jogadores</h2>${partyTable(h, S.nick)}
     <div class="boss-tools">${chartToggle(h, S.nick)} ${shareMenuButton(h)}</div>
     ${others.length ? `<div class="hint">${esc(tf("Também juntaram a sessão desta luta: {0}", others.join(", ")))}</div>` : ""}
@@ -3715,6 +3721,16 @@ function bossHuntItem(h, own = []) {
         ${own.map(bossSessionBody).join("")}</details>` : ""}
     ${h.vault ? vaultBlock(h.vault) : ""}
     ${lootAdjust(h)}</details>`;
+}
+/** 0.36.7: 🛡️ Input Analyser de cada um da PT na luta de boss, e o botão para juntar o seu (Player Hardcore). */
+function bossInputs(h) {
+  if (!h.id) return "";
+  const list = (h.inputs || []).map((i) => inputBlock(i, i.name)).join("");
+  const me = h.players.find((p) => nk(p.name) === nk(S.nick) && isMine(p.name)) || h.players.find((p) => isMine(p.name));
+  const has = me && (h.inputs || []).some((i) => nk(i.name) === nk(me.name));
+  const btn = me && canShare() && !has ? `<button class="tagbtn" data-add="boss:${h.id}:input" title="${INPUT_LOCK_TIP}">＋ ${esc(T("Meu Input Analyser desta luta"))}</button>` : "";
+  if (!list && !btn) return "";
+  return `<h2>🛡️ ${esc(T("Input Analyser da luta"))}</h2>${list}${btn ? `<div class="tagline-row">${btn}</div>` : ""}`;
 }
 /* ---------- 0.23.0: 👑 rotações e 🗃️ cofre da rotação ---------- */
 /** "Rotação Bastions: Cobra Bastion" -> linha com a coroa (o nome dos bosses fica como no jogo). */
@@ -5121,9 +5137,9 @@ document.addEventListener("submit", async (e) => {
 // Hardcore: hunt + (party: sessão) + Input Analyser · Comum: hunt (+ party: sessão) · Novato: só salva.
 const pctTxt = (p) => Number(p || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
 const INPUT_LOCK_TIP = "Assim que adicionar, não há como editar.";
-const PLACE_LOCKED_MSG = "Para alterar novamente entre em contato com o administrador.";
+const PLACE_LOCKED_MSG = "Para alterar novamente, entre em contato com o administrador.";
 const Flow = { kind: null, id: null, steps: [], banner: "", after: null, compare: null };
-const flowBase = () => (Flow.kind === "hunt" ? `/api/hunt/${Flow.id}` : `/api/stacker/session/${Flow.id}`);
+const flowBase = () => (Flow.kind === "hunt" ? `/api/hunt/${Flow.id}` : Flow.kind === "boss" ? `/api/bosses/hunt/${Flow.id}` : `/api/stacker/session/${Flow.id}`);  // 0.36.7: boss
 
 function openStackFlow(text = "", autoSave = false) {
   openModal(`<h3>📈 Hunt Analyser</h3>
@@ -6373,7 +6389,8 @@ function startFlow(kind, id, { banner = "", note = "", hasPlace = false, hasInpu
 }
 function nextFlowStep() {
   const step = Flow.steps.shift();
-  const head = Flow.banner ? `<div class="banner ok"><div>${esc(Flow.banner)}</div>${Flow.note ? `<div class="hint">🔁 ${esc(Flow.note)}</div>` : ""}</div>` : "";
+  const head = (Flow.banner ? `<div class="banner ok"><div>${esc(Flow.banner)}</div>${Flow.note ? `<div class="hint">🔁 ${esc(Flow.note)}</div>` : ""}</div>` : "")
+    + (Flow.direct ? flowHuntLabel() : "");  // 0.36.7: aberto pelo botão do card: diz de qual hunt é
   if (!step && Flow.note) {  // sem perguntas (Player Novato): o aviso da troca de personagem aparece na tela
     const note = Flow.note;
     setTimeout(() => $("#stackResult") && $("#stackResult").insertAdjacentHTML("afterbegin", `<div class="banner ok">🔁 ${esc(note)}</div>`), 600);
@@ -6432,12 +6449,13 @@ async function flowSubsStep(head) {
   const sug = h.replacements == null ? (h.repl_suggest || {}) : {};
   const pre = { ...sug, ...(h.replacements || {}) };
   // 0.36.3: o main ligado a cada substituto aparece sempre na lista; sem resposta ainda, já vem marcado
-  const mains = h.sub_mains || {}, inParty = new Set(h.players.map((p) => p.name));
+  // 0.36.7: além dos substitutos cadastrados (reg), os personagens da sua conta também têm o "no lugar do main" (sem já vir marcado)
+  const reg = h.sub_mains || {}, mains = { ...(h.alt_mains || {}), ...reg }, inParty = new Set(h.players.map((p) => p.name));
   h.players.forEach((p) => {
     if (pre[p.name]) return;
     const t = (h.tags || {})[p.name] || {}, m = mains[p.name];
     if (t.sub_manual === "sub") pre[p.name] = t.sub && t.sub.for && !inParty.has(t.sub.for) ? `__for__:${t.sub.for}` : "__absent__";
-    else if (h.replacements == null && m) pre[p.name] = inParty.has(m) ? m : `__for__:${m}`;
+    else if (h.replacements == null && reg[p.name]) pre[p.name] = inParty.has(m) ? m : `__for__:${m}`;
   });
   const open = Object.keys(pre).length > 0 || Flow.direct;
   const opt = (value, label, sel) => `<option value="${esc(value)}"${sel ? " selected" : ""} data-i18n-skip>${esc(label)}</option>`;
@@ -6445,7 +6463,7 @@ async function flowSubsStep(head) {
     const m = mains[p.name], v = pre[p.name];
     const mainOpt = !m ? "" : inParty.has(m) ? opt(m, tf("⭐ no lugar de {0} (main)", m), v === m)
       : opt(`__for__:${m}`, tf("⭐ no lugar de {0} (main, não veio)", m), v === `__for__:${m}`);
-    return `<label class="repl-row"><b data-i18n-skip>${vdot(p.name)}${esc(p.name)}${m ? ` <span class="muted">🔁</span>` : ""}</b>
+    return `<label class="repl-row"><b data-i18n-skip>${vdot(p.name)}${esc(p.name)}${reg[p.name] ? ` <span class="muted">🔁</span>` : ""}</b>
       <select data-repl="${esc(p.name)}" aria-label="${esc(tf("{0} entrou no lugar de", p.name))}">
         <option value="">${esc(T("— não substituiu ninguém"))}</option>
         ${mainOpt}
@@ -6453,8 +6471,8 @@ async function flowSubsStep(head) {
         <option value="__absent__"${v === "__absent__" ? " selected" : ""}>${esc(T("no lugar de alguém que não veio"))}</option>
       </select></label>`;
   }).join("");
-  const sugNote = h.replacements != null ? [] : h.players.filter((p) => mains[p.name] || sug[p.name]).map((p) => (mains[p.name]
-    ? tf("🔗 {0} é substituto ligado ao main {1}: já deixei marcado.", p.name, mains[p.name])
+  const sugNote = h.replacements != null ? [] : h.players.filter((p) => reg[p.name] || sug[p.name]).map((p) => (reg[p.name]
+    ? tf("🔗 {0} é substituto ligado ao main {1}: já deixei marcado.", p.name, reg[p.name])
     : tf("🔗 {0} está em 🔁 Meus substitutos da mesma conta de {1}: já marquei.", p.name, sug[p.name])));
   openModal(`${head}<div class="flow-step"><b>🔁 ${esc(T("Houve players que substituíram outros players na hunt?"))}</b>
     <p class="muted" style="margin:4px 0 0">${esc(T("Quem entrou no lugar de alguém deste lootsplit divide a mesma parte com ele: a divisão conta os dois como uma pessoa só."))}</p>
@@ -6487,6 +6505,13 @@ async function flowSubsAct(act, f) {
     rememberHunt(r.hunt);
     nextFlowStep();
   } catch (ex) { f.disabled = false; if (ex.status !== 401 && err) err.textContent = ex.message; }
+}
+/** 0.36.7: "📍 Asura Palace · 10/12/2026 14:00 · 1h30 · 4 jogadores" no topo da janela aberta pelo botão de um card. */
+function flowHuntLabel() {
+  const h = Flow.kind === "hunt" ? findHunt(Flow.id) : Flow.kind === "boss" ? ((S.boss && S.boss.hunts) || []).find((x) => x.id === Flow.id) : null;
+  if (!h) return "";
+  const bits = [h.place ? h.place.name : h.rotation ? h.rotation.name : T(Flow.kind === "boss" ? "Lootsplit de bosses" : "sem local"), when(h.started_at), dur(h.duration_seconds), tf("{0} jogadores", h.players_count)];
+  return `<div class="flow-hunt">📍 <b data-i18n-skip>${esc(bits[0])}</b> <span class="muted" data-i18n-skip>· ${esc(bits.slice(1).join(" · "))}</span></div>`;
 }
 /** hunt já carregada na tela (lista, resultado do envio ou histórico) */
 function findHunt(id) {
@@ -6597,7 +6622,7 @@ document.addEventListener("click", async (e) => {
       if (!raw) { err.textContent = "Cole o texto primeiro."; f.disabled = false; return; }
       if (act === "input-save" || act === "input-confirm") {
         const sure = act === "input-confirm";  // 0.31.2: "tenho certeza" depois do aviso de valores baixos
-        await api("POST", `${flowBase()}/input`, Flow.kind === "hunt" ? { raw_text: raw, nickname: S.nick, confirm: sure } : { raw_text: raw, confirm: sure });
+        await api("POST", `${flowBase()}/input`, Flow.kind === "solo" ? { raw_text: raw, confirm: sure } : { raw_text: raw, nickname: S.nick, confirm: sure });
       }
       if (act === "session-save") await api("POST", `${flowBase()}/session`, { raw_text: raw, nickname: S.nick });
     }
@@ -6621,6 +6646,7 @@ document.addEventListener("click", (e) => {
 function refreshAfterFlow(kind) {
   if (inHistory()) return loadHistory({ quiet: true });
   if (kind === "solo") return loadStack({ quiet: true });
+  if (S.page === "boss") return loadBoss({ quiet: true });  // 0.36.7: Input Analyser da luta de boss
   if (S.page === "home") return loadHome();
   if (S.page === "loot") {
     return loadLootList().then(() => {
@@ -6764,7 +6790,7 @@ async function checkUpdate() {
       location.reload();
     });
   } else {
-    box.innerHTML = `<div class="row"><span>Versão <b>${esc(info.version)}</b> disponível. Ela instala sozinha quando você fechar o app.</span>
+    box.innerHTML = `<div class="row"><span>Versão <b>${esc(info.version)}</b> disponível. Ela se instala sozinha quando você fechar o app.</span>
       <button class="copy" id="doUpdate">Reiniciar agora</button></div>`;
     $("#doUpdate").addEventListener("click", async () => {
       box.innerHTML = "Instalando… o app vai fechar e abrir de novo sozinho.";
@@ -7462,7 +7488,7 @@ const CARD_OPTS = {
     { g: "👥 PT", k: "mBal", label: "Balance", def: true },
     { g: "👥 PT", k: "mXph", label: "XP/h de cada um", def: true, need: (h) => (h.member_sessions || []).some((s) => s.xp) },
     { g: "👥 PT", k: "mProfit", label: "Lucro de cada um", def: false },
-    { g: "👥 PT", k: "transfers", label: "Quem paga quem", def: false, need: (h) => (h.transfers || []).length > 0 },
+    { g: "👥 PT", k: "transfers", label: "Quem paga a quem", def: false, need: (h) => (h.transfers || []).length > 0 },
   ],
   subs: [
     { g: "📌 Destaque", k: "hero", label: "Número em destaque", def: "profit", ch: [["profit", "Lucro da conta"], ["xp", "XP da conta"]],
@@ -7656,7 +7682,7 @@ function cardHunt(h, o) {
       { title: mx ? tf("XP de {0}", mx.name) : "Experiência", tiles: mx ? cardXpTiles(mx.xp, mx.raw_xp, o.time === "active" ? secs : mx.duration_seconds || secs, o, skip) : [] },
       { title: "A PT", tiles: pt },
       { title: "Quem fez o quê", rows: members, more: Math.max(0, h.players.length - members.length) * (+o.members > 0) },
-      { title: "Quem paga quem", rows: pays },
+      { title: "Quem paga a quem", rows: pays },
     ],
   };
 }
@@ -8012,7 +8038,7 @@ function openShareMenu(id) {
   const imgId = "s" + (++shareSeq); SHARE.set(imgId, { kind: "hunt", obj: h });
   const canLink = !!h.id && !(S.me && S.me.readonly);
   openModal(`<h3>📤 Compartilhar este lootsplit</h3>
-    ${shareOption("📋 Resumo para Discord/WhatsApp", "Texto curto com o resultado e quem paga quem. Para colar no grupo.",
+    ${shareOption("📋 Resumo para Discord/WhatsApp", "Texto curto com o resultado e quem paga a quem. Para colar no grupo.",
       `<button class="btn2" data-copy="${esc(splitSummary(h))}">Copiar</button>`)}
     ${h.transfers.length ? shareOption("💸 Só os comandos de transferência", "Uma linha por pagador, para quem vai fazer os pagamentos.",
       `<button class="btn2" data-copy="${esc(cmds)}">Copiar</button>`) : ""}
