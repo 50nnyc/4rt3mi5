@@ -167,7 +167,7 @@ def seed() -> str:
                                     ("Fiery Crypt Rune", "drop", None, "Jioe"), ("Deathly Crypt Rune", "buy", 40_000_000, "Vcte"),
                                     ("Necromantic Crypt Rune", "drop", None, "Bobeek"), ("Fiery Crypt Rune", "service", 7_000_000, "Hilay"),
                                     ("Ancient Crypt Rune", "drop", None, "Jioe")):
-        # service: runa garantida de 14kk -> a party paga a metade (7kk) ao serviçado, dividida entre os titulares
+        # service: runa garantida de 14kk -> a party paga a metade (7kk) ao cliente, dividida entre os titulares
         store.add_party_item(pid, item, 1, origin, cost, who, today, None, key, "Cliente Serv" if origin == "service" else None)
 
     store.set_user_price("falcon battleaxe", "demo-outro", 650_000)  # item sem NPC com preço -> drop raro na demo

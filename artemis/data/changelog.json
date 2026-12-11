@@ -1,6 +1,23 @@
 {
   "releases": [
     {
+      "version": "0.36.8",
+      "date": "2026-12-11",
+      "title": "Termo do cofre: cliente",
+      "changes": [
+        "🗃️ Cofre da party: na origem 🟢 Service, quem pagou o service e recebe a metade da runa garantida agora se chama \"cliente\" (antes aparecia \"serviçado\", termo que não usamos)."
+      ],
+      "tr": {
+        "en": { "title": "Party vault wording", "changes": ["🗃️ Party vault: in the 🟢 Service origin, the person who paid for the service and gets half of the guaranteed rune is now called the \"client\" in Portuguese too."] },
+        "es": { "title": "Texto del cofre de la party", "changes": ["🗃️ Cofre de la party: en el origen 🟢 Service, quien pagó el service y recibe la mitad de la runa garantizada ahora se llama \"cliente\" también en portugués."] },
+        "ja": { "title": "パーティー金庫の用語", "changes": ["🗃️ パーティー金庫：🟢 Serviceの由来で、serviceを支払い、確定ルーンの半額を受け取る人をポルトガル語でも「クライアント」と呼ぶようにしました。"] },
+        "de": { "title": "Begriff im Party-Tresor", "changes": ["🗃️ Party-Tresor: Bei der Herkunft 🟢 Service heißt die Person, die den Service bezahlt hat und die Hälfte der garantierten Rune bekommt, jetzt auch auf Portugiesisch \"Kunde\"."] },
+        "pl": { "title": "Nazewnictwo w skarbcu drużyny", "changes": ["🗃️ Skarbiec drużyny: w pochodzeniu 🟢 Service osoba, która zapłaciła za service i dostaje połowę gwarantowanej runy, nazywa się teraz także po portugalsku \"klient\"."] },
+        "fr": { "title": "Terme du coffre de la PT", "changes": ["🗃️ Coffre de la PT : dans l'origine 🟢 Service, la personne qui a payé le service et reçoit la moitié de la rune garantie s'appelle désormais aussi « client » en portugais."] },
+        "ru": { "title": "Термин в сейфе пати", "changes": ["🗃️ Сейф пати: в происхождении 🟢 Service тот, кто оплатил service и получает половину гарантированной руны, теперь и на португальском называется «клиент»."] }
+      }
+    },
+    {
       "version": "0.36.7",
       "date": "2026-12-11",
       "title": "Substitutos, cards de hunt e bosses",
@@ -2570,7 +2587,7 @@
       "changes": [
         "🛡️ Minhas parties e cofre (menu ☰ → Party): registre a formação da party para hunt, para bosses ou para os dois, com titulares e substitutos. A partir daí os lootsplits já marcam sozinhos quem entrou como 🔁 substituto (e no lugar de quem), sem ninguém precisar informar toda vez.",
         "🗃️ Cofre da party: o estoque total de itens da party num lugar só, com quanto cada item está valendo. Qualquer membro muda o preço a qualquer momento, e o cofre mostra o valor total e a faixa do estoque.",
-        "Cada item do cofre tem a sua sacolinha de origem: 🟡 amarela e limpa para Drop, 🟢 verde com $ para Service e 🔴 vermelha com $ para Compra. No Service, a runa garantida do serviçado fica com a party pela metade do valor, dividida entre os titulares (runa de 75kk → 37,5kk ÷ 5 = 7,5kk de cada um), com o \"transfer\" e o \"✔ Já paguei\" de cada um. Quando vende, o lucro é dividido entre os titulares e quem comprou um item recebe de volta o que pagou.",
+        "Cada item do cofre tem a sua sacolinha de origem: 🟡 amarela e limpa para Drop, 🟢 verde com $ para Service e 🔴 vermelha com $ para Compra. No Service, a runa garantida do cliente fica com a party pela metade do valor, dividida entre os titulares (runa de 75kk → 37,5kk ÷ 5 = 7,5kk de cada um), com o \"transfer\" e o \"✔ Já paguei\" de cada um. Quando vende, o lucro é dividido entre os titulares e quem comprou um item recebe de volta o que pagou.",
         "👑 Graveborn: botão para quando alguém compra uma Crypt Rune para o craft (pede o preço pago) e botão 🔨 Craftar, que pergunta quais itens do cofre vão ser usados. O item craftado mostra o preço aproximado: drops valem entre 0 e o preço médio, compras valem o que foi pago. O valor de venda só é pedido quando vender, e as duas informações ficam guardadas para comparar.",
         "🛠️ Manutenção do servidor: atualizações do sistema e do Docker instaladas, e as rotinas automáticas do servidor ficaram mais estáveis."
       ],

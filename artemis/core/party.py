@@ -6,9 +6,9 @@ Party = formação fixa (titulares + substitutos) para hunt, bosses ou os dois. 
 
 Cofre da party: estoque de itens com a origem de cada um (a "sacolinha"):
   - drop    🟡 sacolinha amarela, limpa  → vale entre 0 e o preço médio praticado (o valor do cofre);
-  - service 🟢 sacolinha verde com $     → a runa garantida do serviçado: a party compra dele pela METADE do valor da
+  - service 🟢 sacolinha verde com $     → a runa garantida do cliente: a party compra dele pela METADE do valor da
                                            runa, e cada titular paga a parte dele (metade ÷ titulares). Ex.: runa de
-                                           75kk → 37,5kk ÷ 5 = 7,5kk de cada um para o serviçado. Vale o que foi pago;
+                                           75kk → 37,5kk ÷ 5 = 7,5kk de cada um para o cliente. Vale o que foi pago;
   - buy     🔴 sacolinha vermelha com $  → vale o que foi pago (e quem comprou é reembolsado na venda).
 
 Craft (ex.: Crypt Runes → arma Crypt): a faixa de preço do item craftado é a soma das faixas dos itens usados.
@@ -76,12 +76,12 @@ def sale(total: int, with_fee: bool, when: str | None, mains: list[str], seller:
 
 
 def service_half(rune_value: int) -> int:
-    """Quanto a party paga ao serviçado por UMA runa garantida: metade do valor."""
+    """Quanto a party paga ao cliente por UMA runa garantida: metade do valor."""
     return int(rune_value or 0) // 2
 
 
 def service_shares(half_each: int, qty: int, payers: list[str], client: str) -> dict:
-    """Cada titular paga a parte dele ao serviçado: (metade × qtd) ÷ titulares (quem é o serviçado não paga a si mesmo)."""
+    """Cada titular paga a parte dele ao cliente: (metade × qtd) ÷ titulares (quem é o cliente não paga a si mesmo)."""
     total = int(half_each or 0) * int(qty or 1)
     each = total // len(payers) if payers else 0
     transfers = [{"payer": p, "receiver": client, "amount": each, "command": f"transfer {each} to {client}"}

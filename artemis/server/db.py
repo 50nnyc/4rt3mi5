@@ -677,8 +677,8 @@ CREATE TABLE IF NOT EXISTS party_items (
     item         TEXT NOT NULL,
     qty          INTEGER NOT NULL DEFAULT 1,
     origin       TEXT NOT NULL,                -- drop | service | buy (a "sacolinha")
-    cost_each    INTEGER,                      -- compra: quanto pagou; service: metade do valor da runa (pago ao serviçado)
-    client       TEXT,                         -- service: o serviçado (recebe a metade, dividida entre os titulares)
+    cost_each    INTEGER,                      -- compra: quanto pagou; service: metade do valor da runa (pago ao cliente)
+    client       TEXT,                         -- service: o cliente (recebe a metade, dividida entre os titulares)
     holder       TEXT NOT NULL,                -- quem guarda (na compra: quem pagou)
     obtained_on  TEXT NOT NULL,
     note         TEXT,

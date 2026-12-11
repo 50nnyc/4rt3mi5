@@ -5566,7 +5566,7 @@ class PartyItemIn(BaseModel):
     holder: Name
     obtained_on: date | None = None
     note: Annotated[str, Field(max_length=80)] | None = None
-    client: Name | None = None                  # service: o serviçado
+    client: Name | None = None                  # service: o cliente
     rune_value: int | None = Field(default=None, ge=0, le=VAULT_GP_MAX)  # service: valor da runa (padrão: preço do cofre)
 
 
@@ -5791,11 +5791,11 @@ def _check_day(d: date | None) -> str:
 
 
 def _service_terms(p: dict, item: str, client: str | None, rune_value: int | None) -> tuple[int, str]:
-    """🟢 Service: a runa garantida do serviçado. A party paga a ele a metade do valor da runa (informado ou o preço do
-    cofre), dividida entre os titulares. Devolve (metade, serviçado)."""
+    """🟢 Service: a runa garantida do cliente. A party paga a ele a metade do valor da runa (informado ou o preço do
+    cofre), dividida entre os titulares. Devolve (metade, cliente)."""
     client = _clean_name(client)
     if not client:
-        raise HTTPException(422, "Informe quem é o serviçado (o personagem que recebe a metade da runa).")
+        raise HTTPException(422, "Informe quem é o cliente (o personagem que recebe a metade da runa).")
     if rune_value is None:
         rune_value = next((r["price"] for k, r in store.party_vault(p["id"])["prices"].items() if k == name_key(item)), None)
     if not rune_value:
@@ -5805,7 +5805,7 @@ def _service_terms(p: dict, item: str, client: str | None, rune_value: int | Non
 
 @app.post("/api/parties/{party_id}/vault/items")
 def party_item_add(party_id: int, body: PartyItemIn, access: dict = Depends(require_session)):
-    """Guardar um item no cofre: drop, service (runa garantida do serviçado) ou compra (preço pago obrigatório)."""
+    """Guardar um item no cofre: drop, service (runa garantida do cliente) ou compra (preço pago obrigatório)."""
     p = _party_access(party_id, access)
     if body.origin == "buy" and body.cost_each is None:
         raise HTTPException(422, "Informe quanto foi pago (cada).")

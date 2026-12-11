@@ -162,7 +162,7 @@ class PartyApiTests(unittest.TestCase):
         self.assertEqual(r.json()["totals"]["units"], 5)
 
     def test_service_rune_half_split_among_mains(self):
-        # o exemplo: runa de 75kk no service → metade (37,5kk) ÷ 5 titulares = 7,5kk de cada um para o serviçado
+        # o exemplo: runa de 75kk no service → metade (37,5kk) ÷ 5 titulares = 7,5kk de cada um para o cliente
         self.assertEqual(party_core.service_shares(party_core.service_half(75 * KK), 1, list("ABCDE"), "Cli")["each"],
                          7_500_000)
         h = self.login("Hilay")
@@ -170,7 +170,7 @@ class PartyApiTests(unittest.TestCase):
         pid = self.client.post("/api/parties", json={"name": "GB", "rotation": "graveborn", "members": members},
                                headers=h).json()["party"]["id"]
         base = f"/api/parties/{pid}/vault"
-        # sem serviçado ou sem valor: recusa
+        # sem cliente ou sem valor: recusa
         r = self.client.post(f"{base}/items", json={"item": "Necromantic Crypt Rune", "origin": "service", "holder": "Hilay"}, headers=h)
         self.assertEqual(r.status_code, 422)
         r = self.client.post(f"{base}/items", json={"item": "Necromantic Crypt Rune", "origin": "service", "holder": "Hilay",

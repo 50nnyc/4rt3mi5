@@ -286,11 +286,11 @@ não veem o item.
 - **Cofre da party** (tabelas `party_items`, `party_prices`, `party_crafts`): estoque total por item e quanto cada item vale
   (`party_prices`, qualquer membro muda a qualquer momento). Cada item tem a origem (sacolinha): 🟡 Drop (amarela, limpa),
   🟢 Service (verde com $) e 🔴 Compra (vermelha com $, preço pago obrigatório; quem guarda = quem pagou).
-- **Service** (`service_half`, `service_shares`): no service há sempre uma runa garantida do serviçado. A party fica com ela
+- **Service** (`service_half`, `service_shares`): no service há sempre uma runa garantida do cliente. A party fica com ela
   pela **metade do valor da runa** (informado, ou o preço do cofre), e a metade é dividida entre os **titulares**: runa de 75kk
-  → 37,5kk ÷ 5 = 7,5kk de cada um para o serviçado ("transfer" + "✔ Já paguei", pagamentos `psvc`). Pede o serviçado
+  → 37,5kk ÷ 5 = 7,5kk de cada um para o cliente ("transfer" + "✔ Já paguei", pagamentos `psvc`). Pede o cliente
   (coluna `client`) e é sempre 1 unidade.
-  Faixa de valor por unidade: Drop = 0 até o preço do cofre; Compra = o pago; Service = a metade paga ao serviçado.
+  Faixa de valor por unidade: Drop = 0 até o preço do cofre; Compra = o pago; Service = a metade paga ao cliente.
 - **Venda** (item ou craft): total + Taxa do Market; primeiro volta o que foi pago nas Compras para quem comprou, o resto é
   dividido igual entre os **titulares** ("transfer X to Y" + "✔ Já paguei", pagamentos `pitem`/`pcraft` em `hunt_payments`).
 - **Craft (Graveborn)**: botão "🛒 Alguém comprou um item para o craft" (guarda como Compra) e "🔨 Craftar" (escolhe uma unidade

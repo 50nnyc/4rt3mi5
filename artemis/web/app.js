@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.36.7";
+const APP_VERSION = "0.36.8";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -4037,7 +4037,7 @@ function bag(origin) {
     <path d="M9 7h6" stroke="#0b0d12" stroke-width="1.2" opacity=".5"/>${sign}</svg>`;
 }
 const bagLegend = () => `<div class="bag-legend"><span>${bag("drop")} Drop (vale entre 0 e o preço médio)</span>
-  <span>${bag("service")} Service (runa garantida: metade do valor para o serviçado, dividida entre os titulares)</span><span>${bag("buy")} Compra (volta para quem pagou na venda)</span></div>`;
+  <span>${bag("service")} Service (runa garantida: metade do valor para o cliente, dividida entre os titulares)</span><span>${bag("buy")} Compra (volta para quem pagou na venda)</span></div>`;
 const ptErr = (ex) => `${esc(ex.message)}${ex.hint ? `<div class="hint">${esc(ex.hint)}</div>` : ""}`;
 const gp = (n) => `${fmt(n)} gp`;
 const range = (lo, hi) => lo === hi ? gp(lo) : `entre ${kk(lo)} e ${kk(hi)}`;
@@ -4236,7 +4236,7 @@ function renderPartyVault() {
       <input name="qty" type="number" min="1" max="1000" value="1" inputmode="numeric" aria-label="Quantidade" style="max-width:80px">
       <select name="origin" aria-label="Origem"><option value="drop">🟡 Drop</option><option value="service">🟢 Service</option><option value="buy">🔴 Compra</option></select>
       <input name="cost_each" type="number" min="0" step="1" inputmode="numeric" placeholder="Quanto pagou (cada, gp)" class="hidden" aria-label="Quanto pagou (cada, gp)">
-      <input name="client" maxlength="30" placeholder="Serviçado (personagem)" class="hidden" aria-label="Serviçado (personagem)">
+      <input name="client" maxlength="30" placeholder="Cliente (personagem)" class="hidden" aria-label="Cliente (personagem)">
       <input name="rune_value" type="number" min="0" step="1" inputmode="numeric" placeholder="Valor da runa (gp; vazio = preço do cofre)" class="hidden" aria-label="Valor da runa (gp)">
       <div class="hint hidden" id="pvSvcHint" style="flex-basis:100%"></div>
       <select name="holder" aria-label="Quem guarda">${holderOpts(v, myDefault(v))}</select>
@@ -4277,7 +4277,7 @@ $("#ptVault").addEventListener("change", (e) => {
       body.cost_each = Math.max(0, Math.floor(+ans.replace(/\D/g, "")));
     }
     if (t.value === "service") {
-      const who = prompt(`Quem é o serviçado (recebe a metade da ${i.item})?`, i.client || "");
+      const who = prompt(`Quem é o cliente (recebe a metade da ${i.item})?`, i.client || "");
       if (!who || !who.trim()) { t.value = i.origin; return; }
       const val = prompt(`Quanto vale a ${i.item}? (gp; vazio = preço do cofre)`, i.price ?? "");
       if (val === null) { t.value = i.origin; return; }
@@ -4339,8 +4339,8 @@ $("#ptVault").addEventListener("click", (e) => {
 function pvSvcHint(f) {
   const v = PT.vault, item = f.item.value.trim().toLowerCase();
   const price = +f.rune_value.value || (v.stock.find((s) => s.item.toLowerCase() === item) || {}).price || 0, n = Math.max(1, v.mains.length);
-  $("#pvSvcHint").innerHTML = price ? esc(`Runa de ${kk(price)} → metade ${kk(Math.floor(price / 2))} ÷ ${n} titulares = ${gp(Math.floor(Math.floor(price / 2) / n))} de cada um para o serviçado.`)
-    : esc("Informe o valor da runa (ou coloque o preço dela no cofre). A party paga a metade ao serviçado, dividida entre os titulares.");
+  $("#pvSvcHint").innerHTML = price ? esc(`Runa de ${kk(price)} → metade ${kk(Math.floor(price / 2))} ÷ ${n} titulares = ${gp(Math.floor(Math.floor(price / 2) / n))} de cada um para o cliente.`)
+    : esc("Informe o valor da runa (ou coloque o preço dela no cofre). A party paga a metade ao cliente, dividida entre os titulares.");
 }
 /** 🔨 Craftar: escolher uma unidade de cada item (com a sacolinha), o item que saiu e quem ficou com ele.
     Mostra a faixa de preço na hora; o valor de venda só é pedido quando vender. */
@@ -4359,7 +4359,7 @@ function partyCraftRange() {
   });
   $("#pcSum").innerHTML = `Preço aproximado do item craftado: <b class="pv-range">${esc(range(lo, hi))}</b>
     <div class="muted" style="font-size:13px">${parts.filter(Boolean).join(" · ")}</div>
-    <div class="hint">Drop vale entre 0 e o preço médio do cofre; compra vale o que foi pago e service vale a metade paga ao serviçado.</div>`;
+    <div class="hint">Drop vale entre 0 e o preço médio do cofre; compra vale o que foi pago e service vale a metade paga ao cliente.</div>`;
 }
 function openPartyCraft() {
   const v = PT.vault, cs = v.craft_set;
