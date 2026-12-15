@@ -8,8 +8,10 @@ Quem não aparece no top 1000 de uma categoria mantém o último valor conhecido
 """
 from __future__ import annotations
 
+import gc
+import sys
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 PAGES = 20          # 20 páginas x 50 = top 1000
 WORKERS = 6         # consultas em paralelo (medido: ~276 ms cada)
@@ -17,6 +19,19 @@ TOP = 1000          # tamanho do ranking geral por métrica
 PAGE_SIZE = 50      # jogadores por página do highscore
 PER_WORLD = 200     # 0.30.0: quantos de cada mundo ficam guardados para o filtro por mundo
 _LIMITE_TRIM = 3000 # acima disso o acumulado é aparado para o top (economiza memória)
+EM_VOO_POR_WORKER = 2  # 0.37.1: consultas na fila por worker (o resto só é pedido quando estas terminam)
+
+
+def devolve_memoria() -> bool:
+    """0.37.1: devolve ao sistema a memória que o Python já largou (só no Linux/glibc; nos outros não faz nada)."""
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        import ctypes
+        gc.collect()
+        return bool(ctypes.CDLL("libc.so.6").malloc_trim(0))
+    except Exception:
+        return False
 
 
 def _guarda(tops: dict, metrica: str, item: tuple) -> None:
@@ -52,38 +67,56 @@ def run_scan(store, *, day: str, tracked: dict[str, str], fetch_page, fetch_worl
         w, c, p = t
         return t, fetch_page(w, c, p)
 
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        futuros = [pool.submit(trabalho, t) for t in tarefas]
-        for f in as_completed(futuros):
-            requests += 1
-            try:
-                (w, c, _p), rows = f.result()
-            except Exception:
-                errors += 1
+    def trata(w, c, _p, rows):
+        for i, r in enumerate(rows):
+            # 0.30.0: top de cada mundo (só as primeiras páginas: o suficiente para o filtro por mundo)
+            pos = (_p - 1) * PAGE_SIZE + i + 1
+            if pos <= PER_WORLD:
+                metrica = "level" if c == "experience" else c
+                valor = r.get("level") if c == "experience" else r.get("value")
+                if valor is not None:
+                    wtops.setdefault((metrica, w), {})[pos] = (valor, r["name"], r.get("level"), r.get("vocation"))
+            # 0.26.1: top global por métrica (todos os jogadores, não só os acompanhados)
+            item = (r.get("value"), r["name"], w, r.get("level"), r.get("vocation"))
+            if item[0] is not None and c != "experience":  # XP total não é métrica de ranking (ver 0.26.2)
+                _guarda(tops, c, item)
+            if c == "experience":
+                _guarda(tops, "level", (r.get("level"), r["name"], w, r.get("level"), r.get("vocation")))
+            nk = key_fn(r.get("name", ""))
+            if nk not in tracked:
                 continue
-            for i, r in enumerate(rows):
-                # 0.30.0: top de cada mundo (só as primeiras páginas: o suficiente para o filtro por mundo)
-                pos = (_p - 1) * PAGE_SIZE + i + 1
-                if pos <= PER_WORLD:
-                    metrica = "level" if c == "experience" else c
-                    valor = r.get("level") if c == "experience" else r.get("value")
-                    if valor is not None:
-                        wtops.setdefault((metrica, w), {})[pos] = (valor, r["name"], r.get("level"), r.get("vocation"))
-                # 0.26.1: top global por métrica (todos os jogadores, não só os acompanhados)
-                item = (r.get("value"), r["name"], w, r.get("level"), r.get("vocation"))
-                if item[0] is not None and c != "experience":  # XP total não é métrica de ranking (ver 0.26.2)
-                    _guarda(tops, c, item)
-                if c == "experience":
-                    _guarda(tops, "level", (r.get("level"), r["name"], w, r.get("level"), r.get("vocation")))
-                nk = key_fn(r.get("name", ""))
-                if nk not in tracked:
+            reg = found.setdefault(nk, {"name": r["name"], "world": w, "level": r.get("level"),
+                                        "vocation": r.get("vocation"), "values": {}})
+            reg["world"] = w  # o mundo em que apareceu por último nesta varredura
+            reg["values"][c] = r.get("value")
+            if c == "experience" or reg.get("level") is None:
+                reg["level"] = r.get("level", reg.get("level"))
+
+    # 0.37.1: no máximo EM_VOO consultas por vez, e cada resposta é largada logo depois de lida.
+    # Antes todas as 32.400 respostas ficavam guardadas até o fim (~1 GB) e o servidor travava no swap da VM.
+    pendentes = iter(tarefas)
+    em_voo: set = set()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        def enche():
+            while len(em_voo) < workers * EM_VOO_POR_WORKER:
+                t = next(pendentes, None)
+                if t is None:
+                    return
+                em_voo.add(pool.submit(trabalho, t))
+
+        enche()
+        while em_voo:
+            prontos, _ = wait(em_voo, return_when=FIRST_COMPLETED)
+            for f in prontos:
+                em_voo.discard(f)
+                requests += 1
+                try:
+                    (w, c, _p), rows = f.result()
+                except Exception:
+                    errors += 1
                     continue
-                reg = found.setdefault(nk, {"name": r["name"], "world": w, "level": r.get("level"),
-                                            "vocation": r.get("vocation"), "values": {}})
-                reg["world"] = w  # o mundo em que apareceu por último nesta varredura
-                reg["values"][c] = r.get("value")
-                if c == "experience" or reg.get("level") is None:
-                    reg["level"] = r.get("level", reg.get("level"))
+                trata(w, c, _p, rows)
+            enche()
 
     store.rank_top_replace(day, {m: sorted(v, key=lambda t: (-(t[0] or 0), t[1].lower()))[:TOP]
                                  for m, v in tops.items()})

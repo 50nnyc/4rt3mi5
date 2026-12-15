@@ -1,6 +1,23 @@
 {
   "releases": [
     {
+      "version": "0.37.1",
+      "date": "2026-12-14",
+      "title": "Site mais estável",
+      "changes": [
+        "🛠️ O site podia ficar alguns minutos fora do ar durante a atualização diária do highscore (perto das 09h) ou logo depois dela. A atualização agora usa muito menos memória do servidor, e o que ela usou é devolvido quando termina."
+      ],
+      "tr": {
+        "en": { "title": "More stable site", "changes": ["🛠️ The site could go down for a few minutes during the daily highscore update (around 09:00 Brasília time) or right after it. The update now uses much less server memory, and what it used is released when it finishes."] },
+        "es": { "title": "Sitio más estable", "changes": ["🛠️ El sitio podía quedar fuera de línea unos minutos durante la actualización diaria del highscore (cerca de las 09:00, hora de Brasilia) o justo después. La actualización ahora usa mucha menos memoria del servidor, y la que usó se libera al terminar."] },
+        "ja": { "title": "サイトの安定性を改善", "changes": ["🛠️ 毎日のhighscore更新中（ブラジリア時間9時ごろ）やその直後に、サイトが数分間つながらなくなることがありました。更新で使うサーバーのメモリを大幅に減らし、使った分は終了時に解放するようにしました。"] },
+        "de": { "title": "Stabilere Seite", "changes": ["🛠️ Die Seite konnte während der täglichen Highscore-Aktualisierung (gegen 09:00 Uhr Brasília-Zeit) oder direkt danach für einige Minuten ausfallen. Die Aktualisierung braucht jetzt viel weniger Serverspeicher und gibt den genutzten Speicher am Ende wieder frei."] },
+        "pl": { "title": "Stabilniejsza strona", "changes": ["🛠️ Strona mogła na kilka minut przestać działać podczas codziennej aktualizacji highscore (około 09:00 czasu Brasílii) lub zaraz po niej. Aktualizacja zużywa teraz dużo mniej pamięci serwera, a to, co zużyła, zwalnia po zakończeniu."] },
+        "fr": { "title": "Site plus stable", "changes": ["🛠️ Le site pouvait être indisponible quelques minutes pendant la mise à jour quotidienne du highscore (vers 09 h, heure de Brasília) ou juste après. La mise à jour utilise maintenant beaucoup moins de mémoire du serveur et libère ce qu'elle a utilisé à la fin."] },
+        "ru": { "title": "Сайт стабильнее", "changes": ["🛠️ Сайт мог на несколько минут становиться недоступным во время ежедневного обновления highscore (около 09:00 по времени Бразилиа) или сразу после него. Теперь обновление расходует намного меньше памяти сервера и освобождает её, когда заканчивается."] }
+      }
+    },
+    {
       "version": "0.37.0",
       "date": "2026-12-14",
       "title": "Relatórios em calendário",

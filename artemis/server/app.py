@@ -3077,8 +3077,11 @@ def _scan_now() -> dict:
     Guarda só os personagens acompanhados (cadastrados no site e citados em party session) e compara com o dia anterior."""
     day = datetime.now(BRT).date().isoformat()
     tracked = {name_key(n): n for n in store.xp_tracked_names()}
-    return rankscan.run_scan(store, day=day, tracked=tracked, fetch_page=fetch_highscore_page,
-                             fetch_worlds=fetch_worlds_list, key_fn=name_key, categories=HIGHSCORE_CATEGORIES)
+    try:
+        return rankscan.run_scan(store, day=day, tracked=tracked, fetch_page=fetch_highscore_page,
+                                 fetch_worlds=fetch_worlds_list, key_fn=name_key, categories=HIGHSCORE_CATEGORIES)
+    finally:
+        rankscan.devolve_memoria()  # 0.37.1: a VM tem 1 GB; o que a varredura usou volta para o sistema
 
 
 def _xp_snapshot_all() -> int:
