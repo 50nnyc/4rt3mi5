@@ -1,4 +1,4 @@
-"""Biblioteca de criaturas e bosses do tibia.com pela API pública do TibiaData (v4). Só usa a stdlib.
+"""Biblioteca de criaturas e bosses do tibia.com pela API pública do TibiaData (v5). Só usa a stdlib.
 
 O catálogo diz quais criaturas e bosses têm imagem oficial; os detalhes existem só para criaturas.
 """
@@ -9,9 +9,9 @@ import urllib.parse
 
 from .tibiaboosted import TibiaBoostedError, _clean, _get_json, _image
 
-CREATURES_URL = "https://api.tibiadata.com/v4/creatures"
-CREATURE_URL = "https://api.tibiadata.com/v4/creature/{}"
-BOSSES_URL = "https://api.tibiadata.com/v4/boostablebosses"
+CREATURES_URL = "https://api.tibiadata.com/v5/creatures"  # 0.38.0: v4 → v5 (a v4 sai do ar em 31/12/2026)
+CREATURE_URL = "https://api.tibiadata.com/v5/creature/{}"
+BOSSES_URL = "https://api.tibiadata.com/v5/boostablebosses"
 BOSSES_PAGE = "https://www.tibia.com/library/?subtopic=boostablebosses"
 CREATURE_PAGE = "https://www.tibia.com/library/?subtopic=creatures&race={}"
 _RACE = re.compile(r"[a-z0-9_\-]{1,60}")

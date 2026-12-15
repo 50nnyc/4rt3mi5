@@ -70,7 +70,7 @@ async function enter() {
   loadCalendar();
   loadCmPosts();
 }
-async function reload() { KEYS = await api("GET", "/api/admin/keys"); render(); loadStatus(); loadScreens(); loadRecovery(); loadContacts(); loadReport(); loadCalendar(); loadCmPosts(); loadScan(); }
+async function reload() { KEYS = await api("GET", "/api/admin/keys"); render(); loadStatus(); loadScreens(); loadRecovery(); loadContacts(); loadReport(); loadCalendar(); loadCmPosts(); loadScan(); loadAchBans(); }
 
 // 0.26.0: tempos da varredura (primeira carga, última e média) e as execuções recentes
 const fmtSec = (s) => (s == null ? "–" : s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
@@ -119,6 +119,30 @@ $("#calMonths").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-cal-undo]");
   if (!b || !confirm(`Desfazer a última colagem de ${b.dataset.calUndo}? Volta a valer a anterior (se houver).`)) return;
   try { await api("DELETE", `/api/admin/calendar/${b.dataset.calUndo}`); toast("Última colagem desfeita"); loadCalendar(); }
+  catch (err) { if (err.message !== "401") toast(err.message); }
+});
+
+/* 0.38.0: 🏆 quem está fora do ranking das conquistas (trapaça) */
+function achBans(d) {
+  const list = d.banned || [];
+  $("#achBanList").innerHTML = list.length ? `<table><tr><th>Personagem</th><th>Motivo</th><th>Desde</th><th></th></tr>${list.map((b) => `<tr><td>${esc(b.name)}</td>
+      <td>${esc(b.reason || "")}</td><td>${esc(when(b.at))}</td><td><button data-ach-unban="${esc(b.name)}">Devolver ao ranking</button></td></tr>`).join("")}</table>`
+    : `<div class="muted">Ninguém fora do ranking.</div>`;
+}
+async function loadAchBans() { try { achBans(await api("GET", "/api/admin/ach-banned")); } catch {} }
+$("#achBanBtn").addEventListener("click", async () => {
+  const name = $("#achBanName").value.trim();
+  $("#achBanErr").textContent = "";
+  if (!name) { $("#achBanErr").textContent = "Informe o nome do personagem."; return; }
+  if (!confirm(`Tirar ${name} do ranking das conquistas?`)) return;
+  try { achBans(await api("POST", "/api/admin/ach-ban", { name, ban: true, reason: $("#achBanReason").value.trim() }));
+    $("#achBanName").value = ""; $("#achBanReason").value = ""; toast("Fora do ranking"); }
+  catch (e) { if (e.message !== "401") $("#achBanErr").textContent = e.message; }
+});
+$("#achBanList").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ach-unban]");
+  if (!b) return;
+  try { achBans(await api("POST", "/api/admin/ach-ban", { name: b.dataset.achUnban, ban: false })); toast("De volta ao ranking"); }
   catch (err) { if (err.message !== "401") toast(err.message); }
 });
 

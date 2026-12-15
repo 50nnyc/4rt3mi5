@@ -52,6 +52,8 @@ def run_scan(store, *, day: str, tracked: dict[str, str], fetch_page, fetch_worl
     try:
         worlds = fetch_worlds()
     except Exception:
+        worlds = []
+    if not worlds:  # 0.38.0: lista vazia também é falha (sem isso, o ranking guardado era trocado por nada)
         store.scan_run_add(started_at=day, seconds=time.monotonic() - t0, first_load=first_load, requests=0,
                            errors=1, worlds=0, tracked=len(tracked), matched=0, changes=0, world_changes=0, ok=False,
                            note="falha ao listar os mundos")
@@ -117,6 +119,16 @@ def run_scan(store, *, day: str, tracked: dict[str, str], fetch_page, fetch_worl
                     continue
                 trata(w, c, _p, rows)
             enche()
+
+    # 0.38.0: com o TibiaData instável (metade ou mais das consultas falhando), a varredura não vale:
+    # guardar o resultado trocaria o ranking e o XP do dia por dados furados. Fica tudo como estava.
+    if requests and errors * 2 >= requests:
+        seconds = time.monotonic() - t0
+        note = f"TibiaData instável: {errors} de {requests} consultas falharam"
+        store.scan_run_add(started_at=day, seconds=seconds, first_load=first_load, requests=requests, errors=errors,
+                           worlds=len(worlds), tracked=len(tracked), matched=0, changes=0, world_changes=0, ok=False,
+                           note=note)
+        return {"ok": False, "note": note, "seconds": round(seconds, 1), "requests": requests, "errors": errors}
 
     store.rank_top_replace(day, {m: sorted(v, key=lambda t: (-(t[0] or 0), t[1].lower()))[:TOP]
                                  for m, v in tops.items()})

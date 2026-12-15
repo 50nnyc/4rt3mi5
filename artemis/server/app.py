@@ -159,11 +159,14 @@ async def lifespan(_app: FastAPI):
         # 0.25.1: snapshot de XP de todos os cadastrados, todo dia às 09h (Brasília)
         while True:
             await asyncio.sleep(_seconds_until_next_update())
-            try:
-                n = await asyncio.to_thread(_xp_snapshot_all)
-                print(f"XP do TibiaData: {n} personagens guardados")
-            except Exception as e:  # ranking nunca derruba o servidor
-                print("Falha no snapshot de XP:", e)
+            await _scan_with_retries()  # 0.38.0: com novas tentativas se o TibiaData estiver fora do ar
+            try:  # 0.38.0: conquistas, missões e ranking da temporada (depois da varredura, com a memória já devolvida)
+                r = await asyncio.to_thread(_ach_nightly)
+                print(f"Conquistas: {r['chars']} personagens, {r['awarded']} troféus")
+            except Exception as e:  # noqa: BLE001
+                print("Falha nas conquistas da noite:", e)
+            finally:
+                rankscan.devolve_memoria()
     tasks = [asyncio.create_task(purge_loop()), asyncio.create_task(backup_loop()),
              asyncio.create_task(xp_loop())]
     if NEWS_SYNC_EVERY > 0:
@@ -689,6 +692,8 @@ def tibia_boosted(_: dict = Depends(require_session)):
     except tibiaboosted.TibiaBoostedError:
         return _BOOSTED_CACHE["data"]  # último valor conhecido (ou None)
     _BOOSTED_CACHE.update(at=now, data=data)
+    if data:  # 0.38.0: o boost de cada dia fica guardado (missão e conquista secreta do boost)
+        store.boosted_save(datetime.now(BRT).date().isoformat(), data.get("creature"), data.get("boss"))
     return data
 
 
@@ -1036,6 +1041,7 @@ class AccountIn(BaseModel):
     password: Annotated[str, Field(max_length=100)]
     confirm: Annotated[str | None, Field(default=None, max_length=100)] = None
     device_token: Annotated[str, Field(default="", max_length=100)] = ""
+    ref: Annotated[str, Field(default="", max_length=20)] = ""  # 0.38.0: código de convite de quem chamou
 
 
 def require_account(x_account_token: str = Header(default="")) -> dict:
@@ -1093,6 +1099,8 @@ def account_register(body: AccountIn):
     acc = store.create_account(body.username, body.password)
     if acc is None:
         raise HTTPException(409, "Essa conta já existe. Escolha outro nome ou toque em Entrar.")
+    if body.ref:  # 0.38.0: quem convidou ganha o 📣 Recrutador quando o amigo enviar a primeira hunt ou boss
+        store.referral_add(acc["id"], body.ref.strip())
     return _account_enter(acc, store.new_account_session(acc["id"]))
 
 
@@ -1514,7 +1522,7 @@ def unlink(name: str, access: dict = Depends(require_session)):
 @app.get("/api/character/{name}")
 def character(name: str, _: dict = Depends(require_session)):
     # 0.35.1: o TibiaData lento ou fora do ar não trava a entrada de um personagem já conhecido: espera menos
-    # (cada tentativa, v5 e v4) e devolve o último dado guardado, dizendo de quando é.
+    # e devolve o último dado guardado, dizendo de quando é.
     known = store.char_last(name) if _VALID_NAME.fullmatch(name) else None
     try:
         ch = char_or_404(name, timeout=KNOWN_CHAR_TIMEOUT if known else 10)
@@ -2464,12 +2472,15 @@ def _ach_extra(name: str, solo: list[dict]) -> dict:
     unit = lambda k: (prices.get(k) or {}).get("unit_price") or 0
     per_boss: dict[str, int] = {}
     rare = 0
+    rare_days: list[date] = []  # 0.38.0: 3 raros na mesma semana (conquista secreta)
     rotations: list[tuple] = []
     for s in sessions:
         for b in boss_core.bosses_in(kills[s["id"]]):
             per_boss[b["key"]] = per_boss.get(b["key"], 0) + b["count"]
         resolved = [(store.resolve_item(k), n) for k, n in loot[s["id"]]]
-        rare += len(boss_core.rare_drops(kills[s["id"]], resolved, True, unit))
+        got = len(boss_core.rare_drops(kills[s["id"]], resolved, True, unit))
+        rare += got
+        rare_days += [date.fromisoformat(str(s["started_at"])[:10])] * got
         r = rot.identify(kills[s["id"]])
         if r:
             rotations.append((ach.local_day(s["started_at"]), r["name"]))
@@ -2482,7 +2493,7 @@ def _ach_extra(name: str, solo: list[dict]) -> dict:
     for kind, ids in (("hunt", [h["id"] for h in boss_hunts]), ("session", [s["id"] for s in sessions])):
         crafts += sum(len(v["crafts"]) for v in store.vault(kind, ids).values())
     out.update(boss_entries=len(sessions) + len(boss_hunts), boss_kills=sum(per_boss.values()), boss_kinds=len(per_boss),
-               rare=rare, crafts=crafts, rotation_weeks=ach.rotation_weeks(rotations),
+               rare=rare, rare_week=ach.rare_week(rare_days), crafts=crafts, rotation_weeks=ach.rotation_weeks(rotations),
                boss_days=[ach.local_day(s["started_at"]) for s in sessions] + [ach.local_day(h["started_at"]) for h in boss_hunts])
     first, last = store.xp_first(name), store.xp_latest(name)
     out["levels"] = max(0, level_for_xp(last["xp"]) - level_for_xp(first["xp"])) if first and last else 0
@@ -2491,18 +2502,527 @@ def _ach_extra(name: str, solo: list[dict]) -> dict:
 
 @app.get("/api/achievements/{name}")
 def achievements(name: str, access: dict = Depends(require_session)):
-    """Conquistas do personagem (qualquer um pode ver) + a sequência de dias do código de quem está vendo."""
-    sessions, _ = _enriched_sessions(name, access, "solo")  # as party entram pela lista de hunts
-    hunts = store.hunts_for_player(name)
+    """Conquistas do personagem (qualquer um pode ver) + a sequência de dias do código de quem está vendo.
+    0.38.0: com Prestígio, raridade, data de desbloqueio, missões da semana, temporada, ranking, vitrine e troféus."""
     granted = grant_rewards(access["key"])
+    data = _ach_refresh(name)
+    return {**_ach_view(name, data, access), "streak": streak_payload(access["key"]), "granted": granted}
+
+
+# ------------------------------------------------------------------ 0.38.0: 🏆 Conquistas 2.0
+ACH_LEGACY_DAYS = 7          # quem já tinha dados antes da 0.38.0: o que já estava desbloqueado não vale pontos de temporada
+ACH_LONG_SECONDS = 600       # missão e ranking só contam envios de 10 minutos ou mais (contra envio picado)
+ACH_RARITY_TTL = 3600
+_ACH_RARITY: dict = {"at": 0.0, "counts": {}, "total": 0}
+ACH_BY_ID = {d[0]: d for d in ach.DEFINITIONS}
+
+
+def _brt_today() -> date:
+    return datetime.now(BRT).date()
+
+
+def _day(iso) -> date:
+    """Dia do envio como o jogo mostra (o horário do Hunt Analyser não tem fuso)."""
+    return date.fromisoformat(str(iso)[:10])
+
+
+def _ach_activity(name: str) -> list[dict]:
+    """Tudo que o personagem enviou, como lançamentos simples: dia, segundos, XP, hunt, tipo, criaturas e bosses mortos.
+    Sessões jogadas por outra pessoa ficam de fora (o ranking é de quem jogou)."""
+    out: list[dict] = []
+    solo = [s for s in store.solo_for_player(name) if not s.get("other_player")]
+    s_kills, _ = store.solo_details([s["id"] for s in solo])
+    for s in solo:
+        ks = s_kills.get(s["id"], [])
+        out.append({"day": _day(s["started_at"]), "at": str(s["started_at"]), "secs": int(s["duration_seconds"] or 0),
+                    "xp": int(s["xp"] or 0), "place": s.get("place_id"), "kind": "solo",
+                    "kills": {str(k).lower() for k, _ in ks}, "boss": sum(b["count"] for b in boss_core.bosses_in(ks))})
+    for h in store.hunts_for_player(name):
+        out.append({"day": _day(h["started_at"]), "at": str(h["started_at"]), "secs": int(h.get("duration_seconds") or 0),
+                    "xp": 0, "place": h.get("place_id"), "kind": "party", "kills": set(), "boss": 0})
+    bsess = [s for s in store.boss_sessions_for(name) if not s.get("other_player")]
+    b_kills, _ = store.boss_details([s["id"] for s in bsess])
+    linked = set()
+    for s in bsess:
+        ks = b_kills.get(s["id"], [])
+        if s.get("boss_hunt_id"):
+            linked.add(s["boss_hunt_id"])
+        out.append({"day": _day(s["started_at"]), "at": str(s["started_at"]), "secs": int(s["duration_seconds"] or 0),
+                    "xp": int(s["xp"] or 0), "place": None, "kind": "boss",
+                    "kills": {str(k).lower() for k, _ in ks}, "boss": sum(b["count"] for b in boss_core.bosses_in(ks))})
+    for h in store.boss_hunts_for(name):  # lootsplit de boss sem a sessão do personagem também é um envio
+        if h["id"] not in linked:
+            out.append({"day": _day(h["started_at"]), "at": str(h["started_at"]), "secs": int(h.get("duration_seconds") or 0),
+                        "xp": 0, "place": None, "kind": "boss", "kills": set(), "boss": 0})
+    return out
+
+
+def _game_at(stats: list[dict], field: str, day: date, before: bool = False):
+    """Último valor do Tibia (level ou pontos de achievement) até `day` (ou antes de `day`)."""
+    val = None
+    for st in stats:
+        d = date.fromisoformat(st["day"])
+        if (d < day if before else d <= day) and st.get(field) is not None:
+            val = st[field]
+    return val
+
+
+def _game_gain(stats: list[dict], field: str, start: date, end: date) -> int:
+    """Quanto o valor do Tibia subiu entre `start` e `end` (a base é o último antes de `start` ou o 1º do período)."""
+    base = _game_at(stats, field, start, before=True)
+    if base is None:
+        inside = [st[field] for st in stats if st.get(field) is not None and start <= date.fromisoformat(st["day"]) <= end]
+        base = inside[0] if inside else None
+    last = _game_at(stats, field, end)
+    return max(0, last - base) if base is not None and last is not None else 0
+
+
+def _singular(name: str) -> str:
+    """O Hunt Analyser escreve o plural ("dragon lords"): compara pelo singular."""
+    n = " ".join(str(name).lower().split())
+    return n[:-2] if n.endswith("es") and not n.endswith("ses") else n[:-1] if n.endswith("s") else n
+
+
+def _boosted_hit(acts: list[dict], boosted: dict, field: str) -> int:
+    """Lançamentos que mataram a criatura (ou o boss) boosted do próprio dia."""
+    n = 0
+    for a in acts:
+        b = (boosted.get(a["day"].isoformat()) or {}).get(field)
+        if b and _singular(b) in {_singular(k) for k in a["kills"]}:
+            n += 1
+    return n
+
+
+def _mission_value(kind: str, acts: list[dict], name: str, stats: list[dict], boosted: dict, start: date, end: date) -> int:
+    long = [a for a in acts if start <= a["day"] <= end and a["secs"] >= ACH_LONG_SECONDS]  # envio picado não conta
+    if kind == "uploads":
+        return len(long)
+    if kind == "days":
+        return len({a["day"] for a in long})
+    if kind == "party":
+        return sum(1 for a in long if a["kind"] == "party")
+    if kind == "boss":
+        return sum(a["boss"] for a in long)
+    if kind == "xph":
+        return max((_per_hour(a["xp"], a["secs"]) for a in long if a["xp"]), default=0)
+    if kind == "places":
+        return len({a["place"] for a in long if a["place"]})
+    if kind == "boosted":
+        return min(1, _boosted_hit(long, boosted, "creature"))
+    if kind == "levels":
+        return _game_gain(stats, "level", start, end)
+    if kind == "tibia_ach":
+        return _game_gain(stats, "ach_points", start, end)
+    if kind == "pay":
+        return store.payments_marked(name, start.isoformat(), end.isoformat())
+    return 0
+
+
+def _mission_history(acts: list[dict], name: str, stats: list[dict], boosted: dict, monday: date) -> dict:
+    """Médias das 4 semanas anteriores: base das metas da semana."""
+    weeks = [(monday - timedelta(days=7 * i), monday - timedelta(days=7 * i - 6)) for i in range(1, 5)]
+    avg = lambda kind: sum(_mission_value(kind, acts, name, stats, boosted, a, b) for a, b in weeks) / 4  # noqa: E731
+    long = [a for a in acts if weeks[-1][0] <= a["day"] < monday and a["secs"] >= ACH_LONG_SECONDS and a["xp"]]
+    has_game = any(st.get("level") or st.get("ach_points") is not None for st in stats)
+    return {"uploads": avg("uploads"), "days": avg("days"), "party": avg("party"), "boss": avg("boss"),
+            "places": avg("places"), "pay": avg("pay"),
+            "xph": (sum(_per_hour(a["xp"], a["secs"]) for a in long) / len(long)) if len(long) >= 3 else 0,
+            "has_game": has_game, "levels": avg("levels") if has_game else 0, "tibia_ach": avg("tibia_ach") if has_game else 0,
+            "boosted_ok": any(d >= (monday - timedelta(days=7)).isoformat() for d in boosted)}
+
+
+def _missions(name: str, acts: list[dict], stats: list[dict], boosted: dict, today: date, persist: bool = True) -> dict:
+    """As 5 missões da semana: criadas uma vez (fixas a semana toda), com o progresso de agora.
+    A semana anterior também é conferida (a hunt de domingo à noite enviada na segunda ainda vale para ela).
+    `persist=False` (personagem não verificado): só calcula, não grava nada."""
+    monday = ach.week_of(today)
+    week = monday.isoformat()
+    now = datetime.now(BRT).isoformat(timespec="seconds")  # dia da missão no horário de Brasília (temporada certa)
+    if persist:
+        prev = (monday - timedelta(days=7)).isoformat()
+        for r in store.missions_of(name, prev):
+            if not r["done_at"]:
+                v = _mission_value(r["kind"], acts, name, stats, boosted, monday - timedelta(days=7), monday - timedelta(days=1))
+                if v != r["progress"] or v >= r["target"]:
+                    store.mission_progress(name, prev, r["slot"], v, now if v >= r["target"] else None)
+    rows = store.missions_of(name, week) if persist else []
+    if not rows:
+        plan = ach.plan_missions(_mission_history(acts, name, stats, boosted, monday), f"{name_key(name)}|{week}")
+        if persist:
+            store.missions_plan(name, week, plan)
+            rows = store.missions_of(name, week)
+        else:
+            rows = [{"slot": i, "kind": m["kind"], "target": m["target"], "progress": 0, "done_at": None} for i, m in enumerate(plan)]
+    items = []
+    for r in rows:
+        v = _mission_value(r["kind"], acts, name, stats, boosted, monday, monday + timedelta(days=6))
+        done = r["done_at"] or (now if v >= r["target"] else None)
+        if persist and (v != r["progress"] or done != r["done_at"]):
+            store.mission_progress(name, week, r["slot"], v, done)
+        emoji, text, source = ach.mission_text(r["kind"], r["target"])
+        items.append({"slot": r["slot"], "kind": r["kind"], "emoji": emoji, "text": text, "source": source,
+                      "target": r["target"], "progress": min(v, r["target"]), "done": bool(done),
+                      "pct": min(100, round(v * 100 / r["target"])) if r["target"] else 100})
+    n = sum(1 for m in items if m["done"])
+    return {"week": week, "ends": (monday + timedelta(days=6)).isoformat(), "items": items, "done": n,
+            "perfect": n == len(items) == ach.MISSIONS_PER_WEEK,
+            "points": n * ach.MISSION_POINTS + (ach.PERFECT_WEEK_BONUS if n == ach.MISSIONS_PER_WEEK else 0)}
+
+
+def _iso_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _season_points(name: str, season: str, unlocks: dict, stats: list[dict]) -> dict:
+    start, end = ach.season_range(season)
+    # 🎮 No jogo é estado (level, pontos que o personagem já tem): na temporada vale só o que subiu nela (abaixo)
+    a_pts = sum(ach.points_of(ACH_BY_ID[i][7], ACH_BY_ID[i][8]) for i, u in unlocks.items()
+                if i in ACH_BY_ID and ACH_BY_ID[i][8] != "game" and u["season"] == season and not u["legacy"])
+    lo, hi = start.isoformat(), end.isoformat()
+    done = store.missions_done(name)
+    inside = [m for m in done if lo <= m["done_at"][:10] <= hi]
+    weeks: dict[str, list] = {}
+    for m in done:
+        weeks.setdefault(m["week"], []).append(m["done_at"][:10])
+    # semana impecável: vale na temporada do dia em que a 5ª missão foi cumprida
+    perfect = sum(1 for ds in weeks.values() if len(ds) >= ach.MISSIONS_PER_WEEK and lo <= max(ds) <= hi)
+    m_pts = len(inside) * ach.MISSION_POINTS + perfect * ach.PERFECT_WEEK_BONUS
+    g_lv = min(ach.GAME_LEVEL_CAP, _game_gain(stats, "level", start, end) * ach.GAME_LEVEL_POINTS)
+    g_ap = min(ach.GAME_ACH_CAP, _game_gain(stats, "ach_points", start, end) * ach.GAME_ACH_POINTS)
+    return {"achievements": a_pts, "missions": m_pts, "game": g_lv + g_ap, "total": a_pts + m_pts + g_lv + g_ap,
+            "levels": _game_gain(stats, "level", start, end), "tibia_ach": _game_gain(stats, "ach_points", start, end)}
+
+
+def _ach_values(name: str, acts: list[dict], stats: list[dict], boosted: dict) -> dict:
+    """Números das conquistas 0.38.0 (🎮 no jogo, missões, convites, pódio e secretas)."""
+    out: dict = {}
+    lv = _game_at(stats, "level", date.max)
+    if lv is None:
+        lv = (store.char_info_any(name) or {}).get("level")
+    if lv:
+        out["game_level"] = lv
+    aps = [st["ach_points"] for st in stats if st.get("ach_points") is not None]
+    if aps:
+        out["tibia_ach"], out["tibia_ach_gain"] = aps[-1], max(0, aps[-1] - aps[0])
+    vals = (store.rank_player(name) or {}).get("values") or {}
+    out["charm"] = int(vals.get("charmpoints") or 0)
+    out["bosspts"] = int(vals.get("bosspoints") or 0)
+    done = store.missions_done(name)
+    out["missions"] = len(done)
+    weeks: dict[str, int] = {}
+    for m in done:
+        weeks[m["week"]] = weeks.get(m["week"], 0) + 1
+    out["perfect_weeks"] = sum(1 for n in weeks.values() if n >= ach.MISSIONS_PER_WEEK)
+    owner = store.char_owner(name)
+    acc = store.account_for_key(owner) if owner else None
+    out["recruits"] = store.recruits(acc["id"])[1] if acc else 0
+    out["podiums"] = 0 if store.ach_is_banned(name) else sum(1 for t in store.trophies_of(name) if t["scope"] == "world" and t["pos"] <= 3)
+    out["boost_hunt"] = min(1, _boosted_hit(acts, boosted, "creature"))
+    out["boost_boss"] = min(1, _boosted_hit(acts, boosted, "boss"))
+    out["night_owl"] = ach.night_owl([{"started_at": a["at"]} for a in acts if a["kind"] in ("solo", "boss")])
+    out["comeback"] = ach.comeback({a["day"] for a in acts})
+    return out
+
+
+def _ach_refresh(name: str) -> dict:
+    """Avalia as conquistas, guarda os desbloqueios novos (com data), atualiza as missões e a pontuação da temporada.
+    Serve a tela e o cálculo noturno. Nada aqui depende de quem está vendo (as conquistas são públicas)."""
+    today = _brt_today()
+    season = ach.season_of(today)
+    owner = store.char_owner(name)
+    persist = bool(owner)  # só personagem verificado grava desbloqueios, missões e pontuação
+    sessions, _ = _enriched_sessions(name, {"key": owner or ""}, "solo")
+    # justo para o ranking: sessão jogada por outra pessoa e envio de menos de 10 minutos não contam nas conquistas
+    sessions = [x for x in sessions if not x.get("other_player") and int(x.get("duration_seconds") or 0) >= ACH_LONG_SECONDS]
+    hunts = store.hunts_for_player(name)
+    acts = _ach_activity(name)
+    stats = store.game_stats(name)
+    boosted = store.boosted_days()
     try:
         extra = _ach_extra(name, sessions)
     except Exception:  # noqa: BLE001 — conquista nova com problema não pode derrubar a tela inteira
         log.exception("conquistas extras de %s", name)
         extra = {}
-    items = ach.evaluate(name, sessions, hunts, store.sold_count(name), store.pause_days(store.char_owner(name) or ""), extra)
-    return {"name": name, "achievements": items, "unlocked": sum(a["unlocked"] for a in items), "total": len(items),
-            "streak": streak_payload(access["key"]), "granted": granted}
+    try:
+        missions = _missions(name, acts, stats, boosted, today, persist)
+        extra.update(_ach_values(name, acts, stats, boosted))
+    except Exception:  # noqa: BLE001
+        log.exception("missões e conquistas 0.38.0 de %s", name)
+        missions = {"week": ach.week_of(today).isoformat(), "items": [], "done": 0, "perfect": False, "points": 0,
+                    "ends": (ach.week_of(today) + timedelta(days=6)).isoformat()}
+    items = ach.evaluate(name, sessions, hunts, store.sold_count(name), store.pause_days(owner or ""), extra)
+    unlocks = store.ach_unlocks_of(name) if persist else {}
+    for a in items:  # conquista ganha não volta a trancar (level que caiu, saiu do highscore, saiu da VIP List...)
+        if a["id"] in unlocks and not a["unlocked"]:
+            a.update(unlocked=True, value=a["target"], pct=100)
+    fresh = [a["id"] for a in items if a["unlocked"] and a["id"] not in unlocks] if persist else []
+    if fresh:
+        # quem já tinha histórico antes do sistema novo: o que já estava feito conta no Prestígio, não na temporada
+        legacy = not unlocks and any(a["day"] < today - timedelta(days=ACH_LEGACY_DAYS) for a in acts)
+        store.ach_unlock_add(name, fresh, _iso_now(), season, legacy)
+        unlocks = store.ach_unlocks_of(name)
+    pts = _season_points(name, season, unlocks, stats)
+    prestige = sum(a["points"] for a in items if a["unlocked"])
+    info = store.char_info_any(name)
+    if persist and acts:  # ranking: só personagem verificado que já enviou algo
+        store.ach_score_save(season, name, info, pts["total"], prestige, sum(a["unlocked"] for a in items), pts)
+    return {"items": items, "unlocks": unlocks, "missions": missions, "season": season, "points": pts,
+            "prestige": prestige, "info": info, "fresh": fresh, "verified": persist}
+
+
+def _ach_rarity() -> tuple[dict, int]:
+    now = time.time()
+    if now - _ACH_RARITY["at"] > ACH_RARITY_TTL:
+        counts, total = store.ach_rarity()
+        _ACH_RARITY.update(at=now, counts=counts, total=total)
+    return _ACH_RARITY["counts"], _ACH_RARITY["total"]
+
+
+def _ach_rank_pos(season: str, name: str) -> dict:
+    rows = store.ach_scores(season)
+    nk = name_key(name)
+    me = next((i for i, r in enumerate(rows) if r["name_key"] == nk), None)
+    if me is None:
+        return {"pos": None, "players": len(rows), "pos_world": None, "players_world": 0, "next_gap": None}
+    world = rows[me]["world"]
+    same = [r for r in rows if world and r["world"] == world]
+    pw = next((i for i, r in enumerate(same) if r["name_key"] == nk), None)
+    return {"pos": me + 1, "players": len(rows), "pos_world": pw + 1 if pw is not None else None, "players_world": len(same),
+            "world": world, "next_gap": (rows[me - 1]["points"] - rows[me]["points"] + 1) if me > 0 else None,
+            "next_name": rows[me - 1]["name"] if me > 0 else None}
+
+
+def _ach_titles(name: str, items: list[dict], trophies: list[dict]) -> list[str]:
+    """Títulos que o personagem pode escolher: o nível mais alto de cada conquista, ligas de temporadas passadas e troféus."""
+    best: dict[str, dict] = {}
+    order = {None: 0, "bronze": 1, "prata": 2, "ouro": 3, "diamante": 4}
+    for a in items:
+        if a["unlocked"] and order[a["tier"]] >= order[(best.get(a["chain"]) or {}).get("tier")]:
+            best[a["chain"]] = a
+    titles = [f"{a['emoji']} {a['title']}" + (f" {TIER_ICON[a['tier']]}" if a["tier"] else "") for a in best.values()]
+    for s in store.ach_seasons():
+        row = store.ach_score_of(s, name)
+        if row and s != ach.season_of(_brt_today()):
+            lg = ach.league_of(row["points"])
+            if lg["key"] != "bronze":
+                titles.append(f"{lg['emoji']} {lg['label']} {s}")
+    for t in trophies:
+        where = t["world"] or "4rt3mi5"
+        titles.append(f"🏆 {t['pos']}º de {where} {t['season']}")
+    return titles
+
+
+TIER_ICON = {"bronze": "🥉", "prata": "🥈", "ouro": "🥇", "diamante": "💎"}
+
+
+def _ach_rewards(name: str, trophies: list[dict]) -> list[str]:
+    """Temas extras do card de compartilhar: 💎 Diamante (alguma temporada na liga Diamante ou acima) e
+    🐉 Lenda (liga Lenda ou um pódio de temporada)."""
+    best = max((store.ach_score_of(s, name) or {"points": 0})["points"] for s in store.ach_seasons()) if store.ach_seasons() else 0
+    out = []
+    if best >= ach.LEAGUES[1][3]:
+        out.append("diamante")
+    if best >= ach.LEAGUES[0][3] or trophies:
+        out.append("lenda")
+    return out
+
+
+def _ach_view(name: str, data: dict, access: dict) -> dict:
+    counts, total = _ach_rarity()
+    firsts = store.ach_first_unlockers([a["id"] for a in data["items"]])
+    nk = name_key(name)
+    out_items = []
+    for n, a in enumerate(data["items"]):
+        u = data["unlocks"].get(a["id"])
+        it = {**a, "unlocked_at": u["unlocked_at"] if u and not u["legacy"] else None, "legacy": bool(u and u["legacy"]),
+              "rarity": min(100.0, round(counts.get(a["id"], 0) * 100 / total, 1)) if total else None, "first": firsts.get(a["id"]) == nk}
+        if a["secret"] and not a["unlocked"]:  # secreta: só aparece depois de desbloqueada (nem o id vai junto)
+            it.update(id=f"secret_{n}", chain=f"secret_{n}", emoji="❓", title="Conquista secreta",
+                      description="Continue jogando para descobrir.", value=0, pct=0, rarity=None)
+        out_items.append(it)
+    banned = store.ach_is_banned(name)
+    trophies = [] if banned else store.trophies_of(name)
+    season = data["season"]
+    start, end = ach.season_range(season)
+    owner = store.is_linked(access["key"], name)
+    show = store.showcase_get(name)
+    hidden = store.ach_hidden(name)
+    private = (hidden or banned) and not owner  # quem saiu do ranking: os outros não veem pontos, liga nem posição
+    pts = data["points"] if not private else {"achievements": 0, "missions": 0, "game": 0, "total": 0, "levels": 0, "tibia_ach": 0}
+    pos = _ach_rank_pos(season, name) if not private else {"pos": None, "players": 0, "pos_world": None, "players_world": 0, "next_gap": None}
+    return {"name": name, "achievements": out_items, "unlocked": sum(a["unlocked"] for a in data["items"]),
+            "total": len(data["items"]), "prestige": data["prestige"], "fresh": data["fresh"] if owner else [],
+            "season": {"id": season, "start": start.isoformat(), "end": end.isoformat(), "days_left": (end - _brt_today()).days,
+                       "points": pts["total"], "breakdown": pts, "league": ach.league_of(pts["total"]), **pos},
+            "missions": data["missions"], "showcase": show, "trophies": trophies, "owner": owner, "verified": data["verified"],
+            "hidden": hidden if owner else False, "banned": banned if owner else False,
+            "titles": _ach_titles(name, data["items"], trophies) if owner else [],
+            "private": private,
+            "rewards": _ach_rewards(name, trophies),
+            "info": {k: data["info"].get(k) for k in ("world", "vocation", "level")}}
+
+
+class AchShowcaseIn(BaseModel):
+    ids: Annotated[list[str], Field(max_length=3)] = []
+    title: Annotated[str | None, Field(max_length=80)] = None
+
+
+class AchVisibilityIn(BaseModel):
+    hidden: bool
+
+
+@app.post("/api/achievements/{name}/showcase")
+def ach_showcase(name: str, body: AchShowcaseIn, access: dict = Depends(require_session)):
+    """Vitrine: até 3 conquistas desbloqueadas e um título (dos que o personagem já ganhou). Só o dono escolhe."""
+    require_owner(name, access)
+    unlocked = set(store.ach_unlocks_of(name))
+    ids = list(dict.fromkeys(i for i in body.ids if i in unlocked))
+    if len(ids) != len(set(body.ids)):
+        raise HTTPException(422, "Escolha só conquistas que você já desbloqueou.")
+    title = body.title or None
+    if title:
+        data = _ach_refresh(name)
+        if title not in _ach_titles(name, data["items"], [] if store.ach_is_banned(name) else store.trophies_of(name)):
+            raise HTTPException(422, "Esse título ainda não é seu.")
+    store.showcase_set(name, ids, title)
+    return store.showcase_get(name)
+
+
+@app.post("/api/achievements/{name}/visibility")
+def ach_visibility(name: str, body: AchVisibilityIn, access: dict = Depends(require_session)):
+    """Sair (ou voltar) do ranking das conquistas. As conquistas continuam no perfil; só o ranking deixa de mostrar."""
+    require_owner(name, access)
+    store.ach_optout_set(name, body.hidden)
+    return {"hidden": store.ach_hidden(name)}
+
+
+ACH_RANK_SCOPES = ("geral", "mundo", "amigos", "parties")
+ACH_RANK_LIMIT = 100
+
+
+def _ach_row(r: dict, pos: int, before: dict, field: int | None = 0) -> dict:
+    prev = before.get(r["name_key"]) if field is not None else None
+    old = prev[field] if prev else None
+    lg = ach.league_of(r["points"])
+    return {"pos": pos, "name": r["name"], "world": r["world"], "vocation": r["vocation"], "level": r["level"],
+            "points": r["points"], "prestige": r["prestige"], "unlocked": r["unlocked"], "league": lg["key"],
+            "league_emoji": lg["emoji"], "title": r.get("title"),
+            "showcase": [ACH_BY_ID[i][1] for i in r.get("showcase") or [] if i in ACH_BY_ID],
+            "trend": (old - pos) if old else None}
+
+
+@app.get("/api/achievements-ranking")
+def ach_ranking(scope: str = "geral", season: str = "", nick: str = "", access: dict = Depends(require_session)):
+    """🏆 Ranking das conquistas da temporada: geral, do mundo, dos amigos (VIP List) e das parties registradas.
+    Só pontos e contagens (nunca valores em gp). Quem saiu do ranking ou foi barrado não aparece."""
+    scope = scope if scope in ACH_RANK_SCOPES else "geral"
+    current = ach.season_of(_brt_today())
+    seasons = sorted(set(store.ach_seasons()) | {current}, reverse=True)
+    season = season if season in seasons else current
+    rows = store.ach_scores(season)
+    before = store.ach_rank_before(season, _brt_today().isoformat())
+    me_nk = name_key(nick) if nick and store.is_linked(access["key"], nick) else ""
+    world = (store.char_info_any(nick) or {}).get("world") if me_nk else None
+    my_chars = {name_key(c["name"]) for c in store.key_chars(access["key"])}
+    if scope == "parties":
+        mine = {r["name_key"] for r in rows}
+        by = {r["name_key"]: r for r in rows}
+        teams = []
+        for p in store.parties_all():
+            members = [m for m in p["members"] if m["role"] == "main"]
+            scored = [by[name_key(m["name"])] for m in members if name_key(m["name"]) in mine]
+            if len(scored) < 2:
+                continue
+            top = max(scored, key=lambda r: r["points"])
+            mine_team = any(name_key(m["name"]) in my_chars for m in p["members"])
+            teams.append({"name": p["name"], "members": len(members), "scored": len(scored),
+                          "points": sum(r["points"] for r in scored), "top": top["name"], "mine": mine_team})
+        teams.sort(key=lambda t: (-t["points"], t["name"].lower()))
+        for i, t in enumerate(teams):
+            t["pos"] = i + 1
+            if not t["mine"]:  # party é privada: a dos outros aparece sem nome e sem quem joga nela
+                t["name"], t["top"] = None, None
+        return {"scope": scope, "season": season, "seasons": seasons, "teams": teams[:ACH_RANK_LIMIT]}
+    if scope == "mundo":
+        rows = [r for r in rows if world and r["world"] == world]
+    elif scope == "amigos":
+        friends = {name_key(c["name"]) for c in store.key_chars(access["key"])}
+        friends |= {v["target_nk"] for v in store.vip_list_owner(access["key"])}
+        rows = [r for r in rows if r["name_key"] in friends]
+    field = 1 if scope == "mundo" else 0 if scope == "geral" else None  # em Amigos a posição de ontem não se compara
+    out = [_ach_row(r, i + 1, before, field) for i, r in enumerate(rows)]
+    me = next((x for x, r in zip(out, rows) if r["name_key"] == me_nk), None)
+    return {"scope": scope, "season": season, "seasons": seasons, "world": world, "total": len(out),
+            "rows": out[:ACH_RANK_LIMIT], "me": me, "hidden": store.ach_hidden(nick) if me_nk else False}
+
+
+@app.get("/api/invite")
+def invite_get(acc: dict = Depends(require_account)):
+    """Link de convite da conta e quantos amigos já vieram por ele (o Recrutador conta quem já enviou algo)."""
+    joined, active = store.recruits(acc["id"])
+    return {"code": store.invite_code(acc["id"]), "joined": joined, "active": active}
+
+
+def _ach_nightly() -> dict:
+    """Todo dia depois da varredura (09h): guarda o boost do dia, os números do Tibia de cada personagem verificado,
+    recalcula as conquistas (ranking pronto), guarda as posições e entrega os troféus da temporada que acabou."""
+    import gc
+    today = _brt_today()
+    try:
+        b = tibiaboosted.fetch_boosted()
+        if b:
+            store.boosted_save(today.isoformat(), b.get("creature"), b.get("boss"))
+    except Exception:  # noqa: BLE001 — sem boost hoje, segue
+        pass
+    names = [n for n in store.verified_chars() if not store.ach_is_banned(n)]
+    done = errors = streak = 0
+    for n in names:
+        if streak < 5:  # TibiaData fora do ar: depois de 5 erros seguidos, só recalcula com o que já tem
+            try:
+                ch = fetch_character(n)
+                if ch is not None:
+                    store.game_stats_add(ch.name, today.isoformat(), ch.level or None, ch.achievement_points)
+                    store.save_char_info(ch.name, ch.vocation, ch.level, ch.world)
+                streak = 0
+                time.sleep(0.3)
+            except Exception:  # noqa: BLE001 — tenta de novo amanhã
+                errors += 1
+                streak += 1
+        try:
+            _ach_refresh(n)
+            done += 1
+        except Exception:  # noqa: BLE001
+            log.exception("conquistas (noite) de %s", n)
+        gc.collect()
+    season = ach.season_of(today)
+    rows = store.ach_scores(season)
+    worlds: dict[str, int] = {}
+    hist = []
+    for i, r in enumerate(rows):
+        worlds[r["world"] or ""] = worlds.get(r["world"] or "", 0) + 1
+        hist.append((r["name_key"], i + 1, worlds[r["world"] or ""]))
+    store.ach_rank_hist_save(today.isoformat(), season, hist)
+    awarded = _ach_award(ach.previous_season(season))
+    _ACH_RARITY["at"] = 0.0
+    return {"chars": done, "errors": errors, "awarded": awarded}
+
+
+def _ach_award(season: str) -> int:
+    """Troféus da temporada que acabou: 3 primeiros do 4rt3mi5 e 3 primeiros de cada mundo (só uma vez)."""
+    if store.trophies_awarded(season):
+        return 0
+    rows = [r for r in store.ach_scores(season) if r["points"] > 0]
+    if not rows:
+        return 0
+    out = [(season, "geral", "", i + 1, r["name_key"], r["name"], r["points"]) for i, r in enumerate(rows[:3])]
+    by_world: dict[str, list] = {}
+    for r in rows:
+        if r["world"]:
+            by_world.setdefault(r["world"], []).append(r)
+    for w, rs in by_world.items():
+        out += [(season, "world", w, i + 1, r["name_key"], r["name"], r["points"]) for i, r in enumerate(rs[:3])]
+    store.trophies_add(out)
+    return len(out)
 
 
 @app.get("/api/vocations")
@@ -3087,6 +3607,27 @@ def _scan_now() -> dict:
 def _xp_snapshot_all() -> int:
     """Compatibilidade: o snapshot de XP agora sai da varredura. Devolve quantos acompanhados foram encontrados."""
     return _scan_now().get("matched", 0)
+
+
+SCAN_TRIES = 7            # 0.38.0: 09h e mais 6 tentativas, de hora em hora, se o TibiaData estiver fora do ar
+SCAN_RETRY_EVERY = 3600   # segundos entre as tentativas
+
+
+async def _scan_with_retries(sleep=asyncio.sleep) -> dict:
+    """0.38.0: antes, uma falha às 09h deixava o ranking e o XP sem o dia. Agora tenta de novo de hora em hora."""
+    result: dict = {"ok": False, "note": "não rodou"}
+    for tentativa in range(1, SCAN_TRIES + 1):
+        try:
+            result = await asyncio.to_thread(_scan_now)
+        except Exception as e:  # noqa: BLE001 — ranking nunca derruba o servidor
+            result = {"ok": False, "note": str(e)}
+        if result.get("ok"):
+            print(f"XP do TibiaData: {result.get('matched', 0)} personagens guardados")
+            return result
+        print(f"Varredura do TibiaData falhou ({result.get('note')}); tentativa {tentativa} de {SCAN_TRIES}")
+        if tentativa < SCAN_TRIES:
+            await sleep(SCAN_RETRY_EVERY)
+    return result
 
 
 def _seconds_until_next_update(now: datetime | None = None) -> float:
@@ -6644,6 +7185,24 @@ def _admin_key(key: str) -> dict:
     if k is None:
         raise HTTPException(404, "Código não encontrado (ou já vencido e apagado).")
     return k
+
+
+class AchBanIn(BaseModel):
+    name: Name
+    ban: bool
+    reason: Annotated[str, Field(max_length=200)] = ""
+
+
+@app.get("/api/admin/ach-banned", dependencies=[Depends(require_admin)])
+def admin_ach_banned():
+    """0.38.0: personagens barrados do ranking das conquistas (trapaça)."""
+    return {"banned": store.ach_banned_list()}
+
+
+@app.post("/api/admin/ach-ban", dependencies=[Depends(require_admin)])
+def admin_ach_ban(body: AchBanIn):
+    store.ach_ban(body.name, body.ban, body.reason)
+    return {"banned": store.ach_banned_list()}
 
 
 @app.get("/api/admin/keys", dependencies=[Depends(require_admin)])

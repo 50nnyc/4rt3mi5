@@ -1,4 +1,4 @@
-"""Criatura e boss do dia (boosted) pela API pública do TibiaData (v4). Só usa a stdlib."""
+"""Criatura e boss do dia (boosted) pela API pública do TibiaData (v5). Só usa a stdlib."""
 from __future__ import annotations
 
 import json
@@ -6,8 +6,9 @@ import re
 import urllib.error
 import urllib.request
 
-CREATURES_URL = "https://api.tibiadata.com/v4/creatures"
-BOSSES_URL = "https://api.tibiadata.com/v4/boostablebosses"
+# 0.38.0: a v4 do TibiaData sai do ar em 31/12/2026 (já respondia 502 em 15/12); a v5 tem as mesmas respostas.
+CREATURES_URL = "https://api.tibiadata.com/v5/creatures"
+BOSSES_URL = "https://api.tibiadata.com/v5/boostablebosses"
 _NAME = re.compile(r"[A-Za-z][A-Za-z '\-.,]{1,60}")  # nome de criatura/boss: só o que o Tibia usa
 _IMAGE = re.compile(r"https://static\.tibia\.com/images/(?:[A-Za-z0-9_\-]+/)*[A-Za-z0-9_\-]+\.(?:gif|png)")
 

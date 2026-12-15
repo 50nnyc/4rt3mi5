@@ -179,7 +179,38 @@ def seed() -> str:
     store.set_sell(ME, "small diamond", 5000)
     store.set_sell(ME, "ham", None, sold_at=_iso(datetime.now(timezone.utc) - timedelta(days=60)), update_target=False)
     seed_cm_posts()
+    seed_achievements()
     return key
+
+
+def seed_achievements() -> None:
+    """🏆 0.38.0: concorrentes de exemplo no ranking das conquistas (nomes inventados), boost dos últimos dias,
+    números do Tibia do personagem e um troféu da temporada passada — só na demonstração."""
+    from artemis.core import achievements as ach
+    today = datetime.now().date()
+    season, prev = ach.season_of(today), ach.previous_season(ach.season_of(today))
+    for i, (cr, bo) in enumerate((("Dragon Lord", "Grand Master Oberon"), ("Cobra Assassin", "Scarlett Etzel"), ("Asura", "Ferumbras"))):
+        store.boosted_save((today - timedelta(days=i)).isoformat(), cr, bo)
+    for d, lv, ap in ((30, 279, 488), (14, 283, 497), (7, 285, 503), (0, 287, 509)):
+        store.game_stats_add(ME, (today - timedelta(days=d)).isoformat(), lv, ap)
+    rivals = [("Hilay", "Celebra", 245, "Royal Paladin", 610, 980), ("Jioe", "Celebra", 301, "Elder Druid", 455, 1210),
+              ("Vcte", "Celebra", 268, "Elite Knight", 390, 760), ("Kael Monge", "Celebra", 198, "Master Sorcerer", 120, 310),
+              ("Lyra Duskmoon", "Antica", 512, "Elder Druid", 1520, 2890), ("Torvin Ashmane", "Antica", 433, "Elite Knight", 1180, 2310),
+              ("Mira Valewind", "Secura", 377, "Royal Paladin", 860, 1650), ("Doran Kest", "Secura", 290, "Exalted Monk", 640, 1120),
+              ("Sabel Ironwood", "Celebra", 154, "Master Sorcerer", 260, 520), ("Quill Fairhold", "Antica", 222, "Royal Paladin", 75, 240)]
+    rival_key = store.create_key(30, "demo-rivais")["key"]  # o ranking só mostra personagens verificados
+    for name, world, level, voc, pts, prestige in rivals:
+        store._conn.execute("INSERT OR IGNORE INTO key_chars VALUES (?, ?, ?, ?)",
+                            (rival_key, name.lower(), name, _iso(datetime.now(timezone.utc))))
+        info = {"world": world, "level": level, "vocation": voc}
+        store.save_char_info(name, voc, level, world)
+        store.ach_score_save(season, name, info, pts, prestige, prestige // 25, {"achievements": pts // 3, "missions": pts // 2, "game": pts - pts // 3 - pts // 2, "total": pts})
+        store.ach_score_save(prev, name, info, pts + 200, prestige - 150, prestige // 30, {"total": pts + 200})
+    store.ach_score_save(prev, ME, {"world": "Celebra", "level": 280, "vocation": "Elite Knight"}, 1460, 300, 15, {"total": 1460})
+    store.ach_rank_hist_save((today - timedelta(days=1)).isoformat(), season,
+                             [(n.lower(), i + 1, None) for i, n in enumerate(["Lyra Duskmoon", "Torvin Ashmane", "Mira Valewind", "Doran Kest", "Hilay", "Jioe", "Vcte", ME])])
+    store.trophies_add([(prev, "world", "Celebra", 2, ME.lower(), ME, 1460), (prev, "geral", "", 3, ME.lower(), ME, 1460)])
+    store.showcase_set("Lyra Duskmoon", ["xp_10kk", "boss_200", "explorer_50"], "🐉 Lenda " + prev)
 
 
 def seed_cm_posts() -> None:

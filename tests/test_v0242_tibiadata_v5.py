@@ -1,4 +1,4 @@
-"""0.24.2: busca de personagem na v5 do TibiaData, com a v4 de reserva."""
+"""0.24.2: busca de personagem na v5 do TibiaData (a v4 de reserva saiu na 0.38.0)."""
 import io
 import json
 import unittest
@@ -35,17 +35,17 @@ class TibiaDataV5(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertIn("/v5/character/", calls[0])
 
-    def test_falls_back_to_v4_when_v5_fails(self):
+    def test_no_v4_fallback_anymore(self):
+        # 0.38.0: a v4 sai do ar em 31/12/2026 (já respondia 502); falha da v5 vira erro direto, sem 2ª espera
         calls = []
         def fake(req, timeout):
             calls.append(req.full_url)
-            if "/v5/" in req.full_url:
-                raise _http(502)
-            return _ok()
+            raise _http(502)
         with mock.patch.object(tibiadata.urllib.request, "urlopen", fake):
-            info = fetch_character("Goraca")
-        self.assertEqual(info.world, "Bona")
-        self.assertIn("/v4/character/", calls[1])
+            with self.assertRaises(TibiaDataError):
+                fetch_character("Goraca")
+        self.assertEqual(len(calls), 1)
+        self.assertIn("/v5/character/", calls[0])
 
     def test_v5_404_is_not_found_without_asking_v4(self):
         calls = []

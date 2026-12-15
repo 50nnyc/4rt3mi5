@@ -38,7 +38,7 @@ class ReviewTests(unittest.TestCase):
         self.assertIn("if (!PT.vault) return;", self.js)
 
     def test_achievement_title_translatable(self):
-        self.assertIn("<b>${next.emoji} <span>${esc(next.title)}</span></b>", self.js)
+        self.assertIn("<b data-i18n-skip>${next.emoji} ${esc(missionText(next))}</b>", self.js)  # 0.38.0: a missão, traduzida pelo tf
 
     def test_new_texts_translated(self):
         keys = ["Ganho {0} dias",

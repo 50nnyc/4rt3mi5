@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.37.1";
+const APP_VERSION = "0.38.0";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -352,6 +352,9 @@ $("#loginForm").addEventListener("submit", async (e) => {
   await enterAccount(r.data);
   await splashHide();
 });
+/* 0.38.0: 📣 convite — quem chega por artemishunt.com.br/?ref=CÓDIGO leva o código até criar a conta */
+const REF_KEY = "artemis.ref";
+(() => { try { const ref = new URLSearchParams(location.search).get("ref"); if (ref && /^[A-Za-z0-9]{4,20}$/.test(ref)) localStorage.setItem(REF_KEY, ref); } catch {} })();
 $("#registerForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const user = $("#regUser").value.trim(), pass = $("#regPass").value, pass2 = $("#regPass2").value;
@@ -360,9 +363,11 @@ $("#registerForm").addEventListener("submit", async (e) => {
   if (!PASS_RE.test(pass)) { err.textContent = "A senha aceita apenas números, letras e os caracteres especiais _ ! @ - (mínimo de 6)."; return; }
   if (pass !== pass2) { err.textContent = "As senhas não são iguais."; return; }
   const btn = e.currentTarget.querySelector("button"); btn.disabled = true; err.textContent = "";
-  const r = await acctPost("/api/account/register", { username: user, password: pass, confirm: pass2 });
+  let ref = ""; try { ref = localStorage.getItem(REF_KEY) || ""; } catch {}
+  const r = await acctPost("/api/account/register", { username: user, password: pass, confirm: pass2, ref });
   btn.disabled = false;
   if (!r.ok) { err.textContent = r.message; if (r.status === 0) waitOnline(false); return; }
+  try { localStorage.removeItem(REF_KEY); } catch {}
   $("#regPass").value = ""; $("#regPass2").value = "";
   await presentation(1200);
   await enterAccount(r.data);
@@ -7620,7 +7625,7 @@ function celebrateProgress(before, after) {
                   sub: `${kk(g.done)} de ${kk(g.target)}${g.metric === "loot" ? " gp" : " XP"}` });
   }
 }
-/** Compara com as conquistas já vistas neste aparelho e comemora as novas. */
+/** Compara com as conquistas já vistas neste aparelho e comemora as novas (0.38.0: e a subida de liga). */
 async function diffAchievements(d) {
   const store = "ach:" + nk(d.name);
   const seen = JSON.parse((await kv.get(store)) || "null");
@@ -7631,7 +7636,14 @@ async function diffAchievements(d) {
   if (fresh.length > 3) celebrate({ emoji: "🏅", kicker: "Conquistas desbloqueadas", title: tf("{0} conquistas novas", fresh.length),
                                     sub: "Veja todas em 🏆 Conquistas." });
   else fresh.forEach((a) => celebrate({ emoji: a.emoji, kicker: "Conquista desbloqueada",
-                                       title: a.tier ? `${a.title} ${ACH_TIER[a.tier][0]}` : a.title, sub: a.description }));
+                                       title: a.tier ? `${a.title} ${ACH_TIER[a.tier][0]}` : a.title, sub: `${a.description} · +${a.points} ⭐` }));
+  if (d.season && d.season.league) {  // 0.38.0: subiu de liga na temporada
+    const lk = "achLeague:" + nk(d.name) + ":" + d.season.id, before = await kv.get(lk), order = ACH_LEAGUE_ORDER;
+    if (before && order.indexOf(d.season.league.key) > order.indexOf(before))
+      celebrate({ emoji: d.season.league.emoji, kicker: T("Nova liga na temporada"), title: T(d.season.league.label), sub: tf("{0} pontos de temporada", fmt(d.season.points)) });
+    await kv.set(lk, d.season.league.key);
+  }
+  achRewardsSave(d);
   celebrateRewards(d.granted);
 }
 async function checkAchievements() {
@@ -7666,9 +7678,11 @@ function achProgress(a) {
   const f = a.fmt === "time" ? dur : a.fmt === "kk" ? kk : fmt;
   return `${f(a.value)} / ${f(a.target)}`;
 }
-/* 0.35.4: níveis e grupos das conquistas */
-const ACH_TIER = { bronze: ["🥉", "Bronze"], prata: ["🥈", "Prata"], ouro: ["🥇", "Ouro"] };
-const ACH_GROUPS = [["hunt", "🏹 Caçadas"], ["party", "👥 Party"], ["boss", "👑 Bosses"], ["progress", "📈 Progresso"], ["special", "🎉 Especiais"]];
+/* 0.35.4: níveis e grupos das conquistas (0.38.0: 💎 Diamante, 🎮 No jogo, 🤝 Comunidade e ❓ Secretas) */
+const ACH_TIER = { bronze: ["🥉", "Bronze"], prata: ["🥈", "Prata"], ouro: ["🥇", "Ouro"], diamante: ["💎", "Diamante"] };
+const ACH_GROUPS = [["hunt", "🏹 Caçadas"], ["party", "👥 Party"], ["boss", "👑 Bosses"], ["game", "🎮 No jogo"], ["progress", "📈 Progresso"],
+  ["social", "🤝 Comunidade"], ["special", "🎉 Especiais"], ["secret", "❓ Secretas"]];
+const ACH_LEAGUE_ORDER = ["bronze", "prata", "ouro", "diamante", "lenda"];
 /** Uma entrada por conquista: os níveis da mesma conquista viram um cartão só, mostrando o próximo nível a buscar. */
 function achChains(list) {
   const by = new Map();
@@ -7694,45 +7708,271 @@ function boostedCard(b) {
 function achievementsFor(nick) {
   return api("GET", `/api/achievements/${encodeURIComponent(nick)}`).catch(() => null);
 }
+/** 0.38.0: temas extras do card (💎 Diamante e 🐉 Lenda) liberados pelas conquistas; ficam lembrados no aparelho. */
+const ACH_REWARD_KEY = (n) => `artemis.achRewards.${nk(n || S.nick || "")}`;
+function achRewardsSave(d) { try { localStorage.setItem(ACH_REWARD_KEY(d.name), JSON.stringify(d.rewards || [])); } catch {} }
+function achRewards() { try { return new Set(JSON.parse(localStorage.getItem(ACH_REWARD_KEY()) || "[]")); } catch { return new Set(); } }
+const leagueName = (lg) => `${lg.emoji} ${T(lg.label)}`;
 function achHomeCard(d) {
   if (!d || !Array.isArray(d.achievements) || !d.achievements.length) return "";
-  const got = d.achievements.filter((a) => a.unlocked).length, total = d.achievements.length;
-  const next = d.achievements.filter((a) => !a.unlocked).sort((a, b) => b.pct - a.pct)[0];
-  return `<div class="card"><div class="row"><b>🏅 Conquistas</b><span class="muted">${got} de ${total}</span></div>
-    ${next ? `<div style="margin-top:8px"><b>${next.emoji} <span>${esc(next.title)}</span></b> <span class="muted" style="font-size:13px">próxima</span>
-      <div class="gbar"><div style="width:${next.pct}%"></div></div><div class="hint">${achProgress(next)}</div></div>`
-      : `<p class="muted" style="margin:6px 0 0">Todas desbloqueadas 🎉</p>`}
-    <button class="link" data-page-link="ach" style="margin-top:6px">Ver todas as conquistas →</button></div>`;
+  achRewardsSave(d);
+  const s = d.season, m = d.missions || { items: [] };
+  const next = m.items.filter((x) => !x.done).sort((a, b) => b.pct - a.pct)[0];
+  const rank = s && s.pos ? tf("#{0} de {1}", s.pos, s.players) + (s.pos_world && s.world ? ` · ${tf("#{0} em {1}", s.pos_world, s.world)}` : "") : "";
+  return `<div class="card ach-home" data-page-link="ach" role="button" tabindex="0">
+    <div class="row"><b>🏆 ${esc(T("Conquistas"))}</b><span class="muted" data-i18n-skip>${s ? esc(`${leagueName(s.league)} · ${fmt(s.points)} ${T("pts")}`) : ""}</span></div>
+    ${rank ? `<div class="muted" style="font-size:13px" data-i18n-skip>${esc(rank)}${s.next_gap ? ` · ${esc(tf("faltam {0} para passar {1}", fmt(s.next_gap), s.next_name))}` : ""}</div>` : ""}
+    ${m.items.length ? `<div style="margin-top:8px"><span class="muted" style="font-size:13px">${esc(tf("🎯 Missões da semana: {0} de {1}", m.done, m.items.length))}</span>
+      ${next ? `<div style="margin-top:4px"><b data-i18n-skip>${next.emoji} ${esc(missionText(next))}</b><div class="gbar"><div style="width:${next.pct}%"></div></div></div>` : `<div class="pos" style="margin-top:4px">${esc(T("Todas cumpridas nesta semana 🌟"))}</div>`}</div>` : ""}
+    <div class="link" style="margin-top:6px">${esc(T("Ver conquistas, missões e ranking →"))}</div></div>`;
 }
+
+/* ---------- 0.38.0: 🏆 tela de conquistas: temporada, missões, conquistas, ranking e vitrine ---------- */
+/** Texto da missão no idioma do site (o número entra no {0}). */
+const MISSION_TEXT = {
+  uploads: "Envie {0} hunts, sessões ou lutas de boss (10 min ou mais)", days: "Jogue e envie algo em {0} dias diferentes",
+  party: "Faça {0} hunts em party (lootsplit enviado)", boss: "Mate {0} bosses", xph: "Faça uma sessão de 10 min ou mais com {0} XP/h",
+  places: "Cace em {0} hunts diferentes", boosted: "Cace a criatura boosted no dia do boost", levels: "Ganhe {0} levels no Tibia",
+  tibia_ach: "Ganhe {0} pontos de achievement no Tibia", pay: "Marque “Já paguei” em {0} transferências",
+};
+const missionText = (x) => tf(MISSION_TEXT[x.kind] || x.text, x.kind === "xph" ? kk(x.target) : fmt(x.target));
+const AC = { tab: "missions", scope: "geral", season: "", filter: "all", data: null, rank: null };
+const AC_TABS = [["missions", "🎯", "Missões"], ["all", "🏅", "Conquistas"], ["rank", "📊", "Ranking"], ["show", "🎖️", "Vitrine"]];
+function achSeasonLabel(id) { return id ? tf("Temporada {0} de {1}", id.slice(-1), id.slice(0, 4)) : ""; }
+function achHero(d) {
+  const s = d.season, lg = s.league, nx = lg.next;
+  const pct = nx ? Math.min(100, Math.round(((s.points - lg.min) * 100) / (nx.min - lg.min))) : 100;
+  const b = s.breakdown || {};
+  return `<div class="ach-hero lg-${lg.key}">
+    <div class="row"><span class="muted" data-i18n-skip>${esc(achSeasonLabel(s.id))} · ${esc(s.days_left > 0 ? tf("faltam {0} dias", s.days_left) : T("último dia"))}</span>
+      <button class="link" type="button" data-ach-card>🖼️ ${esc(T("Card"))}</button></div>
+    <div class="ach-hero-main"><div class="ach-league" aria-hidden="true">${lg.emoji}</div>
+      <div><div class="muted">${esc(T("Liga da temporada"))}</div><div class="ach-league-name">${esc(T(lg.label))}</div>
+        <div class="ach-points" data-i18n-skip>${fmt(s.points)} <small>${esc(T("pts"))}</small></div></div></div>
+    <div class="gbar"><div style="width:${pct}%"></div></div>
+    <div class="hint" data-i18n-skip>${nx ? esc(tf("{0} pontos para a liga {1}", fmt(nx.min - s.points), `${nx.emoji} ${T(nx.label)}`)) : esc(T("Liga máxima 🐉"))}</div>
+    <div class="ach-chips" data-i18n-skip>
+      <span>🏅 ${esc(T("Conquistas"))} <b>${fmt(b.achievements || 0)}</b></span><span>🎯 ${esc(T("Missões"))} <b>${fmt(b.missions || 0)}</b></span>
+      <span>🎮 ${esc(T("No jogo"))} <b>${fmt(b.game || 0)}</b></span><span>⭐ ${esc(T("Prestígio"))} <b>${fmt(d.prestige)}</b></span></div>
+    ${s.pos ? `<div class="ach-rankline" data-i18n-skip>📊 ${esc(tf("#{0} de {1} no 4rt3mi5", s.pos, s.players))}${s.pos_world && s.world ? ` · ${esc(tf("#{0} de {1} em {2}", s.pos_world, s.players_world, s.world))}` : ""}
+      ${s.next_gap ? `<div class="muted" style="font-size:13px">${esc(tf("Faltam {0} pontos para passar {1}.", fmt(s.next_gap), s.next_name))}</div>` : s.pos === 1 && s.points > 0 ? `<div class="pos" style="font-size:13px">${esc(T("Você lidera a temporada 👑"))}</div>` : ""}</div>`
+      : d.private ? `<div class="hint">${esc(T("Este jogador não aparece no ranking."))}</div>`
+      : d.verified === false ? `<div class="hint">${esc(T("Só personagens verificados entram no ranking. Verifique este em 👤 Meus personagens."))}</div>`
+      : d.hidden ? `<div class="hint">${esc(T("Você saiu do ranking: seus pontos contam, mas não aparecem para os outros."))}</div>`
+      : d.banned ? `<div class="hint">${esc(T("Este personagem não aparece no ranking."))}</div>`
+      : `<div class="hint">${esc(T("Envie uma hunt, sessão ou boss para entrar no ranking da temporada."))}</div>`}</div>`;
+}
+function achTabs() {
+  return `<div class="seg ach-tabs" role="tablist">${AC_TABS.map(([k, ic, l]) => `<button type="button" role="tab" data-ach-tab="${k}" aria-selected="${AC.tab === k}" class="${AC.tab === k ? "on" : ""}"><span aria-hidden="true">${ic}</span> ${esc(T(l))}</button>`).join("")}</div>`;
+}
+function achMissions(d) {
+  const m = d.missions;
+  if (!m || !m.items.length) return `<div class="card"><p class="muted">${esc(T("As missões aparecem depois do seu primeiro envio."))}</p></div>`;
+  const ends = new Date(`${m.ends}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "UTC" });
+  return `<div class="card"><div class="row"><b>🎯 ${esc(T("Missões da semana"))}</b><span class="muted" data-i18n-skip>${m.done}/${m.items.length}</span></div>
+    <div class="hint" data-i18n-skip>${esc(tf("Feitas para você, pelo seu histórico. Valem até {0}; na segunda chegam novas.", ends))}</div>
+    ${m.items.map((x) => `<div class="ach-mission${x.done ? " done" : ""}"><div class="row"><b data-i18n-skip>${x.emoji} ${esc(missionText(x))}</b>
+        <span class="${x.done ? "pos" : "muted"}" data-i18n-skip>${x.done ? "✔ +" + d.missionPoints : `+${d.missionPoints}`}</span></div>
+      ${x.done ? "" : `<div class="gbar"><div style="width:${x.pct}%"></div></div><div class="hint" data-i18n-skip>${x.kind === "xph" ? `${kk(x.progress)} / ${kk(x.target)} XP/h` : `${fmt(x.progress)} / ${fmt(x.target)}`}</div>`}
+      ${x.source === "game" ? `<div class="ach-src">🎮 ${esc(T("conferida no Tibia oficial (atualiza todo dia às 9h)"))}</div>` : ""}</div>`).join("")}
+    <div class="ach-bonus${m.perfect ? " on" : ""}" data-i18n-skip>🌟 ${esc(m.perfect ? T("Semana impecável! Bônus garantido.") : T("Cumpra as 5 para ganhar o bônus de semana impecável"))} <b>+${d.perfectBonus}</b></div></div>
+    <div class="card"><b>💡 ${esc(T("Como ganhar pontos na temporada"))}</b>
+      <ul class="ach-how"><li>${esc(tf("Cada missão: +{0}; as 5 da semana: +{1} de bônus.", d.missionPoints, d.perfectBonus))}</li>
+      <li>${esc(T("Cada conquista desbloqueada na temporada: 🥉 10 · 🥈 25 · 🥇 50 · 💎 100 · sem nível 15 · especiais 30 · secretas 40."))}</li>
+      <li>${esc(T("No jogo (Tibia oficial): +3 por level e +1 por ponto de achievement ganho na temporada (até 300 cada). As conquistas 🎮 No jogo contam no Prestígio."))}</li>
+      <li>${esc(T("Só contam envios de 10 minutos ou mais e sessões jogadas por você."))}</li></ul></div>`;
+}
+const achDate = (iso) => new Date(iso).toLocaleDateString("pt-BR");
 function achCard(c) {
-  const a = c.show, many = c.tiers.length > 1;
-  const medals = many ? `<div class="ach-tiers">${c.tiers.map((t) => `<span class="${t.unlocked ? "on" : ""}" title="${esc(T(ACH_TIER[t.tier][1]))}">${ACH_TIER[t.tier][0]}</span>`).join("")}</div>` : "";
-  return `<div class="ach ${c.all ? "on" : c.some ? "part" : "lock"}"><div class="em">${a.emoji}</div><b>${esc(a.title)}</b>
+  const a = c.show, many = c.tiers.length > 1, got = c.tiers.filter((t) => t.unlocked).pop();
+  const medals = many ? `<div class="ach-tiers">${c.tiers.map((t) => `<span class="${t.unlocked ? "on" : ""}" title="${esc(T(ACH_TIER[t.tier][1]))} · +${t.points}">${ACH_TIER[t.tier][0]}</span>`).join("")}</div>` : "";
+  const rare = (got || a).rarity;
+  return `<div class="ach ${c.all ? "on" : c.some ? "part" : "lock"}${a.secret && !a.unlocked ? " secret" : ""}"><div class="row"><div class="em">${a.emoji}</div>
+      ${rare != null && (got || !a.secret) ? `<span class="ach-rare${rare <= 5 ? " hot" : ""}" title="${esc(T("Quantos jogadores do 4rt3mi5 têm"))}" data-i18n-skip>${rare <= 0 ? "0%" : rare < 1 ? "<1%" : `${Math.round(rare)}%`}</span>` : ""}</div>
+    <b>${esc(T(a.title))}</b>
     ${many && !c.all ? `<span class="pill" style="margin:0">${ACH_TIER[a.tier][0]} <span>${esc(T(ACH_TIER[a.tier][1]))}</span></span>` : ""}
-    <p>${esc(a.description)}</p>${medals}
-    ${c.all ? `<div class="done-tag">${many ? "✔ Todos os níveis" : "✔ Desbloqueada"}</div>`
-            : `<div class="gbar"><div style="width:${a.pct}%"></div></div><div class="hint">${achProgress(a)}</div>`}</div>`;
+    <p>${esc(T(a.description))}</p>${medals}
+    ${c.all ? `<div class="done-tag">${many ? "✔ Todos os níveis" : "✔ Desbloqueada"} · +${(got || a).points} ⭐</div>`
+            : a.secret ? "" : `<div class="gbar"><div style="width:${a.pct}%"></div></div><div class="hint">${achProgress(a)} · +${a.points} ⭐</div>`}
+    ${got && got.unlocked_at ? `<div class="ach-when" data-i18n-skip>${esc(tf("desde {0}", achDate(got.unlocked_at)))}${got.first ? ` · 🥇 ${esc(T("1º do site"))}` : ""}</div>` : ""}</div>`;
 }
-async function loadAch() {
-  const el = $("#achBody");
-  el.innerHTML = skeleton("list");
-  let d;
-  try { d = await api("GET", `/api/achievements/${encodeURIComponent(S.nick)}`); }
-  catch (err) { el.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
+const AC_FILTERS = [["all", "Todas"], ["near", "Perto de sair"], ["got", "Desbloqueadas"], ["rare", "Raras"]];
+function achList(d) {
+  const keep = (c) => AC.filter === "all" || (AC.filter === "got" ? c.some : AC.filter === "near" ? !c.all && !c.show.secret && c.show.pct >= 50
+    : (c.tiers.filter((t) => t.unlocked).pop() || {}).rarity != null && (c.tiers.filter((t) => t.unlocked).pop() || {}).rarity <= 10);
   const order = (c) => (c.all ? 0 : 1) * 1000 - (c.all ? 0 : c.show.pct);  // completas primeiro; depois as mais perto
   const groups = ACH_GROUPS.map(([g, label]) => {
-    const cards = achChains(d.achievements.filter((a) => (a.group || "hunt") === g)).sort((x, y) => order(x) - order(y));
+    const cards = achChains(d.achievements.filter((a) => (a.group || "hunt") === g)).filter(keep).sort((x, y) => order(x) - order(y));
     if (!cards.length) return "";
     const got = d.achievements.filter((a) => (a.group || "hunt") === g && a.unlocked).length;
     const tot = d.achievements.filter((a) => (a.group || "hunt") === g).length;
     return `<h2 class="row"><span>${esc(T(label))}</span><span class="muted" style="text-transform:none; letter-spacing:0">${got}/${tot}</span></h2>
       <div class="ach-grid">${cards.map(achCard).join("")}</div>`;
   }).join("");
-  el.innerHTML = `${streakCard(d.streak)}
-    <h2>${esc(d.name)} · ${d.unlocked} de ${d.total} conquistas</h2>
-    ${groups}
-    <div class="hint" style="margin-top:10px">As conquistas são do personagem (quem tem acesso ao app pode ver). A sequência de dias é do seu código de acesso.</div>`;
+  return `${streakCard(d.streak)}
+    <div class="seg ach-filter" role="group">${AC_FILTERS.map(([k, l]) => `<button type="button" data-ach-filter="${k}" class="${AC.filter === k ? "on" : ""}" aria-pressed="${AC.filter === k}">${esc(T(l))}</button>`).join("")}</div>
+    <h2 data-i18n-skip>${esc(d.name)} · ${esc(tf("{0} de {1} conquistas", d.unlocked, d.total))} · ⭐ ${fmt(d.prestige)}</h2>
+    ${groups || `<p class="muted">${esc(T("Nenhuma conquista neste filtro."))}</p>`}
+    <div class="hint" style="margin-top:10px">${esc(T("As conquistas são do personagem (quem tem acesso ao app pode ver). A % mostra quantos jogadores do 4rt3mi5 têm cada uma. A sequência de dias é do seu código de acesso."))}</div>`;
+}
+const AC_SCOPES = [["geral", "🌐", "Geral"], ["mundo", "🗺️", "Meu mundo"], ["amigos", "⭐", "Amigos"], ["parties", "👥", "Parties"]];
+function achRank(d) {
+  const r = AC.rank;
+  const head = `<div class="seg ach-scope" role="tablist">${AC_SCOPES.map(([k, ic, l]) => `<button type="button" data-ach-scope="${k}" class="${AC.scope === k ? "on" : ""}" aria-pressed="${AC.scope === k}"><span aria-hidden="true">${ic}</span> ${esc(T(l))}</button>`).join("")}</div>`;
+  if (!r) return `${head}<div class="card"><p class="muted">${esc(T("Carregando…"))}</p></div>`;
+  const seasons = `<label class="ach-season">${esc(T("Temporada"))} <select id="achSeason">${r.seasons.map((x) => `<option value="${x}"${x === r.season ? " selected" : ""} data-i18n-skip>${esc(achSeasonLabel(x))}</option>`).join("")}</select></label>`;
+  let body;
+  if (r.scope === "parties") {
+    body = r.teams.length ? `<div class="ach-table">${r.teams.map((t) => `<div class="ach-row${t.mine ? " me" : ""}"><span class="ach-pos">${t.pos <= 3 ? ["🥇", "🥈", "🥉"][t.pos - 1] : `#${t.pos}`}</span>
+        <span class="ach-nm"><b data-i18n-skip>${esc(t.name || T("Party de outra conta"))}</b><small class="muted" data-i18n-skip>${esc(t.top ? tf("{0} titulares · destaque: {1}", t.members, t.top) : tf("{0} titulares", t.members))}</small></span>
+        <b class="ach-pts" data-i18n-skip>${fmt(t.points)}</b></div>`).join("")}</div>`
+      : `<p class="muted">${esc(T("Nenhuma party registrada com 2 ou mais titulares no ranking. Monte a sua em 👥 Minhas parties."))}</p>`;
+  } else {
+    const row = (x, me) => `<div class="ach-row${me ? " me" : ""}"><span class="ach-pos">${x.pos <= 3 ? ["🥇", "🥈", "🥉"][x.pos - 1] : `#${x.pos}`}</span>
+        <span class="ach-trend ${x.trend > 0 ? "up" : x.trend < 0 ? "down" : ""}" data-i18n-skip>${x.trend > 0 ? `▲${x.trend}` : x.trend < 0 ? `▼${-x.trend}` : ""}</span>
+        <span class="ach-nm"><b data-i18n-skip>${x.league_emoji} ${esc(x.name)}</b><small class="muted" data-i18n-skip>${esc([x.title, x.world, x.level ? `lv ${x.level}` : ""].filter(Boolean).join(" · "))}${x.showcase.length ? ` · ${x.showcase.join("")}` : ""}</small></span>
+        <b class="ach-pts" data-i18n-skip>${fmt(x.points)}</b></div>`;
+    const meIn = r.me && r.rows.some((x) => x.pos === r.me.pos);
+    body = r.rows.length ? `<div class="ach-table">${r.rows.map((x) => row(x, r.me && x.pos === r.me.pos)).join("")}</div>
+        ${r.me && !meIn ? `<div class="ach-table" style="margin-top:6px">${row(r.me, true)}</div>` : ""}
+        ${r.total > r.rows.length ? `<div class="hint">${esc(tf("Mostrando os {0} primeiros de {1}.", r.rows.length, r.total))}</div>` : ""}`
+      : `<p class="muted">${esc(T(r.scope === "amigos" ? "Ninguém da sua VIP List no ranking ainda. Adicione amigos em ⭐ VIP List." : r.scope === "mundo" && !r.world ? "Não sei o mundo do seu personagem ainda: ele aparece depois da próxima atualização (todo dia às 9h)." : "Ninguém no ranking desta temporada ainda."))}</p>`;
+  }
+  const out = d.owner ? `<div class="hint" style="margin-top:10px">${esc(T(d.hidden ? "Você está fora do ranking." : "Só pontos e contagens aparecem no ranking, nunca valores em gp."))}
+      <button class="link" type="button" data-ach-hide="${d.hidden ? 0 : 1}">${esc(T(d.hidden ? "Voltar ao ranking" : "Sair do ranking"))}</button></div>` : "";
+  return `${head}${seasons}<div class="card">${body}</div>${out}`;
+}
+function achShow(d) {
+  const got = d.achievements.filter((a) => a.unlocked);
+  const sel = new Set(d.showcase.ids || []);
+  const tr = (d.trophies || []).map((t) => `<div class="ach-trophy" data-i18n-skip>🏆 ${esc(tf("{0}º lugar", t.pos))} · ${esc(t.world || "4rt3mi5")} · ${esc(achSeasonLabel(t.season))} · ${fmt(t.points)} ${esc(T("pts"))}</div>`).join("");
+  const rewards = new Set(d.rewards || []);
+  const theme = (k, label, how) => `<div class="ach-theme${rewards.has(k) ? " on" : ""}"><b>${label}</b><small class="muted">${esc(T(rewards.has(k) ? "Liberado no card de compartilhar 🖼️" : how))}</small></div>`;
+  const edit = d.owner ? `<div class="card"><b>🎖️ ${esc(T("Sua vitrine"))}</b>
+      <div class="hint">${esc(T("Escolha até 3 conquistas e um título: eles aparecem ao lado do seu nome no ranking e no card."))}</div>
+      <label class="muted" style="display:block; margin-top:8px">${esc(T("Título"))}
+        <select id="achTitle"><option value="">—</option>${(d.titles || []).map((t) => `<option${t === d.showcase.title ? " selected" : ""} data-i18n-skip>${esc(t)}</option>`).join("")}</select></label>
+      <div class="ach-pick">${got.length ? got.map((a) => `<button type="button" class="tagbtn${sel.has(a.id) ? " on" : ""}" data-ach-pick="${a.id}" aria-pressed="${sel.has(a.id)}">${a.emoji} <span>${esc(T(a.title))}</span>${a.tier ? ` ${ACH_TIER[a.tier][0]}` : ""}</button>`).join("")
+        : `<p class="muted">${esc(T("Desbloqueie conquistas para montar a vitrine."))}</p>`}</div>
+      <div class="err" id="achShowErr"></div></div>` : `<div class="card"><b>🎖️ ${esc(T("Vitrine"))}</b><div style="margin-top:6px" data-i18n-skip>${esc(d.showcase.title || "")} ${[...sel].map((i) => (d.achievements.find((a) => a.id === i) || {}).emoji || "").join(" ")}</div></div>`;
+  return `${edit}
+    <div class="card"><b>🏆 ${esc(T("Troféus"))}</b>${tr || `<p class="muted">${esc(T("Termine uma temporada entre os 3 primeiros do seu mundo (ou do 4rt3mi5) para ganhar um troféu que fica para sempre."))}</p>`}</div>
+    <div class="card"><b>🎨 ${esc(T("Recompensas"))}</b><div class="ach-themes">${theme("diamante", esc(T("💎 Tema Diamante")), "Chegue à liga 💎 Diamante em uma temporada.")}${theme("lenda", esc(T("🐉 Tema Lenda")), "Chegue à liga 🐉 Lenda ou ganhe um troféu de temporada.")}</div></div>
+    ${d.owner && S.acct ? `<div class="card" id="achInvite"><b>📣 ${esc(T("Convide amigos"))}</b><p class="muted">${esc(T("Carregando…"))}</p></div>` : ""}`;
+}
+function achPaintTab() {
+  const d = AC.data, box = $("#achTabBody");
+  if (!d || !box) return;
+  box.style.minHeight = `${box.offsetHeight}px`;  // a aba nova, mais curta, não faz a tela subir
+  box.innerHTML = AC.tab === "missions" ? achMissions(d) : AC.tab === "all" ? achList(d) : AC.tab === "rank" ? achRank(d) : achShow(d);
+  if (AC.tab === "rank" && !AC.rank && !AC.rankLoading) achLoadRank();
+  if (AC.tab === "show") achLoadInvite();
+}
+async function achLoadRank() {
+  const seq = (AC.rankSeq = (AC.rankSeq || 0) + 1);
+  AC.rankLoading = true;
+  try {
+    const r = await api("GET", `/api/achievements-ranking?scope=${AC.scope}&season=${encodeURIComponent(AC.season)}&nick=${encodeURIComponent(S.nick)}`);
+    if (seq !== AC.rankSeq) return;
+    AC.rank = r;
+  } catch (err) {
+    if (seq !== AC.rankSeq) return;
+    // 0.38.0: com erro (até sessão vencida) fica uma lista vazia: nunca pede de novo em laço
+    AC.rank = { scope: AC.scope, season: AC.season, seasons: (AC.rank && AC.rank.seasons) || [], rows: [], teams: [], total: 0 };
+    if (err.status === 401) return;
+  } finally { if (seq === AC.rankSeq) AC.rankLoading = false; }
+  if (AC.tab === "rank" && S.page === "ach") achPaintTab();
+}
+async function achLoadInvite() {
+  const box = $("#achInvite");
+  if (!box) return;
+  try {
+    const r = await api("GET", "/api/invite");
+    const link = `${location.origin}/?ref=${encodeURIComponent(r.code)}`;
+    box.innerHTML = `<b>📣 ${esc(T("Convide amigos"))}</b>
+      <p class="muted" style="margin:4px 0 8px">${esc(T("Mande o seu link. Quando o amigo criar a conta e enviar a primeira hunt ou boss, você avança no 📣 Recrutador."))}</p>
+      <input type="text" readonly value="${esc(link)}" data-i18n-skip>
+      <div class="row" style="margin-top:8px"><span class="muted" data-i18n-skip>${esc(tf("{0} criaram conta · {1} já enviaram", r.joined, r.active))}</span>
+        <button class="copy" type="button" data-copy="${esc(link)}">📋 ${esc(T("Copiar link"))}</button></div>`;
+  } catch { box.remove(); }
+}
+async function loadAch() {
+  const el = $("#achBody");
+  if (!Keep.active() || !el.firstElementChild) el.innerHTML = skeleton("list");
+  let d;
+  try { d = await api("GET", `/api/achievements/${encodeURIComponent(S.nick)}`); }
+  catch (err) { el.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
+  d.missionPoints = 20; d.perfectBonus = 40;  // os mesmos valores do servidor (achievements.py)
+  AC.data = d; AC.rank = null;
+  el.innerHTML = `${achHero(d)}${achTabs()}<div id="achTabBody"></div>`;
+  achPaintTab();
   await diffAchievements(d);
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-ach-tab],[data-ach-filter],[data-ach-scope],[data-ach-hide],[data-ach-pick],[data-ach-card]");
+  if (!t || !AC.data) return;
+  e.preventDefault();
+  if (t.dataset.achTab) {
+    AC.tab = t.dataset.achTab;
+    document.querySelectorAll("[data-ach-tab]").forEach((b) => { const on = b.dataset.achTab === AC.tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    return achPaintTab();
+  }
+  if (t.dataset.achFilter) { AC.filter = t.dataset.achFilter; return achPaintTab(); }
+  if (t.dataset.achScope) {  // a lista atual fica até a nova chegar
+    AC.scope = t.dataset.achScope;
+    document.querySelectorAll("[data-ach-scope]").forEach((b) => { const on = b.dataset.achScope === AC.scope; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    return achLoadRank();
+  }
+  if (t.dataset.achCard !== undefined) { try { shareImage(drawAchCard(AC.data), `4rt3mi5-conquistas-${nk(AC.data.name).replace(/\s+/g, "-")}.png`); } catch {} return; }
+  if (t.dataset.achHide) {
+    t.disabled = true;
+    try {
+      const r = await api("POST", `/api/achievements/${encodeURIComponent(AC.data.name)}/visibility`, { hidden: t.dataset.achHide === "1" });
+      AC.data.hidden = r.hidden; t.disabled = false; achLoadRank();
+    } catch (err) { t.disabled = false; if (err.status !== 401) alert(err.message); }
+    return;
+  }
+  if (t.dataset.achPick) {
+    const ids = new Set(AC.data.showcase.ids || []), id = t.dataset.achPick;
+    if (ids.has(id)) ids.delete(id); else if (ids.size < 3) ids.add(id); else { $("#achShowErr").textContent = T("Escolha no máximo 3."); return; }
+    return achSaveShowcase([...ids], AC.data.showcase.title);
+  }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "achSeason") { AC.season = e.target.value; achLoadRank(); }
+  if (e.target.id === "achTitle" && AC.data) achSaveShowcase(AC.data.showcase.ids || [], e.target.value || null);
+});
+async function achSaveShowcase(ids, title) {
+  const err = $("#achShowErr");
+  if (err) err.textContent = "";
+  try {
+    AC.data.showcase = await api("POST", `/api/achievements/${encodeURIComponent(AC.data.name)}/showcase`, { ids, title });
+    if (AC.tab === "show") achPaintTab();
+  } catch (ex) { if (ex.status !== 401 && err) err.textContent = ex.message; }
+}
+/** 🖼️ card da temporada: liga, pontos, posição, vitrine e missões (vai pela mesma janela de Compartilhar/Copiar/Baixar). */
+function drawAchCard(d) {
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), F = "'Segoe UI', system-ui, sans-serif", s = d.season, lg = s.league;
+  const pal = { bronze: "#d08a4c", prata: "#c9d2e3", ouro: "#f2c94c", diamante: "#8fe3ff", lenda: "#ff8a5c" }[lg.key] || "#f2c94c";
+  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#0d1020"); bg.addColorStop(1, "#1b1740"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = "rgba(255,255,255,.04)"; g.beginPath(); g.arc(W / 2, 470, 330, 0, 7); g.fill();
+  g.textAlign = "left"; g.fillStyle = "#f2c94c"; g.font = `800 46px ${F}`; g.fillText("4RT3MI5", 64, 100);
+  g.fillStyle = "#c9cde0"; g.font = `500 30px ${F}`; g.textAlign = "right"; g.fillText(achSeasonLabel(s.id), W - 64, 100);
+  g.textAlign = "center"; g.font = `200px ${F}`; g.fillText(lg.emoji, W / 2, 460);
+  g.fillStyle = pal; g.font = `800 76px ${F}`; g.fillText(T(lg.label).toUpperCase(), W / 2, 580);
+  g.fillStyle = "#fff"; g.font = `800 60px ${F}`; g.fillText(`${d.name}`.slice(0, 28), W / 2, 680);
+  if (d.showcase && d.showcase.title) { g.fillStyle = "#c9cde0"; g.font = `500 32px ${F}`; g.fillText(d.showcase.title.slice(0, 40), W / 2, 730); }
+  g.fillStyle = "#f2c94c"; g.font = `800 96px ${F}`; g.fillText(`${fmt(s.points)} ${T("pts")}`, W / 2, 860);
+  g.fillStyle = "#c9cde0"; g.font = `600 34px ${F}`;
+  if (s.pos) g.fillText(tf("#{0} de {1} no 4rt3mi5", s.pos, s.players) + (s.pos_world && s.world ? ` · ${tf("#{0} em {1}", s.pos_world, s.world)}` : ""), W / 2, 930);
+  const icons = (d.showcase.ids || []).map((i) => (d.achievements.find((a) => a.id === i) || {}).emoji).filter(Boolean);
+  if (icons.length) { g.font = `90px ${F}`; g.fillText(icons.join("  "), W / 2, 1070); }
+  g.fillStyle = "#9aa0bd"; g.font = `500 32px ${F}`;
+  g.fillText(`🏅 ${d.unlocked}/${d.total} · ⭐ ${fmt(d.prestige)} · 🎯 ${(d.missions || {}).done || 0}/${((d.missions || {}).items || []).length}`, W / 2, 1170);
+  g.fillStyle = "#7d8396"; g.font = `500 28px ${F}`; g.fillText("artemishunt.com.br", W / 2, H - 52);
+  g.textAlign = "left";
+  return c;
 }
 
 /* ---------- card para compartilhar ---------- */
@@ -7767,6 +8007,8 @@ const CARD_THEME = {
   arcano: { a: "#b4a7ff", a2: "#f0ecff", glow: "150,130,255", glow2: "64,200,255" },
   gelo: { a: "#7fd6ff", a2: "#e6f8ff", glow: "90,190,255", glow2: "169,155,255" },
   esmeralda: { a: "#3ddc97", a2: "#dcffef", glow: "61,220,151", glow2: "242,201,76" },
+  diamante: { a: "#8fe3ff", a2: "#f0fbff", glow: "120,220,255", glow2: "200,160,255" },  // 0.38.0: liga 💎 Diamante
+  lenda: { a: "#ff8a5c", a2: "#ffe7d6", glow: "255,120,80", glow2: "242,201,76" },       // 0.38.0: liga 🐉 Lenda ou troféu
 };
 const CARD_NEG = "#ff7a6b", CARD_TXT = "#e9ecf2", CARD_MUTED = "#98a1b3", CARD_SOFT = "#c9cfdb";
 const CARD_FONT = "system-ui, Segoe UI, sans-serif";
@@ -7782,7 +8024,9 @@ const COUNT_CH = [["0", "Nenhum"], ["3", "3"], ["5", "5"]];
 const noGearWhy = (cost) => (v) => (["full", "net"].includes(v) && !cost ? "Sem gasto invisível registrado: cadastre o set usado em ⚔️ Equipamentos." : "");
 const CARD_LOOK = [
   { g: "🖼️ Visual", k: "fmt", label: "Formato", def: "feed", ch: [["feed", "Feed 4:5"], ["square", "Quadrado"], ["story", "Story 9:16"]] },
-  { g: "🖼️ Visual", k: "theme", label: "Tema", def: "ouro", ch: [["ouro", "Ouro"], ["arcano", "Arcano"], ["gelo", "Gelo"], ["esmeralda", "Esmeralda"]] },
+  { g: "🖼️ Visual", k: "theme", label: "Tema", def: "ouro", ch: [["ouro", "Ouro"], ["arcano", "Arcano"], ["gelo", "Gelo"], ["esmeralda", "Esmeralda"], ["diamante", "💎 Diamante"], ["lenda", "🐉 Lenda"]],
+    why: () => { const got = typeof achRewards === "function" ? achRewards() : new Set(); return (c) => (c === "diamante" && !got.has("diamante") ? "💎 Diamante: chegue à liga Diamante nas 🏆 Conquistas."
+      : c === "lenda" && !got.has("lenda") ? "🐉 Lenda: chegue à liga Lenda ou ganhe um troféu de temporada." : ""); } },
   { g: "🖼️ Visual", k: "date", label: "Data", def: true },
 ];
 const CARD_OPTS = {

@@ -19,8 +19,8 @@ def ids():
 
 class DefinitionTests(unittest.TestCase):
     def test_count_ids_and_old_ids_kept(self):
-        self.assertEqual(len(ach.DEFINITIONS), 51)
-        self.assertEqual(len(set(ids())), 51, "id repetido")
+        self.assertEqual(len(ach.DEFINITIONS), 92)  # 0.38.0: 💎 Diamante, 🎮 No jogo, missões, comunidade e secretas
+        self.assertEqual(len(set(ids())), 92, "id repetido")
         old = {"first_solo", "first_party", "solo_50", "party_25", "marathon", "loot_kk", "xp_kk", "explorer", "slayer",
                "frontline", "guardian", "week", "merchant"}
         self.assertLessEqual(old, set(ids()), "conquista antiga sumiu: quem já tinha perderia")
@@ -32,7 +32,7 @@ class DefinitionTests(unittest.TestCase):
                 chains.setdefault(d[6], []).append(d)
         for name, tiers in chains.items():
             with self.subTest(chain=name):
-                self.assertEqual([t[7] for t in tiers], ["bronze", "prata", "ouro"][:len(tiers)])
+                self.assertEqual([t[7] for t in tiers], ["bronze", "prata", "ouro", "diamante"][:len(tiers)])
                 self.assertEqual([t[4] for t in tiers], sorted(t[4] for t in tiers))
                 self.assertEqual(len({t[5] for t in tiers}), 1, "níveis da mesma conquista usam o mesmo número")
         self.assertTrue({d[8] for d in ach.DEFINITIONS} <= {g for g, _ in ach.GROUPS})

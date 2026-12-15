@@ -872,6 +872,39 @@ class Store:
             token TEXT PRIMARY KEY, owner_key TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL,
             payload_json TEXT NOT NULL, created_at TEXT NOT NULL)""")
         self._conn.execute("CREATE INDEX IF NOT EXISTS ix_report_links_owner ON report_links(owner_key)")
+        # 0.38.0: 🏆 Conquistas 2.0 — desbloqueios com data, missões da semana, pontuação da temporada (ranking),
+        # quem saiu do ranking, quem foi barrado, vitrine, troféus, números do Tibia, boost do dia e convites
+        self._conn.executescript("""
+        CREATE TABLE IF NOT EXISTS ach_unlocks (
+            name_key TEXT NOT NULL, ach_id TEXT NOT NULL, unlocked_at TEXT NOT NULL, season TEXT NOT NULL,
+            legacy INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (name_key, ach_id));
+        CREATE INDEX IF NOT EXISTS ix_ach_unlocks_id ON ach_unlocks(ach_id);
+        CREATE TABLE IF NOT EXISTS ach_missions (
+            name_key TEXT NOT NULL, week TEXT NOT NULL, slot INTEGER NOT NULL, kind TEXT NOT NULL, target INTEGER NOT NULL,
+            progress INTEGER NOT NULL DEFAULT 0, done_at TEXT, PRIMARY KEY (name_key, week, slot));
+        CREATE TABLE IF NOT EXISTS ach_scores (
+            season TEXT NOT NULL, name_key TEXT NOT NULL, name TEXT NOT NULL, world TEXT, vocation TEXT, level INTEGER,
+            points INTEGER NOT NULL, prestige INTEGER NOT NULL, unlocked INTEGER NOT NULL, detail_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL, PRIMARY KEY (season, name_key));
+        CREATE TABLE IF NOT EXISTS ach_rank_hist (
+            day TEXT NOT NULL, season TEXT NOT NULL, name_key TEXT NOT NULL, pos INTEGER NOT NULL, pos_world INTEGER,
+            PRIMARY KEY (day, season, name_key));
+        CREATE TABLE IF NOT EXISTS ach_optout (name_key TEXT PRIMARY KEY, at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS ach_banned (name_key TEXT PRIMARY KEY, name TEXT NOT NULL, reason TEXT, at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS ach_showcase (name_key TEXT PRIMARY KEY, ids_json TEXT NOT NULL DEFAULT '[]', title TEXT,
+            updated_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS ach_trophies (
+            season TEXT NOT NULL, scope TEXT NOT NULL, world TEXT NOT NULL DEFAULT '', pos INTEGER NOT NULL,
+            name_key TEXT NOT NULL, name TEXT NOT NULL, points INTEGER NOT NULL, PRIMARY KEY (season, scope, world, pos));
+        CREATE TABLE IF NOT EXISTS game_stats (
+            name_key TEXT NOT NULL, day TEXT NOT NULL, level INTEGER, ach_points INTEGER, PRIMARY KEY (name_key, day));
+        CREATE TABLE IF NOT EXISTS boosted_log (day TEXT PRIMARY KEY, creature TEXT, boss TEXT);
+        CREATE TABLE IF NOT EXISTS invite_codes (
+            account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, code TEXT UNIQUE NOT NULL);
+        CREATE TABLE IF NOT EXISTS referrals (
+            account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, referrer_id INTEGER NOT NULL,
+            created_at TEXT NOT NULL);
+        """)
         self._conn.executescript("""
         -- 0.32.0: imbuements e gastos invisíveis (Player Hardcore)
         CREATE TABLE IF NOT EXISTS gear_items (
@@ -1627,6 +1660,216 @@ class Store:
             self._conn.commit()
         return {"token": token, "expires_at": exp}
 
+    # ------------------------------------------------------------------ 0.38.0: 🏆 Conquistas 2.0
+    def ach_unlocks_of(self, name: str) -> dict[str, dict]:
+        return {r["ach_id"]: dict(r) for r in self._conn.execute(
+            "SELECT ach_id, unlocked_at, season, legacy FROM ach_unlocks WHERE name_key = ?", (name_key(name),))}
+
+    def ach_unlock_add(self, name: str, ids: list[str], when: str, season: str, legacy: bool) -> None:
+        if not ids:
+            return
+        with self._lock:
+            self._conn.executemany("INSERT OR IGNORE INTO ach_unlocks VALUES (?, ?, ?, ?, ?)",
+                                   [(name_key(name), i, when, season, int(legacy)) for i in ids])
+            self._conn.commit()
+
+    def ach_rarity(self) -> tuple[dict[str, int], int]:
+        """Quantos personagens têm cada conquista, e quantos personagens já foram avaliados (para o %)."""
+        counts = {r[0]: r[1] for r in self._conn.execute(
+            "SELECT ach_id, COUNT(*) FROM ach_unlocks WHERE name_key IN (SELECT name_key FROM ach_scores) GROUP BY ach_id")}
+        total = self._conn.execute("SELECT COUNT(DISTINCT name_key) FROM ach_scores").fetchone()[0]
+        return counts, total
+
+    def ach_first_unlockers(self, ach_ids: list[str]) -> dict[str, str]:
+        """Quem desbloqueou primeiro cada conquista (fora as do lançamento, que não têm data real)."""
+        out = {}
+        for r in self._conn.execute("SELECT ach_id, name_key, MIN(unlocked_at) FROM ach_unlocks WHERE legacy = 0 GROUP BY ach_id"):
+            if r[0] in ach_ids:
+                out[r[0]] = r[1]
+        return out
+
+    def missions_of(self, name: str, week: str) -> list[dict]:
+        return [dict(r) for r in self._conn.execute(
+            "SELECT slot, kind, target, progress, done_at FROM ach_missions WHERE name_key = ? AND week = ? ORDER BY slot",
+            (name_key(name), week))]
+
+    def missions_plan(self, name: str, week: str, plan: list[dict]) -> None:
+        with self._lock:
+            self._conn.executemany("INSERT OR IGNORE INTO ach_missions (name_key, week, slot, kind, target) VALUES (?, ?, ?, ?, ?)",
+                                   [(name_key(name), week, i, m["kind"], m["target"]) for i, m in enumerate(plan)])
+            self._conn.commit()
+
+    def mission_progress(self, name: str, week: str, slot: int, progress: int, done_at: str | None) -> None:
+        with self._lock:
+            self._conn.execute("UPDATE ach_missions SET progress = ?, done_at = COALESCE(done_at, ?) WHERE name_key = ? "
+                               "AND week = ? AND slot = ?", (progress, done_at, name_key(name), week, slot))
+            self._conn.commit()
+
+    def missions_done(self, name: str, since: str = "", until: str = "") -> list[dict]:
+        """Missões cumpridas (com a semana e a data), para os pontos da temporada e as conquistas de missão."""
+        return [dict(r) for r in self._conn.execute(
+            "SELECT week, slot, done_at FROM ach_missions WHERE name_key = ? AND done_at IS NOT NULL "
+            "AND (? = '' OR substr(done_at, 1, 10) >= ?) AND (? = '' OR substr(done_at, 1, 10) <= ?)",
+            (name_key(name), since, since, until, until))]
+
+    def ach_score_save(self, season: str, name: str, info: dict, points: int, prestige: int, unlocked: int, detail: dict) -> None:
+        with self._lock:
+            self._conn.execute("INSERT OR REPLACE INTO ach_scores VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                               (season, name_key(name), name, info.get("world"), info.get("vocation"), info.get("level"),
+                                points, prestige, unlocked, json.dumps(detail), _iso(utcnow())))
+            self._conn.commit()
+
+    def ach_scores(self, season: str) -> list[dict]:
+        """Pontuação da temporada de quem pode aparecer no ranking (fora quem saiu e quem foi barrado)."""
+        rows = self._conn.execute(
+            "SELECT s.*, sc.ids_json, sc.title FROM ach_scores s LEFT JOIN ach_showcase sc ON sc.name_key = s.name_key "
+            "WHERE s.season = ? AND s.name_key NOT IN (SELECT name_key FROM ach_optout) "
+            "AND s.name_key IN (SELECT name_key FROM key_chars) "  # desvinculado sai do ranking
+            "AND s.name_key NOT IN (SELECT name_key FROM ach_banned) ORDER BY s.points DESC, s.prestige DESC, s.name",
+            (season,)).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["detail"] = json.loads(d.pop("detail_json"))
+            d["showcase"] = json.loads(d.pop("ids_json") or "[]")
+            out.append(d)
+        return out
+
+    def ach_score_of(self, season: str, name: str) -> dict | None:
+        r = self._conn.execute("SELECT * FROM ach_scores WHERE season = ? AND name_key = ?", (season, name_key(name))).fetchone()
+        return dict(r) if r else None
+
+    def ach_seasons(self) -> list[str]:
+        return [r[0] for r in self._conn.execute("SELECT DISTINCT season FROM ach_scores ORDER BY season DESC")]
+
+    def ach_rank_hist_save(self, day: str, season: str, rows: list[tuple]) -> None:
+        with self._lock:
+            self._conn.executemany("INSERT OR REPLACE INTO ach_rank_hist VALUES (?, ?, ?, ?, ?)",
+                                   [(day, season, nk, pos, pw) for nk, pos, pw in rows])
+            self._conn.execute("DELETE FROM ach_rank_hist WHERE day < date(?, '-30 days')", (day,))
+            self._conn.commit()
+
+    def ach_rank_before(self, season: str, day: str) -> dict[str, tuple]:
+        """Posições do último dia guardado antes de `day` (para a setinha de subiu/desceu)."""
+        last = self._conn.execute("SELECT MAX(day) FROM ach_rank_hist WHERE season = ? AND day < ?", (season, day)).fetchone()[0]
+        if not last:
+            return {}
+        return {r[0]: (r[1], r[2]) for r in self._conn.execute(
+            "SELECT name_key, pos, pos_world FROM ach_rank_hist WHERE season = ? AND day = ?", (season, last))}
+
+    def ach_optout_set(self, name: str, hidden: bool) -> None:
+        with self._lock:
+            if hidden:
+                self._conn.execute("INSERT OR IGNORE INTO ach_optout VALUES (?, ?)", (name_key(name), _iso(utcnow())))
+            else:
+                self._conn.execute("DELETE FROM ach_optout WHERE name_key = ?", (name_key(name),))
+            self._conn.commit()
+
+    def ach_hidden(self, name: str) -> bool:
+        return self._conn.execute("SELECT 1 FROM ach_optout WHERE name_key = ?", (name_key(name),)).fetchone() is not None
+
+    def ach_ban(self, name: str, ban: bool, reason: str = "") -> None:
+        with self._lock:
+            if ban:
+                self._conn.execute("INSERT OR REPLACE INTO ach_banned VALUES (?, ?, ?, ?)", (name_key(name), name, reason, _iso(utcnow())))
+            else:
+                self._conn.execute("DELETE FROM ach_banned WHERE name_key = ?", (name_key(name),))
+            self._conn.commit()
+
+    def ach_banned_list(self) -> list[dict]:
+        return [dict(r) for r in self._conn.execute("SELECT name, reason, at FROM ach_banned ORDER BY at DESC")]
+
+    def ach_is_banned(self, name: str) -> bool:
+        return self._conn.execute("SELECT 1 FROM ach_banned WHERE name_key = ?", (name_key(name),)).fetchone() is not None
+
+    def showcase_get(self, name: str) -> dict:
+        r = self._conn.execute("SELECT ids_json, title FROM ach_showcase WHERE name_key = ?", (name_key(name),)).fetchone()
+        return {"ids": json.loads(r["ids_json"]), "title": r["title"]} if r else {"ids": [], "title": None}
+
+    def showcase_set(self, name: str, ids: list[str], title: str | None) -> None:
+        with self._lock:
+            self._conn.execute("INSERT OR REPLACE INTO ach_showcase VALUES (?, ?, ?, ?)",
+                               (name_key(name), json.dumps(ids), title, _iso(utcnow())))
+            self._conn.commit()
+
+    def trophies_of(self, name: str) -> list[dict]:
+        return [dict(r) for r in self._conn.execute(
+            "SELECT season, scope, world, pos, points FROM ach_trophies WHERE name_key = ? ORDER BY season DESC, pos",
+            (name_key(name),))]
+
+    def trophies_awarded(self, season: str) -> bool:
+        return self._conn.execute("SELECT 1 FROM ach_trophies WHERE season = ? LIMIT 1", (season,)).fetchone() is not None
+
+    def trophies_add(self, rows: list[tuple]) -> None:
+        with self._lock:
+            self._conn.executemany("INSERT OR IGNORE INTO ach_trophies VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+            self._conn.commit()
+
+    def game_stats_add(self, name: str, day: str, level: int | None, ach_points: int | None) -> None:
+        with self._lock:
+            self._conn.execute("INSERT OR REPLACE INTO game_stats VALUES (?, ?, ?, ?)", (name_key(name), day, level, ach_points))
+            self._conn.commit()
+
+    def game_stats(self, name: str) -> list[dict]:
+        return [dict(r) for r in self._conn.execute(
+            "SELECT day, level, ach_points FROM game_stats WHERE name_key = ? ORDER BY day", (name_key(name),))]
+
+    def boosted_save(self, day: str, creature: str | None, boss: str | None) -> None:
+        if not (creature or boss):
+            return
+        with self._lock:
+            self._conn.execute("INSERT OR REPLACE INTO boosted_log VALUES (?, ?, ?)", (day, creature, boss))
+            self._conn.commit()
+
+    def boosted_days(self, since: str = "") -> dict[str, dict]:
+        return {r["day"]: {"creature": r["creature"], "boss": r["boss"]} for r in self._conn.execute(
+            "SELECT * FROM boosted_log WHERE day >= ?", (since,))}
+
+    def verified_chars(self) -> list[str]:
+        """Personagens verificados (os que podem entrar no ranking das conquistas)."""
+        names: dict[str, str] = {}
+        for r in self._conn.execute("SELECT name_key, name FROM key_chars"):
+            names.setdefault(r["name_key"], r["name"])
+        return list(names.values())
+
+    def payments_marked(self, name: str, since: str, until: str) -> int:
+        """Transferências pagas por este personagem (lootsplit e cofres) marcadas entre dois dias."""
+        return self._conn.execute(
+            "SELECT COUNT(*) FROM hunt_payments WHERE payer_key = ? AND substr(paid_at, 1, 10) >= ? AND substr(paid_at, 1, 10) <= ?",
+            (name_key(name), since, until)).fetchone()[0]
+
+    def invite_code(self, account_id: int) -> str:
+        import secrets
+        with self._lock:
+            r = self._conn.execute("SELECT code FROM invite_codes WHERE account_id = ?", (account_id,)).fetchone()
+            if r:
+                return r[0]
+            while True:
+                code = secrets.token_urlsafe(6).replace("-", "a").replace("_", "b")
+                try:
+                    self._conn.execute("INSERT INTO invite_codes VALUES (?, ?)", (account_id, code))
+                    self._conn.commit()
+                    return code
+                except sqlite3.IntegrityError:
+                    continue
+
+    def referral_add(self, account_id: int, code: str) -> bool:
+        """Liga a conta nova a quem convidou (uma vez; não vale convidar a si mesmo)."""
+        r = self._conn.execute("SELECT account_id FROM invite_codes WHERE code = ?", (code,)).fetchone()
+        if r is None or r[0] == account_id:
+            return False
+        with self._lock:
+            self._conn.execute("INSERT OR IGNORE INTO referrals VALUES (?, ?, ?)", (account_id, r[0], _iso(utcnow())))
+            self._conn.commit()
+        return True
+
+    def recruits(self, referrer_id: int) -> tuple[int, int]:
+        """(convidados que criaram conta, convidados que já enviaram alguma hunt, sessão ou boss)."""
+        rows = self._conn.execute("SELECT a.access_key FROM referrals r JOIN accounts a ON a.id = r.account_id "
+                                  "WHERE r.referrer_id = ?", (referrer_id,)).fetchall()
+        active = sum(1 for (k,) in rows if k and self.upload_times(k))
+        return len(rows), active
+
     # ------------------------------------------------------------------ 0.37.0: link público do relatório
     def report_link_create(self, owner_key: str, name: str, kind: str, payload: dict) -> str:
         import secrets
@@ -2341,11 +2584,13 @@ class Store:
             self._conn.commit()
 
     def rank_top_replace(self, day: str, tops: dict) -> None:
-        """Troca o ranking geral inteiro pelo da varredura de hoje (uma transação)."""
+        """Troca o ranking geral inteiro pelo da varredura de hoje (uma transação). Varredura sem nada não apaga o que já existe."""
         linhas = []
         for metrica, itens in tops.items():
             for pos, (valor, nome, mundo, level, voc) in enumerate(itens, start=1):
                 linhas.append((metrica, pos, nome, mundo, level, voc, valor, day))
+        if not linhas:  # 0.38.0: igual ao rank_world_top_replace
+            return
         with self._lock:
             self._conn.execute("DELETE FROM rank_top")
             self._conn.executemany("INSERT INTO rank_top VALUES (?, ?, ?, ?, ?, ?, ?, ?)", linhas)
@@ -2778,6 +3023,11 @@ class Store:
         marks = ",".join("?" * len(keys))
         rows = self._conn.execute(f"SELECT * FROM char_info WHERE name_key IN ({marks}) AND updated_at >= ?", (*keys, fresh))
         return {r["name_key"]: {"name": r["name"], "vocation": r["vocation"], "level": r["level"]} for r in rows}
+
+    def char_info_any(self, name: str) -> dict:
+        """0.38.0: mundo, vocação e level guardados do personagem, de qualquer idade (para o ranking)."""
+        r = self._conn.execute("SELECT name, vocation, level, world FROM char_info WHERE name_key = ?", (name_key(name),)).fetchone()
+        return dict(r) if r else {}
 
     def sell_watch(self, name: str) -> dict[str, dict]:
         return {r["item_key"]: dict(r) for r in self._conn.execute("SELECT * FROM sell_watch WHERE name_key = ?", (name_key(name),))}
@@ -3772,6 +4022,12 @@ class Store:
         rows = self._conn.execute(f"SELECT * FROM parties WHERE id IN ({marks}) ORDER BY name COLLATE NOCASE", tuple(ids))
         members = self._party_members(ids)
         return [{**dict(r), "members": members[r["id"]]} for r in rows]
+
+    def parties_all(self) -> list[dict]:
+        """0.38.0: todas as parties registradas, com a formação (para o ranking de parties das conquistas)."""
+        rows = self._conn.execute("SELECT id, name FROM parties ORDER BY name COLLATE NOCASE").fetchall()
+        members = self._party_members([r["id"] for r in rows])
+        return [{"id": r["id"], "name": r["name"], "members": members[r["id"]]} for r in rows]
 
     def parties_owned(self, key: str) -> int:
         return self._conn.execute("SELECT COUNT(*) FROM parties WHERE owner_key = ?", (key,)).fetchone()[0]

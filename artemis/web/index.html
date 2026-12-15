@@ -495,6 +495,50 @@
   .ach-tiers span.on { filter: none; opacity: 1; }
   .ach .pill { display: inline-block; margin-top: 2px; }
   .ach .done-tag { font-size: 11px; color: var(--gold); letter-spacing: .12em; text-transform: uppercase; margin-top: 8px; }
+  /* 0.38.0: 🏆 Conquistas 2.0 — temporada, ligas, missões, raridade, ranking e vitrine */
+  .ach-hero { position: relative; overflow: hidden; border-radius: 18px; padding: 16px; margin: 6px 0 12px; border: 1px solid rgba(242,201,76,.35);
+              background: radial-gradient(120% 90% at 100% 0%, rgba(242,201,76,.16), transparent 60%), var(--card); }
+  .ach-hero.lg-prata { border-color: rgba(201,210,227,.45); } .ach-hero.lg-bronze { border-color: rgba(208,138,76,.45); }
+  .ach-hero.lg-diamante { border-color: rgba(143,227,255,.6); background: radial-gradient(120% 90% at 100% 0%, rgba(143,227,255,.18), transparent 60%), var(--card); }
+  .ach-hero.lg-lenda { border-color: rgba(255,138,92,.7); background: radial-gradient(120% 90% at 100% 0%, rgba(255,138,92,.22), transparent 60%), var(--card); }
+  .ach-hero-main { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
+  .ach-league { font-size: 58px; line-height: 1; filter: drop-shadow(0 4px 14px rgba(242,201,76,.35)); }
+  .ach-league-name { font: 800 24px/1.1 var(--logo); color: var(--gold2); letter-spacing: .04em; }
+  .ach-points { font: 800 30px/1.1 system-ui; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .ach-points small { font-size: 14px; color: var(--muted); }
+  .ach-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .ach-chips span { background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+  .ach-rankline { margin-top: 10px; font-weight: 700; }
+  .ach-tabs, .ach-scope, .ach-filter { margin: 4px 0 12px; }
+  .ach-mission { padding: 10px 0; border-top: 1px solid var(--line); }
+  .ach-mission:first-of-type { border-top: 0; }
+  .ach-mission.done b { color: var(--green); }
+  .ach-mission .gbar { margin-top: 6px; }
+  .ach-src { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .ach-bonus { margin-top: 10px; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--line); font-size: 14px; }
+  .ach-bonus.on { border-color: var(--gold); background: rgba(242,201,76,.08); }
+  .ach-how { margin: 6px 0 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
+  .ach-rare { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--card2); color: var(--muted); border: 1px solid var(--line); }
+  .ach-rare.hot { color: #1a1406; background: var(--gold); border-color: var(--gold); }
+  .ach.secret { border-style: dashed; }
+  .ach-when { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .ach-season { display: flex; align-items: center; gap: 8px; margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+  .ach-season select { flex: 1; padding: 6px 8px; border-radius: 8px; background: var(--card2); color: var(--text); border: 1px solid var(--line); font-size: 16px; }
+  .ach-table { display: grid; gap: 4px; }
+  .ach-row { display: grid; grid-template-columns: 42px 34px 1fr auto; align-items: center; gap: 6px; padding: 8px; border-radius: 10px; background: var(--card2); border: 1px solid transparent; }
+  .ach-row.me { border-color: var(--gold); background: linear-gradient(90deg, rgba(242,201,76,.14), var(--card2)); }
+  .ach-pos { font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+  .ach-trend { font-size: 11px; font-weight: 700; } .ach-trend.up { color: var(--green); } .ach-trend.down { color: var(--red); }
+  .ach-nm { min-width: 0; } .ach-nm b, .ach-nm small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ach-pts { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .ach-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .ach-pick .tagbtn.on { border-color: var(--gold); background: rgba(242,201,76,.14); }
+  #achTitle { width: 100%; margin-top: 4px; padding: 8px 10px; border-radius: 10px; background: var(--card2); color: var(--text); border: 1px solid var(--line); font-size: 16px; }
+  .ach-trophy { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .ach-themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+  .ach-theme { padding: 10px; border-radius: 12px; border: 1px dashed var(--line); opacity: .7; } .ach-theme.on { border-style: solid; border-color: var(--gold); opacity: 1; }
+  .ach-theme small { display: block; margin-top: 2px; }
+  .ach-home { cursor: pointer; }
   .teaser { display: flex; gap: 12px; align-items: center; cursor: pointer; }
   .teaser .count { font: 800 26px/1 var(--logo); color: var(--gold); min-width: 54px; text-align: center; }
 
@@ -1481,7 +1525,8 @@
     </div>
 
     <div id="pageAch" class="hidden">
-      <h1>Conquistas</h1>
+      <h1>🏆 Conquistas</h1>
+      <p class="muted" style="margin-top:-4px">Missões da semana, liga da temporada e ranking: cada hunt, sessão e boss que você envia conta pontos.</p>
       <div id="achBody"></div>
     </div>
 

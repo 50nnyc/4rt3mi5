@@ -64,7 +64,7 @@ class KnownCharacterTests(unittest.TestCase):
                 self.assertLogs("artemis.tibiadata", "WARNING") as logs, \
                 self.assertRaises(tibiadata.TibiaDataError):
             tibiadata.fetch_character("Nome Secreto")
-        self.assertEqual(len(logs.output), 2)  # v5 e v4
+        self.assertEqual(len(logs.output), 1)  # só a v5 (0.38.0: a v4 de reserva saiu)
         self.assertNotIn("Secreto", " ".join(logs.output))
 
 

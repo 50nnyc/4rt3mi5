@@ -1,4 +1,4 @@
-"""Notícias do Tibia (Latest News e News Archive) pela API pública do TibiaData (v4). Só usa a stdlib.
+"""Notícias do Tibia (Latest News e News Archive) pela API pública do TibiaData (v5). Só usa a stdlib.
 
 O HTML das notícias vem de fora: antes de guardar, passa por uma lista fechada de tags e atributos
 (nada de script, estilo, eventos ou imagens externas — imagem vira link "Ver imagem").
@@ -13,8 +13,8 @@ import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
 
-ARCHIVE_URL = "https://api.tibiadata.com/v4/news/archive/{days}"
-ITEM_URL = "https://api.tibiadata.com/v4/news/id/{id}"
+ARCHIVE_URL = "https://api.tibiadata.com/v5/news/archive/{days}"  # 0.38.0: v4 → v5 (a v4 sai do ar em 31/12/2026)
+ITEM_URL = "https://api.tibiadata.com/v5/news/id/{id}"
 TIBIA_NEWS_URL = "https://www.tibia.com/news/?subtopic=newsarchive&id={id}"
 TYPES = ("news", "ticker", "article")                                      # News, News Ticker, Featured Article
 CATEGORIES = ("cipsoft", "community", "development", "support", "technical")
