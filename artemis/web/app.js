@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.36.9";
+const APP_VERSION = "0.37.0";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -5826,11 +5826,14 @@ const R_TYPE_LABEL = { imbuement: "Imbuements", ring: "Anel", amulet: "Amuleto" 
 const shortDay = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const rSigned = (n) => (n < 0 ? "−" : "") + gpx(Math.abs(n));
 const rKind = () => R_KINDS.find((k) => k[0] === R.kind) || R_KINDS[0];
-const rPeriod = () => (R.days ? tf("{0} dias", R.days) : T("Tudo"));
-const rRange = (d) => (d.from ? `${brData(d.from)} → ${brData(d.to)}` : tf("até {0}", brData(d.to)));
+const rPeriod = () => (R.sel.size ? daysMarked(R.sel.size) : R.month ? monthLabel(R.month, true) : R.days ? tf("{0} dias", R.days) : T("Tudo"));
+// 0.37.0: os dias marcados no calendário ou o mês escolhido aparecem no texto, no card e no Excel
+const rRange = (d) => (d.selection && d.selection.length === 1 ? tf("1 dia marcado ({0})", brData(d.selection[0]))
+  : d.selection && d.selection.length ? tf("{0} dias marcados ({1} → {2})", d.selection.length, brData(d.selection[0]), brData(d.selection[d.selection.length - 1]))
+  : d.month ? monthLabel(d.month, true) : d.from ? `${brData(d.from)} → ${brData(d.to)}` : tf("até {0}", brData(d.to)));
 
 async function loadReports() {
-  if (R.nick !== S.nick) { R.nick = S.nick; R.place = ""; }  // a hunt escolhida é de cada personagem
+  if (R.nick !== S.nick) { R.nick = S.nick; R.place = ""; R.month = ""; R.sel.clear(); R.calMonth = ""; }  // a hunt escolhida é de cada personagem
   const root = $("#reportsResult");
   if (!root) return;
   if (!isHardcore()) {
@@ -5841,34 +5844,52 @@ async function loadReports() {
   }
   root.innerHTML = `<div class="seg rep-tabs" role="tablist" id="repTabs" aria-label="${esc(T("Relatórios"))}">${R_KINDS.map(([k, ic, lb]) =>
       `<button type="button" role="tab" data-rep-kind="${k}" aria-selected="${k === R.kind}" class="${k === R.kind ? "on" : ""}"><span aria-hidden="true">${ic}</span> ${esc(T(lb))}</button>`).join("")}</div>
-    <div class="rep-periods" id="repChips" role="group" aria-label="${esc(T("Período"))}">${periodChips(null)}</div>
+    <div class="rep-periods" id="repChips" role="group" aria-label="${esc(T("Período"))}">${periodBar(null)}</div>
     <div id="repPlaceBox"></div>
     <div id="reportBody">${skeleton("stack")}</div>`;
   await loadReportData();
 }
-async function loadReportData() {
+async function loadReportData({ quiet = false } = {}) {
   const body = $("#reportBody");
   if (!body) return;
-  if (!Keep.active() || !body.firstElementChild) body.innerHTML = skeleton("stack");
-  paintChips(null);
-  try { R.data = await api("GET", `/api/reports/${encodeURIComponent(S.nick)}?kind=${R.kind}&days=${R.days}&place=${encodeURIComponent(rPlace())}`); }
-  catch (err) { if (err.status !== 401) body.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
-  paintChips(R.data.periods);
-  paintPlace(R.data);
+  clearTimeout(R.selTimer);
+  const seq = ++R.seq;  // um pedido mais novo (outro dia marcado) vence o anterior
+  if (quiet && body.firstElementChild) body.classList.add("rep-loading");
+  else if (!Keep.active() || !body.firstElementChild) body.innerHTML = skeleton("stack");
+  if (!quiet) paintChips(null);
+  const q = `kind=${R.kind}&days=${R.days}&place=${encodeURIComponent(rPlace())}&month=${R.month}&dates=${[...R.sel].sort().join(",")}`;
+  let d;
+  try { d = await api("GET", `/api/reports/${encodeURIComponent(S.nick)}?${q}`); }
+  catch (err) {
+    if (seq !== R.seq) return;
+    body.classList.remove("rep-loading");
+    if (err.status === 401) return;
+    const info = quiet && $(".rep-cal-info");  // 0.37.0: com o calendário na tela, o erro aparece nele (a tela fica)
+    if (info) { info.textContent = err.message; info.classList.add("neg"); } else body.innerHTML = `<div class="err">${esc(err.message)}</div>`;
+    return;
+  }
+  if (seq !== R.seq) return;
+  body.classList.remove("rep-loading");
+  R.data = d;
+  R.monthsCache = d.months || R.monthsCache;
+  paintChips(d);
+  paintPlace(d);
   paintReport();
 }
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-rep-kind]");
   if (!t) return;
   R.kind = t.dataset.repKind;
+  R.sel.clear();  // os dias com registro mudam de uma aba para outra
   document.querySelectorAll("#repTabs button").forEach((b) => { const on = b.dataset.repKind === R.kind; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
   loadReportData();
 });
 document.addEventListener("click", (e) => {
   const p = e.target.closest("[data-rep-days]");
   if (p) {
-    if (+p.dataset.repDays === R.days) return;
+    if (+p.dataset.repDays === R.days && !R.month) return;
     R.days = +p.dataset.repDays;
+    R.month = ""; R.sel.clear(); R.calMonth = "";
     rememberDays();
     loadReportData();
     return;
@@ -5878,14 +5899,7 @@ document.addEventListener("click", (e) => {
   if (box) { R.metric = m.dataset.repMetric; box.outerHTML = panoramaCard(R.data); }
 });
 
-document.addEventListener("change", (e) => { if (e.target.id === "repPlace") { R.place = e.target.value; loadReportData(); } });
-document.addEventListener("click", (e) => {
-  const c = e.target.closest("[data-rep-day]");
-  if (!c || !R.data) return;
-  document.querySelectorAll("[data-rep-day]").forEach((b) => b.classList.toggle("sel", b === c));
-  const info = $("#repDayInfo");
-  if (info) info.textContent = dayText(R.data, c.dataset.repDay);
-});
+document.addEventListener("change", (e) => { if (e.target.id === "repPlace") { R.place = e.target.value; R.sel.clear(); loadReportData(); } });
 
 /* ---------- 0.33.2: filtro por hunt ---------- */
 function paintPlace(d) {
@@ -5899,61 +5913,310 @@ function paintPlace(d) {
     ${d.place ? `<div class="hint">${esc(T("Com uma hunt escolhida, entram só as sessões marcadas nesse local. O uso informado à mão fica de fora."))}</div>` : ""}`;
 }
 
-/* ---------- 0.33.2: calendário do período ---------- */
-const CAL_MAX_DAYS = 371;  // 53 semanas
+/* ---------- 0.37.0: 📅 calendário por mês: marcar os dias que entram no relatório e compartilhar ----------
+   O período (30, 90, 180, 360 dias ou um mês com dados) vira abas de mês. Cada dia mostra o que houve (🧍 👥 👑) e o
+   líquido; tocar marca o dia. Sem dias marcados, os números são do período todo. */
+Object.assign(R, { month: "", sel: new Set(), calMonth: "", seq: 0, selTimer: null, monthsCache: [] });
+const R_MAIN_DAYS = [30, 90, 180, 360];
+const R_PICK_MAX = 400;  // o servidor aceita até 400 dias marcados de uma vez
+const daysMarked = (n) => (n === 1 ? T("1 dia marcado") : tf("{0} dias marcados", fmt(n)));
 const calDate = (day) => new Date(`${day}T12:00:00Z`);
-const calAdd = (day, n) => { const x = calDate(day); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const calValue = (d, row) => (d.kind === "drops" ? row.value : row.net);
-function calRange(d) {
-  const first = d.from || (d.daily[0] || {}).day || d.to;
-  const limit = calAdd(d.to, 1 - CAL_MAX_DAYS);
-  return { start: first < limit ? limit : first, cut: first < limit };
+const monthLabel = (m, long = false) => new Date(`${m}-01T12:00:00Z`).toLocaleDateString(I18N.lang, long ? { month: "long", year: "numeric", timeZone: "UTC" } : { month: "short", timeZone: "UTC" });
+const todayIso = () => { const x = new Date(Date.now() - 3 * 3600 * 1000); return x.toISOString().slice(0, 10); };  // dia no horário de Brasília
+const calRows = (d) => new Map((d.calendar || []).map((r) => [r.day, r]));
+const calIn = (d, day) => (!d.from || day >= d.from) && day <= d.to;
+/** Meses do período: do primeiro dia (ou do primeiro dia com dados, em "Tudo") até o último. */
+function calMonths(d) {
+  const first = (d.from || ((d.calendar || [])[0] || {}).day || d.to).slice(0, 7), last = d.to.slice(0, 7);
+  const out = [];
+  let y = +first.slice(0, 4), m = +first.slice(5, 7);
+  while (out.length < 240) {
+    const k = `${y}-${String(m).padStart(2, "0")}`;
+    out.push(k);
+    if (k >= last) break;
+    if (++m > 12) { m = 1; y++; }
+  }
+  return out;
 }
+const calShort = (v) => `${v < 0 ? "−" : ""}${kk(Math.abs(v))}`;
 function dayText(d, day) {
-  const row = d.daily.find((x) => x.day === day);
+  const row = calRows(d).get(day);
   if (!row) return tf("{0}: sem registros", brData(day));
   const v = rSigned(calValue(d, row));
   return d.kind === "drops" ? `${brData(day)}: ${v}` : tf("{0}: {1} · registros: {2}", brData(day), v, fmt(row.n)) + (row.xp ? ` · ${fmt(row.xp)} XP` : "");
 }
-function calendarCard(d) {
-  if (!(d.daily || []).length) return "";
-  const { start, cut } = calRange(d);
-  const days = [];
-  for (let x = start; x <= d.to; x = calAdd(x, 1)) days.push(x);
-  const byDay = new Map(d.daily.map((r) => [r.day, r]));
-  const shown = days.filter((x) => byDay.has(x)).map((x) => calValue(d, byDay.get(x)));
-  if (!shown.length) return "";
-  const maxUp = Math.max(...shown, 1), maxDown = Math.max(...shown.map((v) => -v), 1);
-  const level = (day) => {
-    const row = byDay.get(day);
-    if (!row) return "";
-    const v = calValue(d, row);
-    return !v ? "zero" : v > 0 ? `up l${Math.ceil((v / maxUp) * 4)}` : `down l${Math.ceil((-v / maxDown) * 4)}`;
-  };
-  const short = days.length <= 45;
-  const cell = (day) => `<button type="button" class="rep-day ${level(day)}" data-rep-day="${day}" title="${esc(dayText(d, day))}" aria-label="${esc(dayText(d, day))}">${short ? +day.slice(8, 10) : ""}</button>`;
-  const lead = "<i></i>".repeat((calDate(days[0]).getUTCDay() + 6) % 7);  // a semana começa na segunda
-  const week = short ? [0, 1, 2, 3, 4, 5, 6].map((i) => `<span data-i18n-skip>${esc(new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(I18N.lang, { weekday: "narrow", timeZone: "UTC" }))}</span>`).join("") : "";
-  return `<div class="card rep-cal"><b>📅 ${T("Calendário do período")}</b>
-    <div class="rep-cal-scroll"><div class="rep-cal-grid ${short ? "short" : "long"}">${week}${lead}${days.map(cell).join("")}</div></div>
-    ${short ? "" : `<div class="row muted rep-cal-ends" data-i18n-skip><span>${esc(brData(days[0]))}</span><span>${esc(brData(d.to))}</span></div>`}
-    <div class="rep-cal-info" id="repDayInfo" aria-live="polite">${esc(tf("{0} dias com registro em {1} dias. Toque num dia para ver os números.", fmt(shown.length), fmt(days.length)))}</div>
-    <div class="hint">${esc(T(d.kind === "drops" ? "Quanto mais forte o verde, maior o valor do loot." : "Verde é lucro e vermelho é prejuízo: quanto mais forte, maior o valor."))}</div>
-    ${cut ? `<div class="hint">${esc(T("O calendário mostra as últimas 53 semanas."))}</div>` : ""}</div>`;
+const calIcons = (d, row) => (d.kind === "drops" ? `💎${row.n > 1 ? row.n : ""}`
+  : [["solo", "🧍"], ["party", "👥"], ["boss", "👑"]].filter(([k]) => row[k]).map(([k, ic]) => `${ic}${row[k] > 1 ? row[k] : ""}`).join(""));
+/** Soma dos dias marcados (ou do período todo), direto do calendário, para o resumo mudar na hora. */
+function calSum(d) {
+  const rows = (d.calendar || []).filter((r) => !R.sel.size || R.sel.has(r.day));
+  return { n: rows.length, v: rows.reduce((a, r) => a + calValue(d, r), 0) };
 }
-/* num período longo, o calendário abre no fim (os dias mais recentes) */
-const scrollCalendar = () => { const c = $(".rep-cal-scroll"); if (c) c.scrollLeft = c.scrollWidth; };
+function periodBar(d) {
+  const months = [...new Set([...((d && d.months) || R.monthsCache), ...(R.month ? [R.month] : [])])].sort().reverse();
+  const extra = !R.month && !R_MAIN_DAYS.includes(R.days) ? [R.days] : [];  // 7, 15, 45 ou Tudo, abertos pelo panorama
+  const count = (n) => { const row = d && (d.periods || []).find((x) => x.days === n); return row ? fmt(row.n) : "·"; };
+  return [...R_MAIN_DAYS, ...extra].map((n) => `<button type="button" data-rep-days="${n}" aria-pressed="${!R.month && n === R.days}" class="${!R.month && n === R.days ? "on" : ""}">
+      <b data-i18n-skip>${esc(n ? tf("{0} dias", n) : T("Tudo"))}</b><small data-i18n-skip>${count(n)}</small></button>`).join("")
+    + `<label class="rep-month${R.month ? " on" : ""}"><span>📅 ${esc(T("Mês"))}</span>
+      <select id="repMonth" aria-label="${esc(T("Escolher um mês"))}"><option value="">—</option>${months.map((m) => `<option value="${m}"${m === R.month ? " selected" : ""} data-i18n-skip>${esc(monthLabel(m, true))}</option>`).join("")}</select></label>`;
+}
+function paintChips(d) { const c = $("#repChips"); if (c) c.innerHTML = periodBar(d); }
+function calendarCard(d) {
+  const months = calMonths(d), rows = calRows(d), today = todayIso();
+  if (!months.includes(R.calMonth)) {  // abre no mês do último dia marcado, senão no último mês do período
+    const last = [...R.sel].sort().pop();
+    R.calMonth = last && months.includes(last.slice(0, 7)) ? last.slice(0, 7) : months[months.length - 1];
+  }
+  const m = R.calMonth, first = calDate(`${m}-01`), lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const tabs = months.length > 1 ? `<div class="rep-mtabs" role="tablist" aria-label="${esc(T("Meses do período"))}">${months.map((x) => {
+      const has = (d.calendar || []).some((r) => r.day.startsWith(x)), picked = [...R.sel].filter((s) => s.startsWith(x)).length;
+      return `<button type="button" role="tab" data-rep-cm="${x}" aria-selected="${x === m}" class="${x === m ? "on" : ""}${has ? "" : " none"}">
+        <b data-i18n-skip>${esc(monthLabel(x).replace(".", ""))}${months.length > 12 || x.slice(0, 4) !== today.slice(0, 4) ? ` <small>${x.slice(2, 4)}</small>` : ""}</b>${picked ? `<i data-i18n-skip>${picked}</i>` : ""}</button>`;
+    }).join("")}</div>` : "";
+  const week = [0, 1, 2, 3, 4, 5, 6].map((i) => `<span class="rep-wd" data-i18n-skip>${esc(new Date(Date.UTC(2024, 0, 7 + i)).toLocaleDateString(I18N.lang, { weekday: "short", timeZone: "UTC" }).replace(".", ""))}</span>`).join("");
+  const lead = `<span class="rep-cd blank"></span>`.repeat(first.getUTCDay());  // a semana começa no domingo, como no calendário do jogo
+  const cells = [];
+  for (let n = 1; n <= lastDay; n++) {
+    const day = `${m}-${String(n).padStart(2, "0")}`, row = rows.get(day), inside = calIn(d, day), on = R.sel.has(day);
+    const v = row ? calValue(d, row) : 0;
+    cells.push(`<button type="button" class="rep-cd${row && inside ? " has" : ""}${inside ? "" : " out"}${on ? " sel" : ""}${day === today ? " today" : ""}"
+        data-rep-cd="${day}"${row && inside ? "" : " disabled"} aria-pressed="${on}" title="${esc(dayText(d, day))}" aria-label="${esc(dayText(d, day))}">
+      <span class="cd-n" data-i18n-skip>${n}</span>${row && inside ? `<span class="cd-ic" data-i18n-skip>${calIcons(d, row)}</span>
+      <b class="cd-v ${v < 0 ? "neg" : v > 0 ? "pos" : ""}" data-i18n-skip>${esc(calShort(v))}</b>` : ""}</button>`);
+  }
+  const monthDays = (d.calendar || []).filter((r) => r.day.startsWith(m) && calIn(d, r.day)).map((r) => r.day);
+  const allMonth = monthDays.length && monthDays.every((x) => R.sel.has(x));
+  const sum = calSum(d);
+  const info = R.sel.size === 1 ? tf("1 dia marcado · {0}", rSigned(sum.v)) : R.sel.size ? tf("{0} dias marcados · {1}", fmt(R.sel.size), rSigned(sum.v))
+    : tf("{0} dias com registro no período · {1}. Toque nos dias para escolher o que entra no relatório.", fmt(sum.n), rSigned(sum.v));
+  return `<div class="card rep-cal2" id="repCal">
+    <div class="row"><b>📅 ${T("Calendário")}</b><span class="muted" data-i18n-skip>${esc(monthLabel(m, true))}</span></div>
+    ${tabs}
+    <div class="rep-cgrid">${week}${lead}${cells.join("")}</div>
+    <div class="rep-cal-tools">
+      ${monthDays.length ? `<button type="button" class="btn2" data-rep-pick="month">${esc(T(allMonth ? "Desmarcar o mês" : "✔ Marcar o mês"))}</button>` : ""}
+      ${(d.calendar || []).length ? `<button type="button" class="btn2" data-rep-pick="all">${esc(T("Marcar todos os dias"))}</button>` : ""}
+      ${R.sel.size ? `<button type="button" class="btn2" data-rep-pick="none">✕ ${esc(T("Limpar"))}</button>` : ""}</div>
+    <div class="rep-cal-info" aria-live="polite" data-i18n-skip>${esc(info)}</div>
+    <div class="hint">${esc(T(d.kind === "drops" ? "💎 dia com drops · o valor é o loot do dia." : "🧍 solo · 👥 party · 👑 boss · o valor é o líquido do dia."))}</div></div>`;
+}
+function shareBar() {
+  const what = R.sel.size ? daysMarked(R.sel.size) : R.month ? monthLabel(R.month, true) : T("o período todo");
+  return `<div class="card rep-share" id="repShare"><div class="row"><b>📤 ${T("Compartilhar")}</b><span class="muted" data-i18n-skip>${esc(what)}</span></div>
+    <div class="rep-share-btns">
+      <button type="button" class="btn2" data-rep-share="card">🖼️ ${T("Card")}</button>
+      <button type="button" class="btn2" data-rep-share="xlsx">📊 Excel</button>
+      <button type="button" class="btn2" data-rep-share="text">💬 ${T("Texto")}</button>
+      <button type="button" class="btn2" data-rep-share="jpeg">📷 JPEG</button>
+      <button type="button" class="btn2" data-rep-share="link">🔗 ${T("Link")}</button></div>
+    <div class="row" style="justify-content:flex-end; margin-top:6px"><button type="button" class="link" data-rep-share="mylinks">🔗 ${T("Meus links")}</button></div>
+    <div class="err" id="repMsg" role="status"></div></div>`;
+}
+/** A aba do mês aberto fica à vista na faixa de abas (com 13 meses, no celular ela sairia da tela a cada toque). */
+function showMonthTab(prev) {
+  const tabs = $(".rep-mtabs"), on = tabs && tabs.querySelector("button.on");
+  if (!tabs || !on) return;
+  if (prev != null) tabs.scrollLeft = prev;
+  if (on.offsetLeft < tabs.scrollLeft || on.offsetLeft + on.offsetWidth > tabs.scrollLeft + tabs.clientWidth)
+    tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
+}
+function repaintCalendar() {
+  const prev = ($(".rep-mtabs") || {}).scrollLeft;
+  const c = $("#repCal"); if (c && R.data) c.outerHTML = calendarCard(R.data);
+  const s = $("#repShare"); if (s) s.outerHTML = shareBar();
+  showMonthTab(prev);
+}
+/** Os dias marcados mudaram: o calendário responde na hora e os números chegam logo depois (um pedido só). */
+function selectionChanged() {
+  repaintCalendar();
+  clearTimeout(R.selTimer);
+  R.selTimer = setTimeout(() => loadReportData({ quiet: true }), 450);
+}
+document.addEventListener("click", (e) => {
+  const cm = e.target.closest("[data-rep-cm]");
+  if (cm) { R.calMonth = cm.dataset.repCm; repaintCalendar(); return; }
+  const cd = e.target.closest("[data-rep-cd]");
+  if (cd && !cd.disabled) { const day = cd.dataset.repCd; if (R.sel.has(day)) R.sel.delete(day); else if (R.sel.size < R_PICK_MAX) R.sel.add(day); selectionChanged(); return; }
+  const pk = e.target.closest("[data-rep-pick]");
+  if (pk && R.data) {
+    const d = R.data, inRange = (d.calendar || []).filter((r) => calIn(d, r.day)).map((r) => r.day);
+    if (pk.dataset.repPick === "none") R.sel.clear();
+    else if (pk.dataset.repPick === "all") inRange.slice(-R_PICK_MAX).forEach((x) => R.sel.add(x));  // os mais recentes
+    else {
+      const month = inRange.filter((x) => x.startsWith(R.calMonth));
+      const all = month.every((x) => R.sel.has(x));
+      month.forEach((x) => (all ? R.sel.delete(x) : R.sel.add(x)));
+    }
+    selectionChanged();
+  }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "repMonth") return;
+  R.month = e.target.value; R.sel.clear(); R.calMonth = R.month || "";
+  loadReportData();
+});
+
+/* ---------- 0.37.0: imagem do calendário (JPEG) ---------- */
+function drawCalendarImage(d) {
+  const rows = calRows(d), picked = R.sel.size ? R.sel : null;
+  let months = picked ? [...new Set([...picked].map((x) => x.slice(0, 7)))].sort() : calMonths(d).filter((m) => (d.calendar || []).some((r) => r.day.startsWith(m)));
+  if (!months.length) months = [R.calMonth || d.to.slice(0, 7)];
+  months = months.slice(-12);
+  const cols = months.length === 1 ? 1 : months.length <= 4 ? 2 : 3, W = 1080, pad = 48, gap = 28;
+  const mw = (W - pad * 2 - gap * (cols - 1)) / cols, cw = mw / 7, ch = cols === 1 ? 118 : cols === 2 ? 72 : 52;
+  const mh = 46 + 26 + ch * 6, rowsN = Math.ceil(months.length / cols), top = 300, H = top + rowsN * (mh + gap) + 90;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), F = "'Segoe UI', system-ui, sans-serif", hero = reportHero(d);
+  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#0d1020"); bg.addColorStop(1, "#1b1740"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = R_COL.gold; g.font = `800 44px ${F}`; g.fillText("4RT3MI5", pad, 90);
+  g.fillStyle = "#c9cde0"; g.font = `500 28px ${F}`; g.textAlign = "right"; g.fillText(`${hero.icon} ${hero.kind}`, W - pad, 90); g.textAlign = "left";
+  g.fillStyle = "#fff"; g.font = `800 46px ${F}`; g.fillText(`📅 ${T("Calendário")} · ${S.nick}`.slice(0, 48), pad, 165);
+  g.fillStyle = "#9aa0bd"; g.font = `500 28px ${F}`; g.fillText(rScope(d).slice(0, 70), pad, 210);
+  g.fillStyle = hero.big < 0 ? R_COL.neg : R_COL.gold; g.font = `800 52px ${F}`; g.fillText(`${hero.label}: ${rSigned(hero.big)}`.slice(0, 44), pad, 272);
+  const wd = [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(Date.UTC(2024, 0, 7 + i)).toLocaleDateString(I18N.lang, { weekday: "narrow", timeZone: "UTC" }));
+  months.forEach((m, idx) => {
+    const x0 = pad + (idx % cols) * (mw + gap), y0 = top + Math.floor(idx / cols) * (mh + gap);
+    g.fillStyle = "rgba(255,255,255,.05)"; g.beginPath(); g.roundRect(x0 - 10, y0 - 6, mw + 20, mh + 12, 18); g.fill();
+    g.fillStyle = "#fff"; g.font = `700 ${cols === 3 ? 24 : 30}px ${F}`; g.fillText(monthLabel(m, true), x0 + 4, y0 + 34);
+    g.fillStyle = "#7d8396"; g.font = `600 ${cols === 3 ? 16 : 20}px ${F}`; g.textAlign = "center";
+    wd.forEach((w, i) => g.fillText(w, x0 + cw * i + cw / 2, y0 + 64));
+    const first = calDate(`${m}-01`), lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+    for (let n = 1; n <= lastDay; n++) {
+      const pos = first.getUTCDay() + n - 1, cx = x0 + (pos % 7) * cw, cy = y0 + 76 + Math.floor(pos / 7) * ch;
+      const day = `${m}-${String(n).padStart(2, "0")}`, row = rows.get(day), on = row && (!picked || picked.has(day));
+      const v = row ? calValue(d, row) : 0;
+      g.fillStyle = on ? (v < 0 ? "rgba(255,107,107,.28)" : "rgba(61,220,151,.22)") : "rgba(255,255,255,.04)";
+      g.beginPath(); g.roundRect(cx + 2, cy + 2, cw - 4, ch - 4, 8); g.fill();
+      if (on) { g.strokeStyle = R_COL.gold; g.lineWidth = 2; g.stroke(); }
+      g.fillStyle = on ? "#fff" : "#5d6378"; g.font = `600 ${cols === 3 ? 14 : 18}px ${F}`; g.textAlign = "left";
+      g.fillText(String(n), cx + 8, cy + (cols === 3 ? 18 : 24));
+      if (on && ch >= 60) {
+        g.textAlign = "center"; g.fillStyle = v < 0 ? R_COL.neg : R_COL.pos;
+        let fs = cols === 1 ? 26 : 18;  // o valor sempre cabe no dia
+        do { g.font = `800 ${fs}px ${F}`; fs--; } while (g.measureText(calShort(v)).width > cw - 10 && fs > 9);
+        g.fillText(calShort(v), cx + cw / 2, cy + ch - (cols === 1 ? 22 : 12));
+      }
+    }
+    g.textAlign = "left";
+  });
+  g.fillStyle = "#7d8396"; g.font = `500 26px ${F}`; g.textAlign = "center"; g.fillText("artemishunt.com.br", W / 2, H - 36); g.textAlign = "left";
+  return c;
+}
+
+/* ---------- 0.37.0: janela de imagem (card ou JPEG): Compartilhar, Copiar e Baixar ----------
+   Copiar: a imagem entra na área de transferência como promessa, ainda dentro do toque — o iPhone e parte dos Android
+   só deixam copiar assim (antes a imagem era feita primeiro e a cópia falhava com "Não deu certo"). */
+function shareImage(canvas, fname, type = "png") {
+  const mime = type === "jpeg" ? "image/jpeg" : "image/png";
+  const make = (m) => new Promise((res) => canvas.toBlob(res, m, 0.92));
+  const blobP = make(mime), pngP = mime === "image/png" ? blobP : make("image/png");
+  openModal(`<h3>${type === "jpeg" ? "📷" : "🖼️"} ${esc(T(type === "jpeg" ? "Imagem do calendário" : "Card do relatório"))}</h3>
+    <div class="rep-img-prev"><img id="shImg" alt="${esc(T("Prévia"))}"></div>
+    <div class="actions" id="shActs"></div><div class="hint" id="shMsg" role="status"></div>`);
+  $("#modalBox").classList.add("box-wide");
+  blobP.then((b) => { const img = $("#shImg"); if (b && img) img.src = URL.createObjectURL(b); });
+  const probe = new File([new Blob([""], { type: mime })], fname, { type: mime });
+  const acts = [];
+  if (navigator.canShare && navigator.canShare({ files: [probe] })) acts.push(`<button class="btn" type="button" data-sh="share">${esc(T("Compartilhar"))}</button>`);
+  if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) acts.push(`<button class="btn2" type="button" data-sh="copy">${esc(T("Copiar imagem"))}</button>`);
+  acts.push(`<button class="btn2" type="button" data-sh="save">${esc(T(type === "jpeg" ? "Baixar JPEG" : "Baixar PNG"))}</button>`, `<button class="btn2" type="button" data-close-modal>${esc(T("Fechar"))}</button>`);
+  $("#shActs").innerHTML = acts.join("");
+  $("#shActs").onclick = (e) => {
+    const b = e.target.closest("[data-sh]"), msg = $("#shMsg");
+    if (!b || !msg) return;
+    const ok = (t) => { msg.textContent = t; };
+    if (b.dataset.sh === "copy") {
+      navigator.clipboard.write([new ClipboardItem({ "image/png": pngP.then((x) => { if (!x) throw new Error("png"); return x; }) })])
+        .then(() => ok(T("Imagem copiada. Cole no Discord ou no WhatsApp.")))
+        .catch(() => ok(T("Este navegador não deixou copiar a imagem. Use Compartilhar ou Baixar.")));
+      return;
+    }
+    blobP.then(async (blob) => {
+      if (!blob) throw new Error("toBlob");
+      const file = new File([blob], fname, { type: mime });
+      if (b.dataset.sh === "share") await navigator.share({ files: [file], title: "4rt3mi5" });
+      else {
+        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: fname });
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        ok(T("Imagem salva na pasta de downloads."));
+      }
+    }).catch((err) => { if (!err || err.name !== "AbortError") ok(T("Não deu certo por aqui. Tente outra opção.")); });
+  };
+}
+const repFile = (what, ext) => `4rt3mi5-${R.kind}-${what}-${R.sel.size ? `${R.sel.size}dias` : R.month || `${R.days}d`}.${ext}`;
+function openReportText() {
+  const wa = reportText(R.data, "wa"), dc = reportText(R.data, "discord");
+  openModal(`<h3>💬 ${esc(T("Texto para WhatsApp e Discord"))}</h3>
+    <textarea id="repTextPrev" readonly spellcheck="false" style="min-height:220px" data-i18n-skip>${esc(wa)}</textarea>
+    <div class="actions"><button class="btn" type="button" data-copy="${esc(wa)}">📋 ${esc(T("Copiar para WhatsApp"))}</button>
+      <button class="btn2" type="button" data-copy="${esc(dc)}">📋 ${esc(T("Copiar para Discord"))}</button>
+      <button class="btn2" type="button" data-close-modal>${esc(T("Fechar"))}</button></div>
+    <div class="hint">${esc(T("No WhatsApp o negrito usa *assim*; no Discord, **assim**."))}</div>`);
+}
+async function reportLinksHtml() {
+  let list = [];
+  try { list = (await api("GET", "/api/report-links")).links; } catch { return ""; }
+  if (!list.length) return `<p class="muted">${esc(T("Você ainda não criou nenhum link."))}</p>`;
+  return list.map((l) => `<div class="row rep-link-row" data-i18n-skip><span>${esc(l.name)} · ${esc(T(R_KINDS.find((k) => k[0] === l.kind)?.[2] || l.kind))}
+      <small class="muted">${l.days ? esc(daysMarked(l.days)) : esc(`${l.from ? brData(l.from) : "…"} → ${brData(l.to)}`)}</small></span>
+    <span><button class="copy" type="button" data-copy="${esc(location.origin + "/r/" + l.token)}">${esc(T("Copiar"))}</button>
+      <button class="danger-link" type="button" data-rep-unlink="${esc(l.token)}">${esc(T("Apagar"))}</button></span></div>`).join("");
+}
+async function openReportLink(btn) {
+  btn.disabled = true;
+  const msg = $("#repMsg");
+  try {
+    const r = await api("POST", `/api/reports/${encodeURIComponent(S.nick)}/link`, { kind: R.kind, days: R.days, place: rPlace(), month: R.month, dates: [...R.sel].sort() });
+    const url = location.origin + r.path;
+    openModal(`<h3>🔗 ${esc(T("Link do relatório"))}</h3>
+      <p class="muted">${esc(T("Quem abrir o link vê o resumo destes dias, sem precisar de conta. Ele fica no ar até você apagar."))}</p>
+      <input type="text" readonly value="${esc(url)}" data-i18n-skip>
+      <div class="actions"><button class="btn" type="button" data-copy="${esc(url)}">📋 ${esc(T("Copiar link"))}</button>
+        <a class="btn2" href="${esc(r.path)}" target="_blank" rel="noopener">${esc(T("Abrir"))}</a>
+        <button class="btn2" type="button" data-close-modal>${esc(T("Fechar"))}</button></div>
+      <h2>🔗 ${esc(T("Meus links"))}</h2><div id="repLinks">${esc(T("Carregando…"))}</div>`);
+    const box = $("#repLinks"); if (box) box.innerHTML = await reportLinksHtml();
+  } catch (ex) { if (ex.status !== 401 && msg) msg.innerHTML = `${esc(ex.message)}${ex.hint ? `<div class="hint">${esc(ex.hint)}</div>` : ""}`; }
+  finally { btn.disabled = false; }
+}
+document.addEventListener("click", async (e) => {
+  const un = e.target.closest("[data-rep-unlink]");
+  if (un) {
+    if (!confirm(T("Apagar este link? Quem tiver o endereço não vai mais conseguir abrir."))) return;
+    un.disabled = true;
+    try { await api("DELETE", `/api/report-links/${encodeURIComponent(un.dataset.repUnlink)}`); const box = $("#repLinks"); if (box) box.innerHTML = await reportLinksHtml(); }
+    catch (ex) { un.disabled = false; if (ex.status !== 401) alert(ex.message); }
+    return;
+  }
+  const sh = e.target.closest("[data-rep-share]");
+  if (!sh || !R.data) return;
+  const msg = (t, ok) => { const m = $("#repMsg"); if (m) { m.textContent = t; m.style.color = ok ? "var(--ok, #3ddc97)" : ""; } };
+  msg("");
+  const act = sh.dataset.repShare;
+  if (R.data.empty && act !== "link" && act !== "mylinks") { msg(T("Não há nada nesses dias para compartilhar."), false); return; }
+  if (act === "mylinks") {
+    openModal(`<h3>🔗 ${esc(T("Meus links"))}</h3><div id="repLinks">${esc(T("Carregando…"))}</div>
+      <div class="actions"><button class="btn2" type="button" data-close-modal>${esc(T("Fechar"))}</button></div>`);
+    const box = $("#repLinks"); if (box) box.innerHTML = await reportLinksHtml();
+    return;
+  }
+  try {
+    if (act === "card") return shareImage(drawReportCard(R.data, null), repFile("resumo", "png"));
+    if (act === "jpeg") return shareImage(drawCalendarImage(R.data), repFile("calendario", "jpg"), "jpeg");
+  } catch { msg(T("Não consegui gerar o card."), false); return; }
+  if (act === "text") return openReportText();
+  if (act === "link") return openReportLink(sh);
+  if (act === "xlsx") {
+    sh.disabled = true;
+    try { await downloadXlsx(R_SECS[R.kind], R.days, rPlace()); msg(T("Planilha baixada."), true); }
+    catch (ex) { msg(ex.message || T("Sem conexão. Tente de novo quando voltar."), false); }
+    finally { sh.disabled = false; }
+  }
+});
 
 /* ---------- 0.33.2: períodos (botões, comparação e panorama) ---------- */
-function periodChips(periods) {
-  return R_PERIODS.map((n) => {
-    const row = periods && periods.find((x) => x.days === n);
-    const label = n ? tf("{0} dias", n) : T("Tudo");
-    return `<button type="button" data-rep-days="${n}" aria-pressed="${n === R.days}" class="${n === R.days ? "on" : ""}${row && !row.n ? " none" : ""}"
-      aria-label="${esc(row ? `${label}: ${tf("{0} registros", fmt(row.n))}` : label)}"><b data-i18n-skip>${esc(rShort(n))}</b><small data-i18n-skip>${row ? fmt(row.n) : "·"}</small></button>`;
-  }).join("");
-}
-function paintChips(periods) { const c = $("#repChips"); if (c) c.innerHTML = periodChips(periods); }
 
 /** Variação contra o período anterior. Sem base positiva não há porcentagem: mostra a diferença. */
 function rDelta(now, before, show) {
@@ -5964,6 +6227,7 @@ function rDelta(now, before, show) {
   return { cls: diff > 0 ? "up" : "down", text: `${diff > 0 ? "▲" : "▼"} ${text}` };
 }
 function compareBlock(d) {
+  if (d.month || d.selection) return "";  // a comparação vale para os períodos (30, 90…), não para um mês ou dias soltos
   const cur = (d.periods || []).find((x) => x.days === d.days), prev = cur && cur.prev;
   if (!prev) return "";
   const range = `${brData(prev.from)} → ${brData(prev.to)}`;
@@ -6136,31 +6400,29 @@ function paintReport() {
   if (!body || !d) return;
   const hero = reportHero(d);
   if (d.empty) {
-    body.innerHTML = `<div class="card"><b>${hero.icon} ${esc(tf("Nada em {0} neste período.", hero.kind))}</b>
+    body.innerHTML = `${calendarCard(d)}<div class="card"><b>${hero.icon} ${esc(tf("Nada em {0} neste período.", hero.kind))}</b>
       <p class="muted">${T("Quando você enviar sessões, lootsplits ou bosses, o relatório aparece aqui, com gráficos e cards para compartilhar.")}</p></div>${panoramaCard(d)}`;
     return;
   }
   const specs = reportSpecs(d);
   R.specs = specs;
   const hl = highlightLines(d);
-  body.innerHTML = `<div class="rep-hero"><div class="rep-hero-top"><span class="rep-badge">${hero.icon} ${esc(hero.kind)}</span><span class="muted" data-i18n-skip>${esc(S.nick)} · ${esc(rScope(d))}</span></div>
+  // 0.37.0: primeiro o calendário (marcar os dias) e o compartilhar; depois os números dos dias marcados
+  const tabsAt = ($(".rep-mtabs") || {}).scrollLeft;
+  body.innerHTML = `${calendarCard(d)}${shareBar()}<div class="rep-hero"><div class="rep-hero-top"><span class="rep-badge">${hero.icon} ${esc(hero.kind)}</span><span class="muted" data-i18n-skip>${esc(S.nick)} · ${esc(rScope(d))}</span></div>
       <div class="muted">${esc(hero.label)}</div>
       <div class="rep-big ${hero.big < 0 ? "neg" : "gold"}" data-i18n-skip>${rSigned(hero.big)}</div>
       <div class="muted" data-i18n-skip>${esc(hero.sub)}</div>
-      ${compareBlock(d)}
-      <div class="rep-actions"><button class="btn2" data-rep-copy="wa" type="button">📋 WhatsApp</button><button class="btn2" data-rep-copy="discord" type="button">📋 Discord</button>
-        <button class="btn2" data-rep-card="hero" type="button">🖼️ ${T("Card do resumo")}</button><button class="btn2" data-rep-xlsx type="button">📥 Excel</button></div>
-      <div class="err" id="repMsg" role="status"></div></div>
+      ${compareBlock(d)}</div>
     <div class="stats rep-kpis">${reportKpis(d).map(([k, v, c]) => `<div class="stat"><span class="muted">${esc(k)}</span><b class="${c || ""}" data-i18n-skip>${esc(v)}</b></div>`).join("")}</div>
     ${d.kind !== "drops" && d.totals.xp_n && d.totals.xp_n < d.totals.n ? `<div class="hint">${esc(tf("XP por hora calculado só com as {0} de {1} sessões que têm Hunt Analyser.", fmt(d.totals.xp_n), fmt(d.totals.n)))}</div>` : ""}
-    ${panoramaCard(d)}
-    ${calendarCard(d)}
+    ${d.month || d.selection ? "" : panoramaCard(d)}
     ${d.kind === "drops" ? "" : gearCardHtml(d)}
     ${hl.length ? `<div class="card"><b>🏅 ${T("Destaques do período")}</b>${hl.map((h) => `<div class="row rep-hl-row"><span>${h.ic} ${esc(T(h.label))}</span><b data-i18n-skip>${esc(h.text)}</b></div>`).join("")}</div>` : ""}
     <h2>${T("Gráficos")}</h2>${specs.map(chartCard).join("") || `<p class="muted">${T("Sem dados suficientes para gráficos.")}</p>`}
     ${reportTables(d)}
     ${["party", "all", "hunts"].includes(d.kind) ? partyReportCard() : ""}${exportCard()}`;
-  scrollCalendar();
+  showMonthTab(tabsAt);
 }
 function reportTables(d) {
   let html = "";
@@ -6189,7 +6451,7 @@ function reportTables(d) {
 /* texto para WhatsApp (*negrito*) e Discord (**negrito**) */
 function reportText(d, mode) {
   const b = (s) => (mode === "discord" ? `**${s}**` : `*${s}*`), t = d.totals, hero = reportHero(d), L = [];
-  L.push(b(`📑 ${T("Relatório")} ${hero.kind} · ${S.nick}`), `${rScope(d)} (${T(rPeriod())})`, "");
+  L.push(b(`📑 ${T("Relatório")} ${hero.kind} · ${S.nick}`), d.month || d.selection ? rScope(d) : `${rScope(d)} (${T(rPeriod())})`, "");
   if (d.kind === "drops") {
     L.push(`${b(T("Valor total dos drops"))}: ${gpx(hero.big)}`, `📦 ${tf("{0} itens · {1} tipos · {2} raros", fmt(t.items), fmt(t.unique), fmt(t.rare))}`);
     d.items.slice(0, 5).forEach((i, n) => L.push(`${n + 1}. ${i.name} · ${fmt(i.count)}x · ${gpx(i.value)}`));
@@ -6272,19 +6534,8 @@ function canvasDonut(g, spec, box, F) {
     g.fillText(`${rFmt(r.v, spec.unit)} · ${Math.round((r.v / tot) * 100)}%`, x + 54, y + 36);
   });
 }
-async function shareCanvas(c, fname) {
-  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-  if (!blob) throw new Error("png");
-  const file = new File([blob], fname, { type: "image/png" });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: "4rt3mi5" }); return "shared"; } catch (e) { if (e && e.name === "AbortError") return "cancel"; }
-  }
-  const url = URL.createObjectURL(blob), a = document.createElement("a");
-  a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-  return "saved";
-}
 async function downloadXlsx(secs, days, place = "") {
-  const res = await timedFetch(S.api + `/api/export/${encodeURIComponent(S.nick)}?sections=${secs.join(",")}&lang=${encodeURIComponent(I18N.lang)}&days=${days}&place=${encodeURIComponent(place)}&tab=${R.kind}`, { headers: authHeaders() }, 60000);
+  const res = await timedFetch(S.api + `/api/export/${encodeURIComponent(S.nick)}?sections=${secs.join(",")}&lang=${encodeURIComponent(I18N.lang)}&days=${days}&place=${encodeURIComponent(place)}&tab=${R.kind}&month=${R.month}&dates=${[...R.sel].sort().join(",")}`, { headers: authHeaders() }, 60000);
   if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error((d.detail && d.detail.message) || d.detail || `Erro ${res.status}`); }
   const url = URL.createObjectURL(await res.blob()), a = document.createElement("a");
   a.href = url; a.download = `${S.nick.replace(/[^A-Za-z0-9_-]+/g, "_")}-${R.kind}-${new Date().toISOString().slice(0, 10)}.xlsx`;
@@ -6292,18 +6543,10 @@ async function downloadXlsx(secs, days, place = "") {
 }
 document.addEventListener("click", async (e) => {
   const msg = (t, ok) => { const m = $("#repMsg"); if (m) { m.textContent = t; m.style.color = ok ? "var(--ok, #3ddc97)" : ""; } };
-  const cp = e.target.closest("[data-rep-copy]");
-  if (cp && R.data) { const ok = await copyText(reportText(R.data, cp.dataset.repCopy)); msg(ok ? T("Copiado! Cole no WhatsApp ou no Discord.") : T("Não consegui copiar."), ok); return; }
-  const cd = e.target.closest("[data-rep-card]");
+  const cd = e.target.closest("[data-rep-card]");  // 0.37.0: o card de cada gráfico abre a janela com Compartilhar, Copiar e Baixar
   if (cd && R.data) {
     const spec = cd.dataset.repCard === "hero" ? null : (R.specs || []).find((s) => s.id === cd.dataset.repCard);
-    try { const r = await shareCanvas(drawReportCard(R.data, spec), `4rt3mi5-${R.kind}-${cd.dataset.repCard}.png`); if (r === "saved") msg(T("Card salvo como imagem."), true); }
-    catch { msg(T("Não consegui gerar o card."), false); }
-    return;
-  }
-  if (e.target.closest("[data-rep-xlsx]")) {
-    const b = e.target.closest("[data-rep-xlsx]"); b.disabled = true;
-    try { await downloadXlsx(R_SECS[R.kind], R.days, rPlace()); msg(T("Planilha baixada."), true); } catch (ex) { msg(ex.message || T("Sem conexão. Tente de novo quando voltar."), false); } finally { b.disabled = false; }
+    try { shareImage(drawReportCard(R.data, spec), repFile(cd.dataset.repCard, "png")); } catch { msg(T("Não consegui gerar o card."), false); }
   }
 });
 
@@ -8047,6 +8290,13 @@ async function openShare(id) {
     if (!b) return;
     const msg = $("#shareMsg"), c = $("#shareCanvas");
     if (!c || b.disabled) return;
+    if (b.dataset.shareAct === "copy") {  // 0.37.0: copia dentro do toque (a imagem entra como promessa): no iPhone falhava
+      const ready = CS.blob && CS.blobSeq === CS.paintSeq ? Promise.resolve(CS.blob) : (clearTimeout(CS.blobTimer), cardBlobFor(CS.paintSeq));
+      navigator.clipboard.write([new ClipboardItem({ "image/png": ready.then((x) => { if (!x) throw new Error("toBlob"); return x; }) })])
+        .then(() => { if (msg) msg.textContent = T("Imagem copiada. Cole no Discord ou no WhatsApp."); })
+        .catch(() => { if (msg) msg.textContent = T("Este navegador não deixou copiar a imagem. Use Compartilhar ou Baixar."); });
+      return;
+    }
     b.disabled = true;
     const open = CS.seq;  // se o card for fechado enquanto a imagem é feita, não compartilha
     try {
@@ -8062,7 +8312,6 @@ async function openShare(id) {
       if (!blob) throw new Error("toBlob");
       const file = new File([blob], name, { type: "image/png" });
       if (b.dataset.shareAct === "share") await navigator.share({ files: [file], title: "4rt3mi5" });
-      if (b.dataset.shareAct === "copy") { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); msg.textContent = T("Imagem copiada. Cole no Discord ou no WhatsApp."); }
       if (b.dataset.shareAct === "save") {
         const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: file.name });
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);

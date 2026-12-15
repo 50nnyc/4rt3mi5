@@ -867,6 +867,11 @@ class Store:
         # 0.32.2: efeito de fábrica do item (elementos) e valor da Tibia Coin de cada personagem
         self._conn.execute("""CREATE TABLE IF NOT EXISTS char_prefs (
             name_key TEXT PRIMARY KEY, tc_gold INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)""")
+        # 0.37.0: link público de um relatório (uma foto dos dias escolhidos; vale até o dono apagar)
+        self._conn.execute("""CREATE TABLE IF NOT EXISTS report_links (
+            token TEXT PRIMARY KEY, owner_key TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL,
+            payload_json TEXT NOT NULL, created_at TEXT NOT NULL)""")
+        self._conn.execute("CREATE INDEX IF NOT EXISTS ix_report_links_owner ON report_links(owner_key)")
         self._conn.executescript("""
         -- 0.32.0: imbuements e gastos invisíveis (Player Hardcore)
         CREATE TABLE IF NOT EXISTS gear_items (
@@ -1007,6 +1012,8 @@ class Store:
             cur = self._conn.execute("DELETE FROM access_keys WHERE expires_at <= ? AND lifetime = 0 AND key NOT IN "
                                      "(SELECT access_key FROM accounts WHERE access_key IS NOT NULL)", (now,))
             self._conn.execute("DELETE FROM verifications WHERE expires_at <= ?", (now,))
+            # 0.37.0: link de relatório de uma chave que não existe mais sai do ar junto com ela
+            self._conn.execute("DELETE FROM report_links WHERE owner_key NOT IN (SELECT key FROM access_keys)")
             self._conn.commit()
             return cur.rowcount
 
@@ -1363,6 +1370,8 @@ class Store:
         with self._lock:
             self._conn.execute("UPDATE accounts SET access_key = ?, store_claimed = store_claimed OR ? WHERE id = ?",
                                (key, int(store_claim), account_id))
+            if acc["access_key"] and acc["access_key"] != key:  # 0.37.0: os links de relatório seguem a conta
+                self._conn.execute("UPDATE report_links SET owner_key = ? WHERE owner_key = ?", (key, acc["access_key"]))
             self._conn.commit()
         return True
 
@@ -1617,6 +1626,40 @@ class Store:
                                    "VALUES (?, ?, ?, ?, ?, ?)", (token, hunt_id, by_key, _iso(now), exp, kind))
             self._conn.commit()
         return {"token": token, "expires_at": exp}
+
+    # ------------------------------------------------------------------ 0.37.0: link público do relatório
+    def report_link_create(self, owner_key: str, name: str, kind: str, payload: dict) -> str:
+        import secrets
+        token = secrets.token_urlsafe(12)
+        with self._lock:
+            self._conn.execute("INSERT INTO report_links (token, owner_key, name, kind, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                               (token, owner_key, name, kind, json.dumps(payload, ensure_ascii=False), _iso(utcnow())))
+            self._conn.commit()
+        return token
+
+    def report_link(self, token: str) -> dict | None:
+        row = self._conn.execute("SELECT * FROM report_links WHERE token = ?", (token,)).fetchone()
+        if row is None:
+            return None
+        out = dict(row)
+        out["payload"] = json.loads(out.pop("payload_json"))
+        return out
+
+    def report_links_for(self, owner_key: str) -> list[dict]:
+        rows = self._conn.execute("SELECT token, name, kind, payload_json, created_at FROM report_links WHERE owner_key = ? "
+                                  "ORDER BY created_at DESC", (owner_key,)).fetchall()
+        out = []
+        for r in rows:
+            p = json.loads(r["payload_json"])
+            out.append({"token": r["token"], "name": r["name"], "kind": r["kind"], "created_at": r["created_at"],
+                        "from": p.get("from"), "to": p.get("to"), "days": len(p.get("selection") or []) or None})
+        return out
+
+    def report_link_delete(self, token: str, owner_key: str) -> bool:
+        with self._lock:
+            cur = self._conn.execute("DELETE FROM report_links WHERE token = ? AND owner_key = ?", (token, owner_key))
+            self._conn.commit()
+            return cur.rowcount > 0
 
     def split_link_target(self, token: str) -> tuple[str, int] | None:
         """(tipo, número do lootsplit) de um link que ainda vale."""

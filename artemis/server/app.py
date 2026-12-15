@@ -4123,7 +4123,7 @@ def _week_of(day: str) -> str:
     return (d - timedelta(days=d.weekday())).isoformat()
 
 
-def _party_weeks(name: str, weeks: int, since: str = "", only: set | None = None) -> list[dict]:
+def _party_weeks(name: str, weeks: int, since: str = "", only: set | None = None, sel: "DaySel | None" = None) -> list[dict]:
     """Por semana (segunda a domingo): hunts em party, horas, o que coube ao personagem, o custo dos imbuements dele
     (se tiver set) e com quem mais jogou."""
     weeks = max(1, min(weeks, 52))
@@ -4132,7 +4132,7 @@ def _party_weeks(name: str, weeks: int, since: str = "", only: set | None = None
     nk = name_key(name)
     first = since or first  # no Excel vale o período escolhido nos Relatórios
     hunts = [h for h in store.hunts_for_player(name, -1)
-             if str(h["started_at"])[:10] >= first and (only is None or h["id"] in only)]
+             if str(h["started_at"])[:10] >= first and (only is None or h["id"] in only) and (sel is None or sel.ok(h["started_at"]))]
     gear = store.session_gear_for(name, [("hunt", h["id"]) for h in hunts])
     out: dict[str, dict] = {}
     places: dict = {}
@@ -4192,6 +4192,61 @@ def _since(days: int) -> str:
     return "" if not days else (datetime.now(BRT).date() - timedelta(days=days - 1)).isoformat()
 
 
+class DaySel:
+    """0.37.0: os dias de um relatório: um período (de/até) ou os dias marcados no calendário."""
+
+    def __init__(self, since: str = "", until: str = "", dates=None):
+        self.since, self.until = since or "", until or ""
+        self.dates = frozenset(dates) if dates is not None else None
+
+    def ok(self, day) -> bool:
+        d = str(day)[:10]
+        if self.dates is not None:
+            return d in self.dates
+        return (not self.since or d >= self.since) and (not self.until or d <= self.until)
+
+    @property
+    def first(self) -> str:
+        return min(self.dates) if self.dates else self.since
+
+
+def _pick(entries: list[dict], sel: DaySel) -> list[dict]:
+    return [e for e in entries if sel.ok(e["day"])]
+
+
+_MONTH = re.compile(r"20\d\d-(0[1-9]|1[0-2])")
+REPORT_DATES_MAX = 400  # dias marcados de uma vez (12 meses e um pouco)
+
+
+def _month_range(month: str) -> tuple[str, str]:
+    y, m = int(month[:4]), int(month[5:7])
+    end = date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)
+    return date(y, m, 1).isoformat(), end.isoformat()
+
+
+def _report_sel(days: int, month: str, dates: str) -> tuple[DaySel, DaySel]:
+    """(período do calendário, dias que entram nos números). Sem dias marcados, os números são do período todo."""
+    if month:
+        if not _MONTH.fullmatch(month):
+            raise HTTPException(422, "Mês inválido.")
+        rng = DaySel(*_month_range(month))
+    else:  # sem teto: sessão com data de "amanhã" (relógio do jogo em outro fuso) também entra
+        rng = DaySel(_since(days))
+    if not dates:
+        return rng, rng
+    picked = set()
+    for d in dates.split(","):
+        d = d.strip()
+        try:
+            picked.add(date.fromisoformat(d).isoformat())
+        except ValueError:
+            raise HTTPException(422, "Dia inválido na seleção.")
+    picked = {d for d in picked if rng.ok(d)}  # dia fora do período não entra (ex.: a tela virou a meia-noite)
+    if len(picked) > REPORT_DATES_MAX:
+        raise HTTPException(422, f"Escolha no máximo {REPORT_DATES_MAX} dias.")
+    return rng, (DaySel(dates=picked) if picked else rng)
+
+
 def _within(entries: list[dict], since: str, until: str = "") -> list[dict]:
     return [e for e in entries if (not since or e["day"] >= since) and (not until or e["day"] <= until)]
 
@@ -4220,10 +4275,12 @@ def _periods(entries: list[dict]) -> list[dict]:
     return rows
 
 
-def _gear_spend(name: str, since: str, kinds: tuple, refs: set | None = None) -> dict:
+def _gear_spend(name: str, since: str, kinds: tuple, refs: set | None = None, sel: DaySel | None = None) -> dict:
     """Gasto invisível do período por fonte: imbuements, anel e amuleto (cada peça e cada imbuement à parte).
     `kinds`: de onde vêm os usos (solo, hunt = party, boss). "manual" (usei e não informei) vem separado."""
     rows = store.usage_report(name, since or "0000-00-00")
+    if sel is not None:  # 0.37.0: só os dias marcados no calendário
+        rows = [r for r in rows if sel.ok(r["day"])]
     if refs is not None:  # 0.33.2: filtro por hunt: só o uso das sessões daquele local (o informado à mão não tem local)
         rows = [r for r in rows if (r["kind"], r["ref_id"]) in refs]
     meta = store.charge_meta([r["charge_id"] for r in rows if r["charge_id"]])
@@ -4262,7 +4319,10 @@ def _gear_spend(name: str, since: str, kinds: tuple, refs: set | None = None) ->
 def _day_series(entries: list[dict]) -> list[dict]:
     days: dict[str, dict] = {}
     for e in entries:
-        d = days.setdefault(e["day"], {"day": e["day"], "net": 0, "gear": 0, "xp": 0, "seconds": 0, "n": 0})
+        d = days.setdefault(e["day"], {"day": e["day"], "net": 0, "gear": 0, "xp": 0, "seconds": 0, "n": 0,
+                                       "solo": 0, "party": 0, "boss": 0})
+        if e.get("source") in ("solo", "party", "boss"):  # 0.37.0: o que houve no dia, para o calendário
+            d[e["source"]] += 1
         d["net"] += e["net"]
         d["gear"] += e["gear"]
         d["xp"] += e["xp"]
@@ -4438,8 +4498,10 @@ def _boss_not_in_hunts(name: str, entries: list[dict]) -> list[dict]:
     return [e for e in entries if e["content_hash"] not in hashes and e["fingerprint"] not in prints]
 
 
-def _report_hunts(name: str, access: dict, kind: str, days: int, place: str = "") -> dict:
-    since = _since(days)
+def _report_hunts(name: str, access: dict, kind: str, days: int, place: str = "",
+                  rng: DaySel | None = None, sel: DaySel | None = None) -> dict:
+    rng = rng or DaySel(_since(days))
+    sel = sel or rng
     if kind == "solo":
         sessions, prices = _enriched_sessions(name, access, "solo")
         entries = _session_entries(sessions, "")
@@ -4475,8 +4537,10 @@ def _report_hunts(name: str, access: dict, kind: str, days: int, place: str = ""
         entries = [e for e in entries if e.get("place") == place]
         refs = {e["ref"] for e in entries}
     periods = _periods(entries)
-    entries = _within(entries, since)
-    spend = _gear_spend(name, since, spend_kinds, refs)
+    months = sorted({e["day"][:7] for e in entries}, reverse=True)
+    calendar = _day_series(_pick(entries, rng))
+    entries = _pick(entries, sel)
+    spend = _gear_spend(name, sel.first, spend_kinds, refs, sel)
     entries.sort(key=lambda e: e["started_at"])
     series = _day_series(entries)
     totals = _totals_of(entries, spend["total"])
@@ -4486,21 +4550,24 @@ def _report_hunts(name: str, access: dict, kind: str, days: int, place: str = ""
     totals["loot_value"] = sum(e["loot_value"] for e in entries)
     totals["supplies"] = sum(e["supplies"] for e in entries)
     options = [{"place": k, "n": n} for k, n in sorted(counts.items(), key=lambda kv: kv[0].lower())]
-    return {"place": place or None, "place_options": options,
+    return {"place": place or None, "place_options": options, "calendar": calendar, "months": months,
             "periods": periods, "totals": totals, "daily": series, "places": _place_rows(entries)[:10], "items": _top_items(entries, prices),
             "kills": _top_kills(entries), "highlights": _highlights(entries, series), "gear": spend,
             "mates": _mates(entries) if kind != "solo" else [], "rows": [_entry_row(e) for e in reversed(entries)][:200]}
 
 
-def _report_boss(name: str, access: dict, days: int) -> dict:
-    since = _since(days)
+def _report_boss(name: str, access: dict, days: int, rng: DaySel | None = None, sel: DaySel | None = None) -> dict:
+    rng = rng or DaySel(_since(days))
+    sel = sel or rng
     data = bosses_overview(name, access)
-    sess = [s for s in data["sessions"] if not since or str(s["started_at"])[:10] >= since]
+    sess = [s for s in data["sessions"] if sel.ok(s["started_at"])]
     entries = _boss_entries(name, data)
     periods = _periods(entries)
-    entries = _within(entries, since)
+    months = sorted({e["day"][:7] for e in entries}, reverse=True)
+    calendar = _day_series(_pick(entries, rng))
+    entries = _pick(entries, sel)
     entries.sort(key=lambda e: e["started_at"])
-    spend = _gear_spend(name, since, ("boss",))
+    spend = _gear_spend(name, sel.first, ("boss",), None, sel)
     series = _day_series(entries)
     totals = _totals_of(entries, spend["total"])
     totals["loot_value"] = sum(int(s["loot_value"]) for s in sess)
@@ -4519,8 +4586,8 @@ def _report_boss(name: str, access: dict, days: int) -> dict:
         it["name"] = p.get("name") or it["key"]
         it["value"] = it["count"] * (p.get("unit_price") or 0)
     items.sort(key=lambda it: (-it["value"], -it["count"]))
-    rare = [d for d in data["rare_drops"] if not since or str(d["started_at"])[:10] >= since]
-    return {"periods": periods, "totals": totals, "daily": series, "places": [], "items": items[:12], "kills": [], "highlights": _highlights(entries, series),
+    rare = [d for d in data["rare_drops"] if sel.ok(d["started_at"])]
+    return {"periods": periods, "calendar": calendar, "months": months, "totals": totals, "daily": series, "places": [], "items": items[:12], "kills": [], "highlights": _highlights(entries, series),
             "gear": spend, "mates": [], "bosses": sorted(per_boss.values(), key=lambda b: (-b["kills"], b["name"]))[:12],
             "rare": [{"name": d.get("name") or d.get("item"), "boss": d.get("boss"), "value": d.get("value", 0), "day": str(d["started_at"])[:10]}
                      for d in rare][:12],
@@ -4535,25 +4602,26 @@ def _vault_rows(data: dict) -> list[dict]:
     return rows
 
 
-def _report_drops(name: str, access: dict, days: int) -> dict:
-    since = _since(days)
+def _report_drops(name: str, access: dict, days: int, rng: DaySel | None = None, sel: DaySel | None = None) -> dict:
+    rng = rng or DaySel(_since(days))
+    sel = sel or rng
     sessions, prices = _enriched_sessions(name, access, "all")
     every = _session_entries(sessions, "")
-    entries = _within(every, since)
+    entries = _pick(every, sel)
     items = _top_items(entries, prices, 15)
     boss = bosses_overview(name, access)
     periods = _periods([{**e, "net": e["loot_value"], "gear": 0} for e in every]
                        + [{"day": str(b["started_at"])[:10], "net": int(b["loot_value"]), "gear": 0, "xp": int(b["xp"] or 0),
                            "seconds": int(b["duration_seconds"] or 0)} for b in boss["sessions"]])
-    bsess = [s for s in boss["sessions"] if not since or str(s["started_at"])[:10] >= since]
+    bsess = [s for s in boss["sessions"] if sel.ok(s["started_at"])]
     boss_items = _sum_counts((it["key"], it["count"]) for s in bsess for it in s["loot"])
     for it in boss_items:
         p = boss["prices"].get(it["key"]) or {}
         it["name"] = p.get("name") or it["key"]
         it["value"] = it["count"] * (p.get("unit_price") or 0)
     boss_items.sort(key=lambda it: (-it["value"], -it["count"]))
-    rare = [d for d in boss["rare_drops"] if not since or str(d["started_at"])[:10] >= since]
-    vault = [d for d in _vault_rows(boss) if not since or str(d["dropped_on"])[:10] >= since]
+    rare = [d for d in boss["rare_drops"] if sel.ok(d["started_at"])]
+    vault = [d for d in _vault_rows(boss) if sel.ok(d["dropped_on"])]
     by_status = {"stock": {"n": 0, "value": 0}, "sold": {"n": 0, "value": 0}, "used": {"n": 0, "value": 0}}
     for d in vault:
         b = by_status.setdefault(d["status"], {"n": 0, "value": 0})
@@ -4566,13 +4634,28 @@ def _report_drops(name: str, access: dict, days: int) -> dict:
         d = str(s["started_at"])[:10]
         per_day[d] = per_day.get(d, 0) + int(s["loot_value"])
     daily = [{"day": d, "value": v} for d, v in sorted(per_day.items())]
+    # 0.37.0: o calendário mostra o período todo; os números, só os dias marcados
+    cal: dict[str, dict] = {}
+    for e in every:
+        if rng.ok(e["day"]):
+            c = cal.setdefault(e["day"], {"day": e["day"], "value": 0, "n": 0})
+            c["value"] += e["loot_value"]
+            c["n"] += 1
+    for b in boss["sessions"]:
+        d = str(b["started_at"])[:10]
+        if rng.ok(d):
+            c = cal.setdefault(d, {"day": d, "value": 0, "n": 0})
+            c["value"] += int(b["loot_value"])
+            c["n"] += 1
+    months = sorted({e["day"][:7] for e in every} | {str(b["started_at"])[:7] for b in boss["sessions"]}, reverse=True)
     total_items = sum(i["count"] for i in _sum_counts((it["key"], it["count"]) for e in entries for it in e["loot"]))
     return {"periods": periods, "totals": {"items": total_items, "unique": len({it["key"] for e in entries for it in e["loot"]}),
                        "loot_value": sum(e["loot_value"] for e in entries), "boss_value": sum(int(s["loot_value"]) for s in bsess),
                        "rare": len(rare), "rare_value": sum(int(d.get("value", 0)) for d in rare),
                        "vault_stock": by_status["stock"], "vault_sold": by_status["sold"], "vault_used": by_status["used"],
                        "days": len(daily), "n": len(entries) + len(bsess)},
-            "daily": daily, "items": items, "boss_items": boss_items[:12], "kills": [], "places": [],
+            "daily": daily, "calendar": [cal[k] for k in sorted(cal)], "months": months,
+            "items": items, "boss_items": boss_items[:12], "kills": [], "places": [],
             "rare": [{"name": d.get("name") or d.get("item"), "boss": d.get("boss"), "value": d.get("value", 0), "day": str(d["started_at"])[:10]}
                      for d in rare][:15],
             "vault": [{"item": d["item"], "qty": d["qty"], "status": d["status"], "value": d["net"] if d["status"] == "sold" else d["estimate"],
@@ -4581,24 +4664,123 @@ def _report_drops(name: str, access: dict, days: int) -> dict:
                                        "hours": 0, "manual": {"cost": 0, "hours": 0}}, "mates": [], "rows": []}
 
 
-@app.get("/api/reports/{name}")
-def reports(name: str, kind: str = "all", days: int = 30, place: Annotated[str, Query(max_length=120)] = "",
-            access: dict = Depends(require_session)):
-    """📑 Relatório do personagem (party, solo, boss, drops ou tudo) com totais, séries para os gráficos, destaques e o gasto
-    invisível por fonte. Só o dono, só Player Hardcore. Nada é estimado fora dos dados que o jogador enviou."""
-    _report_guard(name, access)
+def _report_body(name: str, access: dict, kind: str, days: int, place: str, month: str, dates: str) -> dict:
     if kind not in REPORT_KINDS:
         raise HTTPException(422, "Relatório inválido.")
     days = days if days in REPORT_DAYS else 30
+    rng, sel = _report_sel(days, month, dates)
     if kind == "boss":
-        body = _report_boss(name, access, days)
+        body = _report_boss(name, access, days, rng, sel)
     elif kind == "drops":
-        body = _report_drops(name, access, days)
+        body = _report_drops(name, access, days, rng, sel)
     else:
-        body = _report_hunts(name, access, kind, days, place)
+        body = _report_hunts(name, access, kind, days, place, rng, sel)
     now = datetime.now(BRT)
-    return {"kind": kind, "days": days, "name": name, "from": _since(days) or None, "to": now.date().isoformat(),
+    last = max([c["day"] for c in body.get("calendar") or []] + [now.date().isoformat()])
+    return {"kind": kind, "days": days, "name": name, "from": rng.since or None, "to": rng.until or last,
+            "month": month or None, "selection": sorted(sel.dates) if sel.dates is not None else None,
             "generated_at": now.isoformat(timespec="seconds"), "empty": not (body["totals"].get("n") or body["totals"].get("items")), **body}
+
+
+@app.get("/api/reports/{name}")
+def reports(name: str, kind: str = "all", days: int = 30, place: Annotated[str, Query(max_length=120)] = "",
+            month: Annotated[str, Query(max_length=7)] = "", dates: Annotated[str, Query(max_length=4500)] = "",
+            access: dict = Depends(require_session)):
+    """📑 Relatório do personagem (party, solo, boss, drops ou tudo) com totais, séries para os gráficos, destaques e o gasto
+    invisível por fonte. Só o dono, só Player Hardcore. Nada é estimado fora dos dados que o jogador enviou.
+    0.37.0: `month` (AAAA-MM) troca o período por um mês; `dates` (dias marcados no calendário, separados por vírgula)
+    faz os números valerem só para esses dias. `calendar` é sempre o período todo; `months`, os meses com dados."""
+    _report_guard(name, access)
+    return _report_body(name, access, kind, days, place, month, dates)
+
+
+# ------------------------------------------------------------------ 0.37.0: link público do relatório
+REPORT_LINKS_MAX = 50
+
+
+class ReportLinkIn(BaseModel):
+    kind: Literal["all", "hunts", "party", "solo", "boss", "drops"] = "all"
+    days: int = 30
+    place: Annotated[str, Field(max_length=120)] = ""
+    month: Annotated[str, Field(max_length=7)] = ""
+    dates: Annotated[list[str], Field(max_length=REPORT_DATES_MAX)] = []
+
+
+def _public_report(r: dict) -> dict:
+    """A foto que o link mostra: totais, calendário dos dias, destaques e listas. Sem nomes de outros jogadores
+    (com quem jogou), sem a lista de sessões e sem nada da conta."""
+    keep_days = set(r["selection"]) if r.get("selection") else None
+    cal = [c for c in r.get("calendar") or [] if keep_days is None or c["day"] in keep_days]
+    t = r["totals"]
+    return {"kind": r["kind"], "name": r["name"], "from": r.get("from"), "to": r.get("to"), "month": r.get("month"),
+            "selection": r.get("selection"), "place": r.get("place"), "generated_at": r["generated_at"],
+            "totals": {k: t.get(k) for k in ("n", "seconds", "net", "net_h", "xp", "xp_h", "solo", "party", "boss", "boss_kills",
+                                             "items", "unique", "rare", "rare_value", "loot_value", "boss_value") if t.get(k) is not None},
+            "calendar": cal, "highlights": r.get("highlights") or [],
+            "places": [{"place": p["place"], "n": p["n"], "net": p["net"], "net_h": p["net_h"]} for p in (r.get("places") or [])[:8]],
+            "items": [{"name": i["name"], "count": i["count"], "value": i["value"]} for i in (r.get("items") or [])[:8]],
+            "bosses": [{"name": b["name"], "kills": b["kills"]} for b in (r.get("bosses") or [])[:8]],
+            "rare": [{"name": x["name"], "boss": x.get("boss"), "value": x["value"], "day": x["day"]} for x in (r.get("rare") or [])[:8]]}
+
+
+@app.post("/api/reports/{name}/link")
+def report_link_create(name: str, body: ReportLinkIn, access: dict = Depends(require_session)):
+    """Cria um link público com uma foto do relatório (o período ou os dias marcados). Vale até o dono apagar."""
+    _report_guard(name, access)
+    if len(store.report_links_for(access["key"])) >= REPORT_LINKS_MAX:
+        raise HTTPException(429, {"message": f"Você já tem {REPORT_LINKS_MAX} links de relatório.",
+                                  "hint": "Apague alguns em 🔗 Meus links antes de criar outro."})
+    r = _report_body(name, access, body.kind, body.days, body.place, body.month, ",".join(body.dates))
+    if r["empty"]:
+        raise HTTPException(422, "Não há nada nesses dias para compartilhar.")
+    token = store.report_link_create(access["key"], name, body.kind, _public_report(r))
+    return {"path": f"/r/{token}", "token": token}
+
+
+@app.get("/api/report-links")
+def report_links(access: dict = Depends(require_session)):
+    return {"links": store.report_links_for(access["key"])}
+
+
+@app.delete("/api/report-links/{token}")
+def report_link_delete(token: str, access: dict = Depends(require_session)):
+    if not store.report_link_delete(token, access["key"]):
+        raise HTTPException(404, "Link não encontrado (talvez já tenha sido apagado).")
+    return {"deleted": token}
+
+
+def _report_by_token(token: str) -> dict | None:
+    return store.report_link(token) if _SPLIT_TOKEN.fullmatch(token) else None
+
+
+@app.get("/api/public/report/{token}")
+def public_report(token: str):
+    row = _report_by_token(token)
+    if row is None:
+        raise HTTPException(404, "Esse link não existe mais (o dono apagou).")
+    return row["payload"]
+
+
+@app.get("/r/{token}", include_in_schema=False)
+def report_page(token: str):
+    """Página do link do relatório: sem conta, sem indexar, com a prévia para Discord/WhatsApp."""
+    import html as _html
+    page = (WEB_DIR / "report.html").read_text(encoding="utf-8")
+    row = _report_by_token(token)
+    if row is not None:
+        p = row["payload"]
+        net = (p.get("totals") or {}).get("net")
+        br = lambda d: f"{d[8:10]}/{d[5:7]}/{d[:4]}" if d else "início"  # noqa: E731
+        desc = f"{p['name']} · " + (f"{len(p['selection'])} dias" if p.get("selection") else f"{br(p.get('from'))} → {br(p.get('to'))}")
+        if net is not None:
+            desc += f" · lucro {net:,} gp".replace(",", ".")
+        page = page.replace("<!--OG-->", f'<meta property="og:title" content="Relatório · 4rt3mi5"><meta property="og:description" content="{_html.escape(desc)}"><meta property="og:type" content="website">')
+    return Response(page, media_type="text/html", headers={"Cache-Control": "no-store"}, status_code=200 if row is not None else 404)
+
+
+@app.get("/report.js", include_in_schema=False)
+def report_script():
+    return FileResponse(WEB_DIR / "report.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # ------------------------------------------------------------------ 0.32.2: valor da Tibia Coin (em gold coins)
@@ -4644,9 +4826,10 @@ def _mins(seconds) -> float:
 
 
 def _export_sheets(name: str, access: dict, sections: list[str], tr: dict | None = None, lang: str = "", days: int = 0,
-                   place: str = "", tab: str = "") -> list[tuple[str, list[str], list[list]]]:
+                   place: str = "", tab: str = "", sel: DaySel | None = None) -> list[tuple[str, list[str], list[list]]]:
     tr = tr or {}
-    since = _since(days)  # 0.33.0: o relatório exporta o mesmo período que mostra (0 = tudo)
+    sel = sel or DaySel(_since(days))  # 0.33.0: o relatório exporta o mesmo período que mostra (0.37.0: ou os dias marcados)
+    since = sel.first
 
     def num(v) -> str:  # número dentro de texto: vírgula decimal, como as células (en/ja usam ponto)
         s = f"{v:g}" if isinstance(v, (int, float)) else str(v)
@@ -4662,8 +4845,7 @@ def _export_sheets(name: str, access: dict, sections: list[str], tr: dict | None
                 if (_place_ref(h.get("place_id"), cache) or {}).get("name") == place}
         sessions = [s for s in sessions if (s.get("place") or {}).get("name") == place]
         refs = {("hunt", i) for i in only} | {("solo", s["id"]) for s in sessions if s["source"] == "solo"}
-    if since:
-        sessions = [s for s in sessions if str(s["started_at"])[:10] >= since]
+    sessions = [s for s in sessions if sel.ok(s["started_at"])]
     for sec in sections:
         if sec == "sessions":
             out.append(("Sessões", ["Data", "Origem", "Hunt", "Duração (min)", "XP", "Raw XP", "Balance (gp)", "Supplies (gp)",
@@ -4708,7 +4890,7 @@ def _export_sheets(name: str, access: dict, sections: list[str], tr: dict | None
         elif sec == "party":
             nk = name_key(name)
             hunts = [h for h in store.hunts_for_player(name, EVERY_HUNT)
-                     if (not since or str(h["started_at"])[:10] >= since) and (only is None or h["id"] in only)]
+                     if sel.ok(h["started_at"]) and (only is None or h["id"] in only)]
             gear = store.session_gear_for(name, [("hunt", h["id"]) for h in hunts])
             places: dict = {}
             rows = []
@@ -4726,7 +4908,7 @@ def _export_sheets(name: str, access: dict, sections: list[str], tr: dict | None
             out.append(("Party por semana", ["Semana (segunda)", "Hunts", "Horas", "Seu rateio (gp)", "Imbuements (gp)",
                                              "Lucro deduzido do gasto invisível (gp)", "Lucro líquido/h (gp)", "Quem mais jogou com você"],
                         [[w["week"], w["hunts"], round(w["seconds"] / 3600, 2), w["profit"], w["gear_cost"], w["deducted"], w["per_hour"],
-                          ", ".join(f"{m['name']} ({m['hunts']})" for m in w["mates"])] for w in reversed(_party_weeks(name, 52, since, only))]))
+                          ", ".join(f"{m['name']} ({m['hunts']})" for m in w["mates"])] for w in reversed(_party_weeks(name, 52, since, only, sel))]))
         elif sec == "xp":
             ch = _xp_charts(name)
             out.append(("XP por dia", ["Dia", "XP ganha"], [[d["day"], d["gain"]] for d in ch["daily"]]))
@@ -4736,15 +4918,15 @@ def _export_sheets(name: str, access: dict, sections: list[str], tr: dict | None
             out.append(("Bosses", ["Data", "Modo", "Duração (min)", "XP", "Balance (gp)", "Supplies (gp)"],
                         [[str(b["started_at"])[:16].replace("T", " "), b["mode"], _mins(b["duration_seconds"]), b["xp"], b["balance"],
                           b["supplies"]] for b in reversed(store.boss_sessions_for(name))
-                         if not since or str(b["started_at"])[:10] >= since]))
+                         if sel.ok(b["started_at"])]))
         elif sec == "boss_party":
             out.append(("Lootsplits de bosses", ["Data", "Jogadores", "Duração (min)", "Lucro por pessoa (gp)", "Seu rateio (gp)",
                                                  "Quem jogou"],
                         [[str(h["started_at"])[:16].replace("T", " "), h.get("players_count"), _mins(h.get("duration_seconds")),
                           h.get("profit_each"), profit_of(h, name), ", ".join(p["name"] for p in h["players"])]
-                         for h in reversed(store.boss_hunts_for(name)) if not since or str(h["started_at"])[:10] >= since]))
+                         for h in reversed(store.boss_hunts_for(name)) if sel.ok(h["started_at"])]))
         elif sec == "gear_spend" and hardcore:
-            sp = _gear_spend(name, since, SPEND_KINDS.get(tab, SPEND_KINDS["all"]), refs)
+            sp = _gear_spend(name, since, SPEND_KINDS.get(tab, SPEND_KINDS["all"]), refs, sel)
             tname = {"imbuement": "Imbuement", "ring": "Anel", "amulet": "Amuleto"}
             out.append(("Gasto invisível", ["Tipo", "Fonte", "Horas", "Custo (gp)", "Parte do total (%)"],
                         [[tr.get(tname[s["type"]], tname[s["type"]]), s["label"], s["hours"], s["cost"], s["share"]] for s in sp["sources"]]
@@ -4755,7 +4937,7 @@ def _export_sheets(name: str, access: dict, sections: list[str], tr: dict | None
             boss = bosses_overview(name, access)
             if sec == "boss_items":
                 its = _sum_counts((it["key"], it["count"]) for s in boss["sessions"]
-                                  if not since or str(s["started_at"])[:10] >= since for it in s["loot"])
+                                  if sel.ok(s["started_at"]) for it in s["loot"])
                 rows = [[(boss["prices"].get(i["key"]) or {}).get("name") or i["key"], i["count"],
                          i["count"] * ((boss["prices"].get(i["key"]) or {}).get("unit_price") or 0)] for i in its]
                 out.append(("Itens de boss", ["Item", "Quantidade", "Valor (gp)"], sorted(rows, key=lambda r: -r[2])))
@@ -4763,11 +4945,11 @@ def _export_sheets(name: str, access: dict, sections: list[str], tr: dict | None
                 out.append(("Cofre de drops", ["Dia do drop", "Item", "Quantidade", "Situação", "Valor (gp)", "Quem dropou"],
                             [[d["dropped_on"], d["item"], d["qty"], {"stock": "Em estoque", "sold": "Vendido", "used": "Usado"}.get(d["status"], d["status"]),
                               d["net"] if d["status"] == "sold" else d["estimate"], d["dropped_by"]]
-                             for d in _vault_rows(boss) if not since or str(d["dropped_on"])[:10] >= since]))
+                             for d in _vault_rows(boss) if sel.ok(d["dropped_on"])]))
             else:
                 out.append(("Drops raros", ["Dia", "Item", "Boss", "Valor (gp)"],
                             [[str(d["started_at"])[:10], d.get("name") or d.get("item"), d.get("boss"), d.get("value", 0)]
-                             for d in boss["rare_drops"] if not since or str(d["started_at"])[:10] >= since]))
+                             for d in boss["rare_drops"] if sel.ok(d["started_at"])]))
         elif sec == "gear_items" and hardcore:
             rows = []
             items = store.gear_list(name)
@@ -4815,15 +4997,19 @@ def _ui_dict(lang: str) -> dict:
 
 @app.get("/api/export/{name}")
 def export_xlsx(name: str, sections: str = "", lang: str = "", days: int = 0,
-                place: Annotated[str, Query(max_length=120)] = "", tab: str = "", access: dict = Depends(require_session)):
+                place: Annotated[str, Query(max_length=120)] = "", tab: str = "",
+                month: Annotated[str, Query(max_length=7)] = "", dates: Annotated[str, Query(max_length=4500)] = "",
+                access: dict = Depends(require_session)):
     """Planilha do Excel com os dados por trás dos gráficos e das listas (só o dono do personagem, só Hardcore).
     `lang`: idioma do site; abas e cabeçalhos saem nele (o que não tiver tradução fica em português).
     `days`: período (os de REPORT_DAYS); 0 = tudo."""
     _report_guard(name, access)
     chosen = [s for s in dict.fromkeys(x.strip() for x in sections.split(",")) if s in EXPORT_SECTIONS] or list(EXPORT_SECTIONS)
     days = days if days in REPORT_DAYS else 0
+    _, sel = _report_sel(days, month, dates)  # 0.37.0: o mesmo mês ou os mesmos dias marcados no calendário
     d = _ui_dict(lang)
-    sheets = [(d.get(n, n), [d.get(h, h) for h in heads], rows) for n, heads, rows in _export_sheets(name, access, chosen, d, lang, days, place, tab)]
+    sheets = [(d.get(n, n), [d.get(h, h) for h in heads], rows)
+              for n, heads, rows in _export_sheets(name, access, chosen, d, lang, days, place, tab, sel)]
     data = xlsx_core.build(sheets)
     fname = re.sub(r"[^A-Za-z0-9_-]+", "_", name) + "-" + datetime.now(BRT).date().isoformat() + ".xlsx"
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
