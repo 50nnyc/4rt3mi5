@@ -696,6 +696,44 @@
   .quick .tx:last-child { border-bottom: 0; }
   .msgbox { white-space: pre-wrap; word-break: break-word; background: var(--card2); border: 1px dashed var(--line); border-radius: 10px;
             padding: 8px 10px; font-size: 14px; margin: 6px 0; }
+  /* 0.38.1: acerto da PT primeiro (quem transfere para quem) */
+  .settle { margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid rgba(242, 201, 76, .45);
+            background: linear-gradient(180deg, rgba(242, 201, 76, .07), transparent 70%); }
+  .settle-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; }
+  .settle-head > b { font-size: 18px; }
+  .settle-status { margin: 6px 0 2px; font-size: 13px; }
+  .settle-payer { margin-top: 10px; padding: 10px; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); }
+  .settle-payer.me { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
+  .settle-payer.done { opacity: .7; }
+  .settle-payer > .row > b { font-size: 16px; }
+  .settle-payer .you { font-size: 11px; font-weight: 700; color: #1a1300; background: var(--gold); border-radius: 999px; padding: 1px 7px; vertical-align: 2px; }
+  .settle-tx { padding: 8px 0 0 10px; margin-top: 8px; border-top: 1px dashed var(--line); }
+  .settle-tx.paid { opacity: .75; }
+  .settle-tx code { word-break: break-all; }
+  .settle-recv { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .settle-chip { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(76, 209, 138, .45); background: rgba(76, 209, 138, .08); }
+  .settle-chip.me { border-color: var(--gold); color: var(--gold2); }
+  .settle-chip.done { opacity: .7; }
+  .settle-msg { margin-top: 8px; }
+  /* 0.38.1: 📎 Complete a sua parte (tudo numa tela só) */
+  .cx { margin-top: 12px; }
+  .cx > summary { cursor: pointer; list-style: none; }
+  .cx > summary::-webkit-details-marker { display: none; }
+  .cx-sec { margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); }
+  .cx-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+  .cx-what { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .cx-what > span { color: var(--text); font-weight: 700; }
+  .cx-sec textarea { margin-top: 8px; min-height: 88px; }
+  .cx-sec select { width: 100%; margin-top: 8px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  .cx-inline input[type=number] { width: 84px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  .cx-done { margin-top: 8px; font-size: 14px; color: var(--pos, #4cd18a); }
+  .cx-save { position: sticky; bottom: 10px; margin-top: 12px; z-index: 2; }
+  .cx-save .btn { width: 100%; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+  body.has-modebar .cx-save { bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }  /* acima da chave Solo/Party e do atalho */
+  .err.ok { color: var(--pos, #4cd18a); }
+  .cx-pause-show { display: inline-flex; align-items: center; gap: 8px; }
+  .ms-acc tr.ms-by td { font-size: 13px; color: var(--muted); }
+  .ms-acc tr.ms-by td:first-child { padding-left: 18px; }
   .nextstep { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .nextstep .btn2 { flex: 1 1 200px; }
   .goldpulse { border-color: var(--gold) !important; color: var(--gold2) !important; animation: goldpulse 1.2s ease-in-out infinite; }

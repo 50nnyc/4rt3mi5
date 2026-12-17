@@ -72,7 +72,9 @@ class FrontTests(unittest.TestCase):
         self.assertNotIn('class="card hi-sub"', self.js)  # não há mais o card solto embaixo
         start = self.js.index("function historyItem(")
         item = self.js[start:self.js.index("\n}\n", start)]
-        self.assertLess(item.index("partyShared(h)"), item.index("transfersBox("))  # o botão de juntar vem antes das listas
+        # 0.38.1: o acerto vem primeiro; juntar o seu Hunt Analyser fica no quadro "Complete a sua parte", logo depois
+        self.assertLess(item.index("settleBoard(h, name)"), item.index("completeBox(h)"))
+        self.assertLess(item.index("completeBox(h)"), item.index("partyShared(h)"))
 
     def test_flow_says_which_hunt_and_boss_input(self):
         self.assertIn("(Flow.direct ? flowHuntLabel() : \"\")", self.js)

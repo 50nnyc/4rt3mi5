@@ -1805,14 +1805,23 @@ def _hunts_out(hunts: list[dict], access: dict, kind: str = "hunt") -> list[dict
         h["in_party"] = in_party
         h["my_gear"] = []  # 0.32.2: o custo dos imbuements dos meus personagens nessa hunt (só aparece para mim)
         if in_party and kind == "hunt" and hid:
+            hp = store.hunt_pause_get("hunt", hid)  # 0.38.1: a pausa da PT (quem informou primeiro)
+            if hp:
+                h["party_pause"] = {"minutes": hp["minutes"], "by": hp["set_by"]}
             for p in raw["players"]:
-                g = store.session_gear_one(p["name"], "hunt", hid) if name_key(p["name"]) in mine else None
-                if g and "my_set" not in h:  # 0.32.6: já passou pela pergunta do set (mesmo "sem set")
+                if name_key(p["name"]) not in mine:
+                    continue
+                g = store.session_gear_one(p["name"], "hunt", hid)
+                # 0.32.6: já passou pela pergunta do set (mesmo "sem set"). 0.38.1: só a pausa, sem set, não conta como set
+                if g and "my_set" not in h and (g["set_id"] or not g["auto"]):
                     h["my_set"] = {"set_id": g["set_id"], "set_name": g["set_name"], "auto": bool(g["auto"])}
-                if g and g["cost"]:
-                    h["my_gear"].append({"name": p["name"], "set_name": g["set_name"], "hours": round(g["hours"], 2),
-                                         "cost": g["cost"], "auto": bool(g["auto"]),
-                                         "pause_minutes": g["pause_minutes"] or 0})  # 0.36.5: card "tempo sem pausa"
+                pause = _effective_pause(p["name"], "hunt", hid, g)  # 0.38.1: a própria ou a da PT, com ou sem set
+                if pause:
+                    h.setdefault("my_pause", {})[p["name"]] = {"minutes": pause, "own": bool(g and g.get("pause_own"))}
+                if (g and g["cost"]) or pause:
+                    h["my_gear"].append({"name": p["name"], "set_name": (g or {}).get("set_name"), "hours": round((g or {}).get("hours") or 0, 2),
+                                         "cost": (g or {}).get("cost") or 0, "auto": bool((g or {}).get("auto")),
+                                         "pause_minutes": pause})  # 0.36.5: card "tempo sem pausa"
         h["inputs"] = [_input_view(i) for i in inputs.get(hid, [])] if in_party else []
         h["member_sessions"] = [_member_view(s, access, raw) for s in members.get(hid, [])] if in_party else []
         auto = {}
@@ -2041,9 +2050,14 @@ def hunt_replacements(hunt_id: int, body: ReplacementsIn, access: dict = Depends
     same = report_core.clean_merged(old, names, blocked) == merged if "merged" in old else not merged
     rules = {"excluded": old.get("excluded") or [], "fixed": old.get("fixed") or {}, "merged": merged}
     store.set_split_rules("hunt", hunt_id, rules, access["key"], keep_paid=same)
+    own_marks = {name_key(t["name_key"]) for t in store.tags_for("hunt", [hunt_id]).get(hunt_id, [])
+                 if t["tag"] == "sub" and t.get("set_by") and t["set_by"] != access["key"] and t.get("played_by")
+                 and store.is_linked(t["set_by"], t["name_key"])}
     for n in names.values():  # a marcação 🔁 acompanha (cofre e formação da PT); a resposta do líder vale sobre o palpite
         if n in merged or n in absent:
             store.set_tag("hunt", hunt_id, n, "sub", True, merged.get(n) or played_for.get(n), access["key"])
+        elif name_key(n) in own_marks:
+            continue  # 0.38.1: o dono do personagem marcou "no lugar do meu main": a resposta do líder não apaga
         else:
             store.set_tag("hunt", hunt_id, n, "nosub", True, None, access["key"])
     # 0.36.7: personagem da minha conta que jogou no lugar do meu main entra sozinho em 🔁 Meus substitutos
@@ -2082,6 +2096,7 @@ class TagIn(BaseModel):
     other: bool | None = None                           # 🤝 jogado por outra pessoa (só o dono do personagem)
     played_by: Name | None = None                       # quem jogou (opcional)
     sub: Literal["auto", "yes", "no"] | None = None     # 🔁 substituto (qualquer um da PT)
+    for_main: bool | None = None                        # 0.38.1: 🔁 o meu personagem jogou no lugar do meu main (que não veio)
 
 
 def _clean_name(name: str | None) -> str | None:
@@ -2111,6 +2126,25 @@ def _set_tags(kind: str, hunt_id: int, body: TagIn, access: dict) -> dict:
             store.set_tag(kind, hunt_id, target, "nosub", False)
         else:
             store.set_tag(kind, hunt_id, target, "sub" if body.sub == "yes" else "nosub", True, None, access["key"])
+    if body.for_main is not None:
+        # 0.38.1: o dono do personagem diz que jogou no lugar do main dele, mesmo quando outra pessoa enviou o lootsplit.
+        # Não muda a divisão (o main não estava na PT): só conta como "no lugar do main" em 🔁 Meus substitutos.
+        if kind != "hunt" or not store.is_linked(access["key"], target):
+            raise HTTPException(403, "Só o dono do personagem marca que jogou no lugar do main dele.")
+        main = store.main_char(access["key"])
+        if not main or name_key(main) == name_key(target):
+            raise HTTPException(422, "Esse personagem é o main da conta.")
+        if name_key(main) in names:
+            raise HTTPException(422, f"{main} está no lootsplit: a substituição fica em 🔁 Substituições, com quem enviou.")
+        if (h.get("rules") or {}).get("merged", {}).get(target):
+            raise HTTPException(422, f"{target} já foi marcado no lugar de alguém do lootsplit.")
+        if body.for_main:
+            store.set_tag(kind, hunt_id, target, "nosub", False)
+            store.set_tag(kind, hunt_id, target, "sub", True, main, access["key"])
+            store.set_my_sub(access["key"], target, True)  # entra sozinho em 🔁 Meus substitutos (como na 0.36.7)
+        else:
+            store.set_tag(kind, hunt_id, target, "sub", False)
+            store.set_tag(kind, hunt_id, target, "nosub", True, None, access["key"])
     return {"hunt": _hunt_payload(kind, hunt_id, access)}
 
 
@@ -2312,12 +2346,17 @@ class MemberRawIn(RawIn):
 
 
 def _change_place(table: str, row_id: int, place_id: int, access: dict) -> dict:
-    """Define o local (grátis) ou troca (no máximo 2 vezes; depois só o administrador)."""
+    """Define o local (grátis) ou troca (no máximo 2 vezes; depois só o administrador).
+    0.38.1: no lootsplit da party, qualquer um que estava na PT define ou altera (quem informar primeiro já vale
+    para todos; ninguém mais precisa informar)."""
     st = store.place_state(table, row_id)
     if st is None:
         raise HTTPException(404, "Não encontrado (talvez tenha sido apagado).")
-    if st["uploader_key"] != access["key"]:
-        raise HTTPException(403, "Só quem enviou pode definir o local da hunt.")
+    in_party = table == "hunts" and any(store.is_linked(access["key"], p["name"])
+                                         for p in (store.hunt(row_id) or {}).get("players", []))
+    if st["uploader_key"] != access["key"] and not in_party:
+        raise HTTPException(403, "Só quem estava na PT pode definir o local da hunt."
+                            if table == "hunts" else "Só quem enviou pode definir o local da hunt.")
     place = store.place(place_id)
     if place is None:
         raise HTTPException(404, "Hunt não encontrada.")
@@ -3269,7 +3308,8 @@ def _enriched_sessions(name: str, access: dict, source: str = "all") -> tuple[li
     for s, ref in zip(sessions, refs):
         g = gear.get(ref)
         pref = store.pref_get(name, s["place_id"]) if g and s.get("place_id") else None  # 0.32.7: set confirmado para essa hunt
-        s["gear"] = {"set_id": g["set_id"], "set_name": g["set_name"], "pause_minutes": g["pause_minutes"],
+        s["gear"] = {"set_id": g["set_id"], "set_name": g["set_name"],
+                     "pause_minutes": _effective_pause(name, ref[0], ref[1], g) if ref[0] == "hunt" else g["pause_minutes"],  # 0.38.1
                      "hours": g["hours"], "cost": g["cost"], "auto": bool(g["auto"]),
                      "pinned": bool(pref and pref["confirmed"] and pref["set_id"] == g["set_id"])} if g else None
         s["gear_cost"] = g["cost"] if g else 0
@@ -4525,8 +4565,8 @@ def _auto_gear_party(hunt_id: int) -> None:
             continue  # o próprio jogador já escolheu (ou tirou) o set
         st = _auto_set(p["name"], h["place_id"])
         if st and (not cur or cur["set_id"] != st["id"] or cur["auto"]):
-            try:
-                _apply_gear(p["name"], "hunt", hunt_id, st["id"], cur["pause_minutes"] if cur else 0, auto=True)
+            try:  # 0.38.1: a pausa que vale para ele (a própria ou a da PT)
+                _apply_gear(p["name"], "hunt", hunt_id, st["id"], _effective_pause(p["name"], "hunt", hunt_id, cur), auto=True)
             except HTTPException:
                 continue
 
@@ -4575,13 +4615,30 @@ def _auto_gear_solo(name: str, session_id: int) -> None:
             pass
 
 
-def _apply_gear(name: str, kind: str, ref_id: int, set_id: int | None, pause: int, auto: bool = False) -> dict:
-    """Debita dos imbuements do set o tempo da hunt (menos a pausa): custo proporcional às 20 horas de cada um."""
+def _effective_pause(name: str, kind: str, ref_id: int, cur: dict | None = None) -> int:
+    """0.38.1: a pausa que vale para o personagem: a que ele mesmo informou; senão, a da PT (quem informou primeiro)."""
+    if cur is None:
+        cur = store.session_gear_one(name, kind, ref_id)
+    if cur and cur.get("pause_own"):
+        return int(cur["pause_minutes"] or 0)
+    hp = store.hunt_pause_get(kind, ref_id) if kind in ("hunt", "boss") else None
+    if hp:
+        return int(hp["minutes"])
+    return int((cur or {}).get("pause_minutes") or 0)
+
+
+def _apply_gear(name: str, kind: str, ref_id: int, set_id: int | None, pause: int, auto: bool = False,
+                pause_own: bool | None = None) -> dict:
+    """Debita dos imbuements do set o tempo da hunt (menos a pausa): custo proporcional às 20 horas de cada um.
+    0.38.1: pause_own=None mantém a marca de antes (pausa própria ou herdada da PT)."""
     seconds, day = _session_seconds(name, kind, ref_id)
+    if pause_own is None:
+        old = store.session_gear_one(name, kind, ref_id)
+        pause_own = bool(old and old.get("pause_own"))
     store.release_session_gear(name, kind, ref_id)
     if not set_id:
         if kind in ("hunt", "solo"):  # 0.32.2: "sem set" escolhido à mão: o automático da party não volta a mexer
-            store.session_gear_save(name, kind, ref_id, None, None, pause, 0, 0, False)
+            store.session_gear_save(name, kind, ref_id, None, None, pause, 0, 0, False, pause_own)
         return {"cost": 0, "hours": 0}
     st = store.set_get(set_id)
     if not st or st["name_key"] != name_key(name):
@@ -4596,7 +4653,7 @@ def _apply_gear(name: str, kind: str, ref_id: int, set_id: int | None, pause: in
             store.usage_add(name, kind, ref_id, c["id"], _charge_label(it, c), hours, cost, day)
             store.charge_add_hours(c["id"], hours)
             total += cost
-    store.session_gear_save(name, kind, ref_id, set_id, st["name"], pause, hours, total, auto)
+    store.session_gear_save(name, kind, ref_id, set_id, st["name"], pause, hours, total, auto, pause_own)
     return {"cost": total, "hours": round(hours, 2)}
 
 
@@ -4604,7 +4661,10 @@ def _apply_gear(name: str, kind: str, ref_id: int, set_id: int | None, pause: in
 def gear_assign(name: str, body: AssignIn, access: dict = Depends(require_session)):
     """Liga um set a uma hunt (solo, party ou boss). O custo aparece só para o jogador, sem mudar o lucro da hunt."""
     _gear_guard(name, access)
-    out = _apply_gear(name, body.kind, body.ref_id, body.set_id, body.pause_minutes)
+    # 0.38.1: a pausa só vira "dele" se ele mudou o número; repetir a da PT continua herdando dela
+    cur = store.session_gear_one(name, body.kind, body.ref_id)
+    own = bool(cur and cur.get("pause_own")) or body.pause_minutes != _effective_pause(name, body.kind, body.ref_id, cur)
+    out = _apply_gear(name, body.kind, body.ref_id, body.set_id, body.pause_minutes, pause_own=own)
     place_id = _place_of(body.kind, body.ref_id)
     if place_id:  # 0.32.6: lembra o set dessa hunt; só vale sozinho depois que o jogador confirma
         if body.set_id:
@@ -4616,14 +4676,58 @@ def gear_assign(name: str, body: AssignIn, access: dict = Depends(require_sessio
     return {**out, **_gear_payload(name, access)}
 
 
+class PauseIn(BaseModel):
+    kind: Literal["solo", "hunt", "boss"]
+    ref_id: int = Field(ge=1)
+    pause_minutes: int = Field(ge=0, le=1440)
+
+
+def _set_pause(name: str, kind: str, ref_id: int, pause: int, own: bool) -> dict:
+    """Guarda a pausa de um personagem; com set, recalcula as horas dos imbuements."""
+    cur = store.session_gear_one(name, kind, ref_id)
+    if cur and cur["set_id"]:
+        return _apply_gear(name, kind, ref_id, cur["set_id"], pause, auto=bool(cur["auto"]), pause_own=own)
+    # sem set: guarda só a pausa. Sem escolha anterior, fica "automático": o set da hunt ainda pode entrar sozinho
+    store.session_gear_save(name, kind, ref_id, None, None, pause, 0, 0, bool(cur["auto"]) if cur else True, own)
+    return {"cost": 0, "hours": 0}
+
+
+@app.post("/api/pause/{name}")
+def session_pause(name: str, body: PauseIn, access: dict = Depends(require_session)):
+    """0.38.1: a pausa da sessão vale sozinha (qualquer tipo de player): fica guardada e aparece no card ("tempo sem
+    pausa"). Com um set já ligado à sessão, ela também sai das horas dos imbuements (o set é recalculado).
+    Na party ela vira a pausa da PT: vale para quem ainda não informou a própria (quem informou continua com a dele)."""
+    require_owner(name, access)
+    seconds, _day = _session_seconds(name, body.kind, body.ref_id)
+    if body.pause_minutes * 60 >= max(seconds, 1):
+        raise HTTPException(422, "A pausa não pode ser maior que a duração da hunt.")
+    out = _set_pause(name, body.kind, body.ref_id, body.pause_minutes, True)
+    if body.kind in ("hunt", "boss"):
+        h = store.hunt(body.ref_id) if body.kind == "hunt" else store.boss_hunt(body.ref_id)
+        store.hunt_pause_set(body.kind, body.ref_id, body.pause_minutes, name)
+        for p in (h or {}).get("players", []):
+            if name_key(p["name"]) == name_key(name):
+                continue
+            other = store.session_gear_one(p["name"], body.kind, body.ref_id)
+            if other is None or other.get("pause_own"):
+                continue  # sem nada guardado, ele já lê a pausa da PT; quem informou a própria fica com ela
+            try:
+                _set_pause(p["name"], body.kind, body.ref_id, body.pause_minutes, False)
+            except HTTPException:
+                continue
+    return {**out, "pause_minutes": body.pause_minutes}
+
+
 @app.get("/api/gear/{name}/suggest")
 def gear_suggest(name: str, place_id: int = 0, kind: str = "", ref_id: int = 0, access: dict = Depends(require_session)):
     """Qual set sugerir para a hunt (o que ele usou da última vez), se já confirmou, e o que está aplicado na sessão agora."""
     _gear_guard(name, access)
     st, confirmed = _pref_set(name, place_id)
     cur = store.session_gear_one(name, kind, ref_id) if kind in ("solo", "hunt", "boss") and ref_id else None
+    pause = _effective_pause(name, kind, ref_id, cur) if kind in ("solo", "hunt", "boss") and ref_id else 0  # 0.38.1
     return {"set": st, "confirmed": confirmed,
-            "current": {"set_id": cur["set_id"], "pause_minutes": cur["pause_minutes"], "auto": bool(cur["auto"])} if cur else None}
+            "current": {"set_id": cur["set_id"], "pause_minutes": pause, "auto": bool(cur["auto"])} if cur
+            else ({"set_id": None, "pause_minutes": pause, "auto": True} if pause else None)}
 
 
 @app.get("/api/gear/{name}/report")
@@ -4722,7 +4826,7 @@ def party_report(name: str, weeks: int = 8, access: dict = Depends(require_sessi
 REPORTS_ONLY_HARDCORE = "Os relatórios são só para o Player Hardcore. Troque o tipo em ⚙️ Configurações."
 REPORT_KINDS = ("all", "hunts", "party", "solo", "boss", "drops")  # all = tudo (com bosses); hunts = party + solo
 SPEND_KINDS = {"all": ("solo", "hunt", "boss"), "hunts": ("solo", "hunt"), "party": ("hunt",), "solo": ("solo",), "boss": ("boss",)}
-REPORT_DAYS = (7, 15, 30, 45, 90, 180, 360, 0)  # 0 = tudo
+REPORT_DAYS = (1, 7, 15, 30, 45, 90, 180, 360, 0)  # 0 = tudo; 0.38.1: 1 = hoje (diário)
 EVERY_HUNT = -1  # os relatórios somam todos os lootsplits, sem o limite das listas da tela
 
 
@@ -6898,12 +7002,20 @@ def _sub_stats(name: str, since: str | None) -> dict:
         t["gross"] += gross
         tag = next((x for x in tags.get(h["id"], []) if x["name_key"] == nk and x["tag"] == "sub"), None)
         who = into or (tag or {}).get("played_by") or ""
-        r = replaced.setdefault(who, {"name": who or None, "hunts": 0, "seconds": 0, "gross": 0, "xp": 0, "raw_xp": 0})
+        r = replaced.setdefault(who, {"name": who or None, "hunts": 0, "seconds": 0, "gross": 0, "xp": 0, "raw_xp": 0,
+                                      "shared": 0, "alone_hunts": 0, "alone_seconds": 0, "alone_gross": 0})
         r["hunts"] += 1
         r["seconds"] += secs
         r["gross"] += gross
         r["xp"] += xp
         r["raw_xp"] += raw
+        # 0.38.1: dividindo a vaga (os dois na PT) o lucro já está no do outro; sozinho no lugar dele, é a vaga inteira
+        if into:
+            r["shared"] += 1
+        else:
+            r["alone_hunts"] += 1
+            r["alone_seconds"] += secs
+            r["alone_gross"] += gross
         if g:
             t["with_set"] += 1
             t["cost"] += int(g["cost"] or 0)
@@ -6969,7 +7081,7 @@ def _account_total(names: list[str], since: str | None) -> dict:
 @app.get("/api/mysubs")
 def my_subs(days: int = 0, access: dict = Depends(require_session)):
     """🔁 Meus substitutos: os personagens da conta (fora o main), quais são substitutos e o dashboard deles."""
-    days = days if days in (7, 15, 30, 45, 90, 180, 360) else 0
+    days = days if days in (1, 7, 15, 30, 45, 90, 180, 360) else 0  # 0.38.1: 1 = hoje
     since = (datetime.now(BRT).date() - timedelta(days=days - 1)).isoformat() if days else None
     main = store.main_char(access["key"]) or ""
     subs = {name_key(s["name"]) for s in store.my_subs(access["key"])}
@@ -7000,7 +7112,20 @@ def my_subs(days: int = 0, access: dict = Depends(require_session)):
         # 0.36.3: o main com os mesmos números dos substitutos e a conta somada (cada personagem separado na tela)
         main_stats = {"name": main, **{k: m[k] for k in ("hunts", "seconds", "estimated_seconds", "with_session", "xp",
                                                           "raw_xp", "gross", "shared", "hours", "gp_h", "xp_h", "raw_h",
-                                                          "xp_effective", "raw_effective")}}
+                                                          "xp_effective", "raw_effective", "places")}}
+        # 0.38.1: o que os substitutos jogaram NO LUGAR do main (separado do main; a vaga dele soma os dois sem repetir)
+        by_subs = []
+        for s in out:
+            r = next((x for x in s["replaced"] if x["name"] and name_key(x["name"]) == name_key(main)), None)
+            if r:
+                by_subs.append({"name": s["name"], **{k: r[k] for k in ("hunts", "seconds", "gross", "xp", "raw_xp", "shared",
+                                                                        "alone_hunts", "alone_seconds", "alone_gross")}})
+        main_stats["by_subs"] = by_subs
+        slot_secs = m["seconds"] + sum(b["alone_seconds"] for b in by_subs)
+        slot_gross = m["gross"] + sum(b["alone_gross"] for b in by_subs)
+        main_stats["slot"] = {"hunts": m["hunts"] + sum(b["alone_hunts"] for b in by_subs), "seconds": slot_secs,
+                              "gross": slot_gross,  # o XP fica com cada personagem (não se mistura)
+                              "gp_h": round(slot_gross * 3600 / slot_secs) if slot_secs else None}
         account = _account_total([main, *(s["name"] for s in out)], since)
     return {"main": main, "chars": chars, "subs": out, "total": total, "days": days, "hardcore": hardcore,
             "compare": compare, "main_stats": main_stats, "account": account}

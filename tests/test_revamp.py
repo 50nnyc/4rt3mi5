@@ -259,7 +259,10 @@ class RevampServerTests(unittest.TestCase):
         self.assertEqual(r["place"]["name"], "Naga Caves")
         # outro membro da PT (Jioe, Player Hardcore) junta a sessão e o Input Analyser dele
         hj = self.account("Rvjioe")
-        self.assertEqual(self.client.post(f"/api/hunt/{hid}/place", json={"place_id": pl["Elvenbane"]}, headers=hj).status_code, 403)
+        # 0.38.1: qualquer um da PT altera o local (conta como uma das 2 trocas)
+        alt = self.client.post(f"/api/hunt/{hid}/place", json={"place_id": pl["Elvenbane"]}, headers=hj)
+        self.assertEqual((alt.status_code, alt.json()["place"]["name"], alt.json()["place_edits"]), (200, "Elvenbane", 1))
+        self.client.post(f"/api/hunt/{hid}/place", json={"place_id": pl["Naga Caves"]}, headers=hj)  # volta (o resto do teste usa Naga Caves)
         self.client.post("/api/prefs/player-type", json={"player_type": "hardcore"}, headers=hj)
         r = self.client.post(f"/api/hunt/{hid}/session", json={"raw_text": SOLO, "nickname": "Rvjioe"}, headers=hj)
         self.assertEqual(r.status_code, 200, r.text)

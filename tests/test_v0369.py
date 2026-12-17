@@ -155,7 +155,7 @@ class FrontTests(unittest.TestCase):
 
     def test_fight_card_order_and_no_repeated_transfers(self):
         card = self.body("bossHuntItem")
-        order = ["actionBox(v, h)", "transfersBox(h, v.inParty ? S.nick : \"\")", "partyTable(", "chartToggle(", "bossShared(h, own)",
+        order = ["settleBoard(h, S.nick)", "partyTable(", "chartToggle(", "bossShared(h, own)",  # 0.38.1: acerto num quadro só
                  "vaultBlock(h.vault)", "lootAdjust(h)"]
         pos = [card.index(x) for x in order]
         self.assertEqual(pos, sorted(pos))

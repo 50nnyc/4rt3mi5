@@ -105,7 +105,7 @@ function startMonitor() {
 /* ---------- 0.35.1: aviso de versão nova ---------- */
 // Uma aba aberta no celular continua rodando a versão com que foi carregada. O site compara essa versão com a do
 // servidor e oferece o botão Atualizar; nunca recarrega sozinho. APP_VERSION acompanha artemis.__version__ (há teste).
-const APP_VERSION = "0.38.0";
+const APP_VERSION = "0.38.1";
 let versionCheckedAt = 0;
 async function checkNewVersion() {
   if (S.desktop || Date.now() - versionCheckedAt < 60000) return;
@@ -1466,6 +1466,47 @@ function transfersBox(h, skip = "") {
     <div class="row"><code>${esc(t.command)}</code><button class="copy" data-copy="${esc(t.command)}">Copiar</button></div>
     ${h.id ? `<div class="row" style="justify-content:flex-end">${paidButton(h, t)}</div>` : ""}</div>`).join("");
 }
+/** 0.38.1: o acerto vem primeiro e num lugar só: cada personagem que transfere, para quem, quanto e o comando do banco.
+ *  As suas linhas vêm na frente e em destaque; quem só recebe aparece numa linha embaixo. Substitui o quadro "Você deve
+ *  transferir" + "Os outros acertos da PT" (não repete nada). */
+function settleBoard(h, name) {
+  const key = (name || "").toLowerCase(), meKey = (p) => p.toLowerCase() === key || isMine(p);
+  const msgs = partyMessages(h);
+  const msgBox = msgs ? `<details class="settle-msg" data-k="lootmsg:${h.kind || "hunt"}:${h.id || 0}"><summary class="link">${esc(T("💬 Mensagem para quem não tem o app"))} ▾</summary>${msgs}</details>` : "";
+  if (!h.transfers.length) {
+    return `<div class="settle"><div class="settle-head"><b>💸 ${esc(T("Acerto da PT"))}</b></div>
+      <p class="muted" style="margin:6px 0 0">✅ ${esc(T("Ninguém precisa transferir."))}</p>${msgBox}</div>`;
+  }
+  const pend = h.transfers.filter((t) => !t.paid_at);
+  const payers = [...new Set(h.transfers.map((t) => t.payer))];
+  const owed = (p) => pend.filter((t) => t.payer === p).reduce((a, t) => a + t.amount, 0);
+  payers.sort((a, b) => (meKey(b) - meKey(a)) || (owed(b) - owed(a)) || a.localeCompare(b));
+  const all = pend.map((t) => `${t.payer}: ${t.command}`).join("\n");
+  const group = (p) => {
+    const list = h.transfers.filter((t) => t.payer === p), left = owed(p), total = list.reduce((a, t) => a + t.amount, 0);
+    const mine = meKey(p);
+    return `<div class="settle-payer${mine ? " me" : ""}${left ? "" : " done"}">
+      <div class="row"><b>${vdot(p)}${esc(p)}${mine ? ` <span class="you">${esc(T("você"))}</span>` : ""}${whoTags(h, p)}</b>
+        ${left ? `<span class="neg" data-i18n-skip>${esc(tf("transfere {0} gp", fmt(left)))}</span>` : `<span class="pos" data-i18n-skip>${esc(tf("✔ pagou {0} gp", fmt(total)))}</span>`}</div>
+      ${list.map((t) => `<div class="settle-tx${t.paid_at ? " paid" : ""}">
+        <div class="row"><span>→ <b class="${meKey(t.receiver) ? "gold" : ""}">${esc(t.receiver)}</b>${whoTags(h, t.receiver)}</span><b class="gold" data-i18n-skip>${fmt(t.amount)} gp</b></div>
+        ${t.paid_at ? "" : `<div class="row"><code>${esc(t.command)}</code><button class="copy" data-copy="${esc(t.command)}">Copiar</button></div>`}
+        ${h.id ? `<div class="row" style="justify-content:flex-end">${paidButton(h, t)}</div>` : ""}</div>`).join("")}</div>`;
+  };
+  const recv = [...new Set(h.transfers.map((t) => t.receiver))].map((r) => {
+    const got = h.transfers.filter((t) => t.receiver === r), left = got.filter((t) => !t.paid_at).reduce((a, t) => a + t.amount, 0);
+    const txt = left ? tf("{0} recebe {1}", r, kk(left)) : tf("{0} já recebeu", r);
+    return `<span class="settle-chip${meKey(r) ? " me" : ""}${left ? "" : " done"}" data-i18n-skip>${left ? "📥" : "✔"} ${esc(txt)}</span>`;
+  }).join("");
+  const status = pend.length ? tf("⏳ {0} de {1} transferências a pagar", pend.length, h.transfers.length) : T("✔ Todas as transferências foram pagas");
+  return `<div class="settle"><div class="settle-head"><b>💸 ${esc(T("Quem transfere para quem"))}</b></div>
+    <div class="row settle-status"><span class="muted" data-i18n-skip>${esc(status)}</span>
+      ${pend.length > 1 ? `<button class="copy" data-copy="${esc(all)}">${esc(T("Copiar todos os comandos"))}</button>` : ""}</div>
+    ${payers.map(group).join("")}
+    <div class="settle-recv">${recv}</div>
+    <div class="hint">${esc(T("Quem transfere digita o comando no NPC do banco do Tibia. Depois, toque em ✔ para marcar como pago."))}</div>
+    ${msgBox}</div>`;
+}
 function rulesLine(h) {
   if (!h.rules) return "";
   const parts = [...h.rules.excluded.map((n) => `${esc(n)} fora da divisão`),
@@ -1611,9 +1652,15 @@ function tagsBox(h) {
   const withSub = h.kind === "boss";
   const players = withSub ? h.players : h.players.filter((p) => isMine(p.name));
   if (!players.length) return "";
+  const inPt = new Set(h.players.map((x) => x.name.toLowerCase()));
   const rows = players.map((p) => {
     const t = (h.tags || {})[p.name] || {}, mine = isMine(p.name);
     const sub = t.sub_manual === "sub" ? "yes" : t.sub_manual === "nosub" ? "no" : "auto";
+    // 0.38.1: personagem meu (fora o main) numa PT sem o main: eu mesmo digo que joguei no lugar dele
+    const main = h.kind !== "boss" && mine && !p.merged_into ? (h.alt_mains || {})[p.name] : null;
+    const forMain = main && !inPt.has(main.toLowerCase())
+      ? `<label class="check-row"><input type="checkbox" data-tag-formain="${esc(main)}"${t.sub && t.sub.for && t.sub.for.toLowerCase() === main.toLowerCase() ? " checked" : ""}>
+          <span data-i18n-skip>${esc(tf("🔁 Joguei no lugar do meu main ({0}), que não veio", main))}</span></label>` : "";
     const autoLabel = t.sub && t.sub.auto ? "🔁 Automático (substituto)" : "Automático";
     return `<div class="tags-row" data-tag-player="${esc(p.name)}"><b>${vdot(p.name)}${esc(p.name)}</b>
       ${withSub ? `<select data-tag-sub aria-label="${esc(`Substituto: ${p.name}`)}">
@@ -1622,9 +1669,10 @@ function tagsBox(h) {
         <option value="no"${sub === "no" ? " selected" : ""}>Não é substituto</option></select>` : ""}
       ${mine ? `<label class="check-row"><input type="checkbox" data-tag-other${t.other ? " checked" : ""}> 🤝 Não fui eu que joguei</label>
         <input type="text" data-tag-by maxlength="40" placeholder="Quem jogou (opcional)" value="${esc(t.played_by || "")}"
-          class="${t.other ? "" : "hidden"}" autocomplete="off" aria-label="Quem jogou (opcional)">` : ""}</div>`;
+          class="${t.other ? "" : "hidden"}" autocomplete="off" aria-label="Quem jogou (opcional)">` : ""}${forMain}</div>`;
   }).join("");
-  return `<details style="margin-top:10px"><summary class="link">${withSub ? "🤝 Substitutos e quem jogou ▾" : "🤝 Quem jogou ▾"}</summary>
+  const anyFor = rows.includes("data-tag-formain");
+  return `<details style="margin-top:10px"><summary class="link">${withSub ? "🤝 Substitutos e quem jogou ▾" : anyFor ? `${esc(T("🤝 Quem jogou e 🔁 no lugar do main"))} ▾` : "🤝 Quem jogou ▾"}</summary>
     <p class="hint">${withSub ? "🔁 Substituto: quem entrou no lugar de alguém da PT de sempre (o app tenta descobrir sozinho). " : ""}
       🤝 Não fui eu que joguei: outra pessoa jogou no seu personagem; esta hunt sai das suas comparações de desempenho.</p>
     <div class="tags-grid" data-tags="${ref}">${rows}</div>
@@ -1660,6 +1708,11 @@ document.addEventListener("click", async (e) => {
           const by = row.querySelector("[data-tag-by]").value.trim();
           if (other.checked !== !!t.other || (other.checked && by !== (t.played_by || ""))) { body.other = other.checked; if (by) body.played_by = by; }
         }
+        const fm = row.querySelector("[data-tag-formain]");  // 0.38.1: joguei no lugar do meu main
+        if (fm) {
+          const was = !!(t.sub && t.sub.for && t.sub.for.toLowerCase() === fm.dataset.tagFormain.toLowerCase());
+          if (fm.checked !== was) body.for_main = fm.checked;
+        }
         if (Object.keys(body).length > 1) r = await api("POST", huntBase(h) + "/tags", body);
       }
     }
@@ -1691,22 +1744,25 @@ function myGearLine(h) {
   if (!g.length) return "";
   return `<div class="banner" style="margin-top:8px">${g.map((x) => `<div data-i18n-skip>${esc(tf("⚔️ Imbuements de {0}: −{1} ({2}, {3})", x.name, fmt(x.cost) + " gp", x.set_name || "set", hrs(x.hours)))}</div>${deductedLine(view(h, x.name).profit, x.cost)}`).join("")}</div>`;
 }
-function huntCard(h, name, title) {
+function huntCard(h, name, title, board = false) {
   const cls = h.profit_each >= 0 ? "gold" : "neg";
+  // 0.38.1 (board): no Início e na prévia o acerto vem antes de tudo; onde já há o quadro rápido em cima, segue o antigo
   return `<div class="card" data-k="card:${h.kind || "hunt"}:${h.id || 0}">
     <div class="muted">${esc(title)} · ${when(h.started_at)} · ${dur(h.duration_seconds)} · ${h.players_count} jogadores</div>
     ${dupBox(h)}${claimBanner(h)}
+    ${board ? settleBoard(h, name) : ""}
     ${huntPlaceRow(h)}
     <div style="margin-top:10px" class="muted">Rendeu para cada um</div>
     <div class="big ${cls}" data-count="${h.profit_each}" data-suffix=" gp">${fmt(h.profit_each)} gp</div>
     <div class="muted"><b class="${cls}">${fmt(h.profit_each_per_hour)} gp/h</b> por pessoa · total da PT ${fmt(h.balance)} gp</div>
     ${rulesLine(h)}
     ${myGearLine(h)}
-    ${actionBox(view(h, name), h)}
+    ${board ? "" : actionBox(view(h, name), h)}
+    ${board && h.kind !== "boss" ? completeBox(h) : ""}
     ${chartToggle(h, name)} ${shareMenuButton(h)}
     ${h.kind === "boss" ? bossInputs(h) : partyShared(h)}
-    <details style="margin-top:4px"><summary class="link">Transferências e detalhes da PT ▾</summary>
-      <h2>Transferências</h2>${transfersBox(h)}
+    <details style="margin-top:4px"><summary class="link">${board ? "Detalhes da PT ▾" : "Transferências e detalhes da PT ▾"}</summary>
+      ${board ? "" : `<h2>Transferências</h2>${transfersBox(h)}`}
       <h2>Jogadores</h2>${partyTable(h, name)}
       <div class="muted" style="margin-top:8px"><abbr title="Valor de todo o loot pego pela PT">Loot</abbr> ${fmt(h.loot)} · <abbr title="Gasto com comida, runas e potions">Supplies</abbr> ${fmt(h.supplies)} · <abbr title="Como o Party Hunt Analyser valorizou o loot (campo Loot Type do relatório)">Loot type</abbr> ${esc(h.loot_type || "—")}</div>
       ${rulesBox(h)}
@@ -1786,9 +1842,10 @@ function historyItem(h, name, own = null) {
       <div class="row muted"><span>${dur(h.duration_seconds)} · ${h.players_count} jogadores${h.pending ? ` · ⏳ ${h.pending} a pagar` : ""}</span>
         <span class="${h.profit_each >= 0 ? "gold" : "neg"}">${kk(h.profit_each)} cada (${kk(h.profit_each_per_hour)}/h)</span></div>
       <div class="muted hl-place">${h.place ? `📍 <span data-i18n-skip>${placeLink(h.place.name)}</span>` : `<span class="muted">📍 sem local</span>`}${dup}</div>
-    </summary>${dupBox(h)}${claimBanner(h)}${rulesLine(h)}${actionBox(v, h)}
+    </summary>${dupBox(h)}${claimBanner(h)}
+    ${settleBoard(h, name)}${rulesLine(h)}${replHint(h)}
+    ${completeBox(h)}
     ${partyShared(h)}${own ? ownAnalyser(own) : ""}
-    <h2>${v.inParty && (v.totalPay || v.totalGet) ? "💸 Os outros acertos da PT" : "💸 Quem paga a quem"}</h2>${transfersBox(h, v.inParty ? name : "")}
     <h2>👥 Jogadores</h2>${partyTable(h, name)}
     <div class="boss-tools">${chartToggle(h, name)} ${shareMenuButton(h)}</div>
     ${huntPlaceRow(h)}
@@ -1806,6 +1863,7 @@ function lootAdjust(h) {
 /** 0.20.0: local do lootsplit (quem enviou define; os outros só veem). */
 function huntPlaceRow(h) {
   if (!h.id || h.kind === "boss" || !("place" in h)) return "";
+  if (!h.place && cxMine(h)) return "";  // 0.38.1: sem local, quem está na PT informa no quadro "📎 Complete a sua parte"
   return `<div class="tagline-row" style="font-size:14px">${placeTag("hunt", h)}</div>`;
 }
 /** Mini-gráfico de linha (SVG) para mostrar a tendência de uma lista de valores. Sem dados suficientes, não mostra nada. */
@@ -2276,7 +2334,7 @@ async function loadHome() {
     ${dupNotice(hunts)}
     ${boostedCard(boosted)}
     <h2>👥 Última hunt em party</h2>
-    ${hunts.length ? huntCard(hunts[0], S.nick, "Última hunt") : emptyState("home")}
+    ${hunts.length ? huntCard(hunts[0], S.nick, "Última hunt", true) : emptyState("home")}
     ${headlineCard(news)}
     ${achHomeCard(ach)}
     ${streak ? streakTeaser(streak) : ""}
@@ -2419,70 +2477,16 @@ function partyMessages(h) {
     ${payers.map((p) => { const m = payerMessage(h, p); return `<div class="msgbox">${esc(m)}</div>
       <div class="row" style="justify-content:flex-end"><button class="copy" data-copy="${esc(m)}">Copiar mensagem para ${esc(p)}</button></div>`; }).join("")}</div>`;
 }
-/** Depois do essencial: o que completar, conforme o tipo de player. Tudo opcional e salvo como estiver. */
-function lootNextStep(h) {
-  if (!h.id || !h.in_party) return "";
-  const t = ptype();
-  if (t === "novato") return `<div class="card"><b>🌱 Pronto!</b><p class="muted" style="margin:4px 0 0">O lootsplit da sua PT ficou salvo.
-    Pode fechar e seguir a vida: ele fica no 🏠 Início e em 🗺️ Hunts (Party) quando quiser ver de novo.</p></div>`;
-  const own = (list) => (list || []).some((x) => x.name.toLowerCase() === (S.nick || "").toLowerCase());
-  const has = { place: !!h.place, session: own(h.member_sessions), input: own(h.inputs), set: !!h.my_set, subs: h.replacements != null };
-  // 0.36.0: depois do Input Analyser, quem enviou diz se houve substituição (muda a divisão)
-  const order = ["place", "session", ...(isHardcore(t) ? ["input"] : []), ...(h.can_delete ? ["subs"] : []), ...(isHardcore(t) ? ["set"] : [])];
-  const label = { place: "📍 Inserir a hunt", session: "📈 Hunt Analyser", input: "🛡️ Input Analyser", set: "⚔️ Set de imbuements", subs: "🔁 Substituições" };
-  const done = { place: h.place ? `📍 ${placeLink(h.place.name)}` : "", session: "📈 Hunt Analyser ✔", input: "🛡️ Input Analyser ✔",
-    set: h.my_set ? `⚔️ ${esc(h.my_set.set_name || T("sem set"))} ✔` : "", subs: "🔁 Substituições ✔" };
-  const canPlace = h.can_delete;  // só quem enviou o lootsplit escolhe o local
-  const pending = order.filter((s) => !has[s] && (s !== "place" || canPlace));
-  const next = pending[0];
-  const btn = (s) => {
-    if (has[s]) return `<span class="tagbtn" style="justify-content:center">${done[s]}</span>`;
-    if (s === "place" && !canPlace) return `<span class="muted" style="font-size:13px">📍 Quem enviou o lootsplit escolhe a hunt.</span>`;
-    const gold = isHardcore(t) && s === next ? " goldpulse" : "";
-    return `<button class="btn2${gold}" data-loot-step="${s}" data-hunt="${h.id}" type="button">${label[s]}</button>`;
-  };
-  const intro = isHardcore(t)
-    ? (next ? "🔥 Complete a sua hunt: siga o botão dourado. Primeiro a hunt, depois o Hunt Analyser, o Input Analyser, as substituições e por fim o set de imbuements." : "🔥 Tudo preenchido ✔")
-    : (pending.length ? "⚔️ Quer completar? Diga em qual hunt foi e junte o seu Hunt Analyser." : "⚔️ Tudo preenchido ✔");
-  return `<div class="card"><b>${intro}</b><div class="nextstep">${order.map(btn).join("")}</div>
-    ${pending.length ? `<div class="hint">Não precisa ser agora: o que você não preencher fica salvo e dá para completar depois.</div>` : ""}</div>`;
-}
-/** 0.36.0: depois de colar, o lootsplit aparece uma vez só: o aviso e o que falta completar ficam aqui em cima, e a
- *  hunt (quem paga quem, jogadores, ajustes) é o cartão dela na lista logo abaixo, já aberto e no topo. */
+/** 0.36.0: depois de colar, o lootsplit aparece uma vez só: só o aviso fica aqui em cima, e a hunt é o cartão dela na
+ *  lista logo abaixo, já aberto e no topo. 0.38.1: no cartão vem primeiro o acerto (quem transfere para quem) e logo
+ *  depois o quadro "📎 Complete a sua parte" — sem a sequência de perguntas em janelas que escondia o acerto. */
 function renderLoot(h) {
   S.lastLoot = h.id;
   S.lastHunts = [h];
   const el = $("#lootResult");
-  const msgs = partyMessages(h);
-  el.innerHTML = `${S.lootBanner ? `<div class="banner ok"><div>${esc(S.lootBanner)}</div>${S.lootNote ? `<div class="hint">🔁 ${esc(S.lootNote)}</div>` : ""}</div>` : ""}
-    ${lootNextStep(h)}
-    ${msgs ? `<details class="card" data-k="lootmsg:${h.id}"><summary class="row"><b>${esc(T("💬 Mensagem para quem não tem o app"))}</b><span class="muted">▾</span></summary>${msgs}</details>` : ""}`;
+  el.innerHTML = S.lootBanner ? `<div class="banner ok"><div>${esc(S.lootBanner)}</div>${S.lootNote ? `<div class="hint">🔁 ${esc(S.lootNote)}</div>` : ""}</div>` : "";
   Object.assign(HL, { filter: "all", q: "", shown: Math.max(HL.shown || 0, HL_STEP), pin: h.id, openId: h.id });
   const s = $("#huntSearch"); if (s) s.value = "";
-}
-document.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-loot-step]");
-  if (!b) return;
-  e.preventDefault();
-  // Hardcore: o botão dourado conduz pela sequência inteira (hunt → sessão → input); Comum: só aquele passo.
-  const id = +b.dataset.hunt, first = b.dataset.lootStep;
-  const btns = [...document.querySelectorAll(`[data-loot-step][data-hunt="${id}"]`)].map((x) => x.dataset.lootStep);
-  const steps = isHardcore() ? btns.slice(btns.indexOf(first)) : [first];
-  const hh = (S.lastHunts || []).find((x) => x.id === id);
-  startFlow("hunt", id, { chain: steps, placeId: hh && hh.place ? hh.place.id : 0, after: () => refreshAfterFlow("hunt") });
-});
-/** 0.32.6: Hardcore acabou de colar o lootsplit: pergunta a hunt, o Hunt Analyser, o Input Analyser e o set, em sequência. */
-function autoLootFlow(h) {
-  if (!isHardcore() || !h.id || !h.in_party) return;
-  const own = (list) => (list || []).some((x) => x.name.toLowerCase() === (S.nick || "").toLowerCase());
-  const steps = [];
-  if (!h.place && h.can_delete) steps.push("place");
-  if (!own(h.member_sessions)) steps.push("session");
-  if (!own(h.inputs)) steps.push("input");
-  if (h.can_delete && h.replacements == null) steps.push("subs");  // 0.36.0
-  if (!h.my_set) steps.push("set");
-  if (!steps.length) return;
-  startFlow("hunt", h.id, { chain: steps, placeId: h.place ? h.place.id : 0, after: () => refreshAfterFlow("hunt") });
 }
 $("#lootBtn").addEventListener("click", async () => {
   const raw = $("#lootText").value.trim();
@@ -2505,7 +2509,6 @@ $("#lootBtn").addEventListener("click", async () => {
     }
     renderLoot(r.hunt);
     S.lastHunts = [r.hunt];
-    autoLootFlow(r.hunt);
     Keep.drop();
     $("#lootResult").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });  // direto para quem paga quem
     ensureVocations(r.hunt.players.map((p) => p.name)).then((c) => c && paintVocations($("#lootResult")));
@@ -2525,7 +2528,7 @@ $("#lootBtn").addEventListener("click", async () => {
       // mostra o cálculo mesmo assim, mas sem salvar
       const preview = await api("POST", "/api/lootsplit/preview", { raw_text: raw, nickname: S.nick }).catch(() => null);
       $("#lootResult").innerHTML = `<div class="banner bad"><b>${esc(err.message)}</b><div class="hint">${esc(err.hint || "")}</div>
-        <div class="hint">Cálculo abaixo apenas para conferência (não foi salvo).</div></div>` + (preview ? huntCard(preview, S.nick, "Prévia") : "");
+        <div class="hint">Cálculo abaixo apenas para conferência (não foi salvo).</div></div>` + (preview ? huntCard(preview, S.nick, "Prévia", true) : "");
     } else if (err.status !== 401) {
       $("#lootErr").textContent = err.message;
     }
@@ -2786,8 +2789,9 @@ document.addEventListener("click", (e) => {
 });
 
 /* ---------- 0.36.0: 🔁 Meus substitutos (cadastro + dashboard) ---------- */
-const MS = { days: 0, sub: "", data: null };
-const MS_DAYS = [[0, "Tudo"], [7, "7d"], [30, "30d"], [90, "90d"], [360, "360d"]];
+// 0.38.1: view = "all" | "main" | "subs" | nome de um substituto (cada personagem com os seus números, sem misturar)
+const MS = { days: 0, view: "all", data: null };
+const MS_DAYS = [[0, "Tudo"], [1, "Hoje"], [7, "7d"], [15, "15d"], [30, "30d"], [90, "90d"], [360, "360d"]];
 const msH = (s) => hrs((s || 0) / 3600);
 async function loadMySubs(opts = {}) {
   const el = $("#mySubsResult");
@@ -2798,7 +2802,7 @@ async function loadMySubs(opts = {}) {
   catch (err) { if (err.status !== 401) el.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
   if (S.page !== "mysubs") return;
   MS.data = d;
-  if (MS.sub && !d.subs.some((s) => s.name === MS.sub)) MS.sub = "";
+  if (!["all", "main", "subs"].includes(MS.view) && !d.subs.some((s) => s.name === MS.view)) MS.view = "all";
   el.innerHTML = msManage(d) + (d.subs.length ? msDashboard(d) : "");
   countUp(el);
 }
@@ -2847,7 +2851,9 @@ function msRate(s) {
 function msAccount(d, seg) {
   const a = d.account, m = d.main_stats;
   if (!a || !m) return "";
-  const rows = [{ ...m, main: true }, ...d.subs.map((s) => ({ ...s, main: false }))];
+  // 0.38.1: o filtro escolhe quem aparece; cada linha continua sendo só daquele personagem
+  const v = MS.view, all = [{ ...m, main: true }, ...d.subs.map((s) => ({ ...s, main: false }))];
+  const rows = v === "all" ? all : v === "main" ? all.slice(0, 1) : v === "subs" ? all.slice(1) : all.filter((r) => r.name === v);
   const rates = rows.map((r) => r.gp_h).filter((v) => v != null);
   const most = Math.max(...rates.map(Math.abs), 1), top = Math.max(...rates);
   const best = rates.length > 1 && rates.filter((v) => v === top).length === 1 ? top : null;  // empate: sem 🏆
@@ -2859,11 +2865,21 @@ function msAccount(d, seg) {
   const line = (r) => `<tr class="${r.main ? "ms-main" : ""}"><td><b data-i18n-skip>${r.main ? "⭐" : "🔁"} ${esc(r.name)}</b>
       <div class="ms-sl">${esc(huntsN(r.hunts))}${!r.main && named(r).length ? ` · <span data-i18n-skip>${esc(tf("↪ no lugar de {0}", named(r).join(", ")))}</span>` : ""}</div></td>
     <td>${msH(r.seconds)}${r.estimated_seconds ? "*" : ""}</td><td>${xpCell(r)}</td><td>${gpCell(r, true)}</td></tr>`;
+  // rodapé: a conta (Todos), a vaga do main somando quem jogou no lugar dele (Main) ou os substitutos somados
+  const t = d.total, slot = m.slot;
+  const foot = v === "all" ? [`📊 ${T("Conta")}`, a]
+    : v === "main" && slot && (m.by_subs || []).some((b) => b.alone_hunts) ? [`⭐ ${T("Vaga do main")}`, { ...slot, xp: 0 }]
+    : v === "subs" && d.subs.length > 1 ? [`🔁 ${T("Substitutos")}`, { ...t, gp_h: t.seconds ? Math.round(t.gross * 3600 / t.seconds) : null }] : null;
+  const subRows = v === "main" ? (m.by_subs || []).map((b) => `<tr class="ms-by"><td><span data-i18n-skip>↪ 🔁 ${esc(b.name)}</span>
+      <div class="ms-sl" data-i18n-skip>${esc(tf("no lugar de {0}", m.name))} · ${esc(huntsN(b.hunts))}${b.shared ? ` · ${esc(tf("{0} dividindo a vaga", b.shared))}` : ""}</div></td>
+      <td>${msH(b.seconds)}</td><td><span class="muted">—</span></td>
+      <td>${b.alone_hunts ? `<b class="${b.alone_gross >= 0 ? "gold" : "neg"}">${kk(b.alone_gross)}</b>` : `<span class="muted">${esc(T("já na linha do main"))}</span>`}</td></tr>`).join("") : "";
   return `<div class="card"><b>📊 ${esc(T("Main + substitutos"))}</b>${seg}
     <div class="table-wrap"><table class="ms-acc"><thead><tr><th>${esc(T("Personagem"))}</th><th>${esc(T("Horas"))}</th><th>XP</th><th>${esc(T("Lucro"))}</th></tr></thead>
-      <tbody>${rows.map(line).join("")}</tbody>
-      <tfoot><tr><td><b>📊 ${esc(T("Conta"))}</b><div class="ms-sl">${esc(huntsN(a.hunts))}</div></td><td>${msH(a.seconds)}${a.estimated_seconds ? "*" : ""}</td><td>${xpCell(a)}</td>
-        <td>${gpCell(a, false)}</td></tr></tfoot></table></div>
+      <tbody>${rows.map(line).join("")}${subRows}</tbody>
+      ${foot ? `<tfoot><tr><td><b>${esc(foot[0])}</b><div class="ms-sl">${esc(huntsN(foot[1].hunts))}</div></td><td>${msH(foot[1].seconds)}${foot[1].estimated_seconds ? "*" : ""}</td><td>${xpCell(foot[1])}</td>
+        <td>${gpCell(foot[1], false)}</td></tr></tfoot>` : ""}</table></div>
+    ${v === "main" && subRows ? `<div class="hint">${esc(T("↪ São as hunts que os seus substitutos jogaram no lugar do main. Ficam separadas: o XP é de quem jogou. Na vaga do main entram as horas e o lucro dessas hunts; quando os dois estavam na PT dividindo a vaga, o lucro já está na linha do main."))}</div>` : ""}
     <div class="hint">${esc(T("Cada personagem aparece separado. No total da conta, cada hunt e cada vaga entram uma vez: o substituto que dividiu a vaga com outro personagem seu não soma o lucro de novo. O XP é de cada personagem e soma."))}</div>
     <div class="hint">${esc(T("Lucro por hora: a parte de cada um dividida pelas horas. XP por hora: só nas hunts com Hunt Analyser."))}</div>
     ${rows.some((r) => r.estimated_seconds) || a.estimated_seconds ? `<div class="hint">* ${esc(T("Horas estimadas: sem o Hunt Analyser do personagem, conta a duração do lootsplit inteiro."))}</div>` : ""}
@@ -2889,23 +2905,37 @@ function msExtra(s, hard) {
 function msDashboard(d) {
   const t = d.total, hard = d.hardcore;
   const seg = `<div class="seg" role="tablist">${MS_DAYS.map(([v, l]) => `<button type="button" data-ms-days="${v}" class="${v === MS.days ? "on" : ""}" aria-selected="${v === MS.days}">${esc(T(l))}</button>`).join("")}</div>`;
+  // 0.38.1: filtro Todos / ⭐ main / 🔁 substitutos (e cada substituto, quando há mais de um). Vale para o quadro e os cartões.
+  const m = d.main_stats, v = MS.view;
+  const opts = [["all", T("Todos")], ...(m ? [["main", `⭐ ${m.name}`]] : []), ["subs", d.subs.length > 1 ? `🔁 ${T("Substitutos")}` : `🔁 ${d.subs[0].name}`],
+    ...(d.subs.length > 1 ? d.subs.map((s) => [s.name, s.name]) : [])];
+  const chips = `<div class="hl-chips ms-pick" role="group" aria-label="${esc(T("Mostrar"))}">${opts.map(([k, l]) =>
+    `<button type="button" data-ms-view="${esc(k)}" class="${k === v ? "on" : ""}" aria-pressed="${k === v}" data-i18n-skip>${esc(l)}</button>`).join("")}</div>`;
   // 0.36.3: o quadro da conta (main + substitutos, separados e somados) substitui o "Total como substituto"
   const account = msAccount(d, seg);
   const totals = account || `<div class="card"><b>📊 ${esc(T("Total como substituto"))}</b>${seg}${msNumbers({ ...t, with_session: t.xp, with_set: t.hunts - t.missing_set }, hard)}</div>`;
-  // 0.36.4: com um substituto só, os botões "Todos / nome" não escolhem nada
-  const chips = d.subs.length < 2 ? "" : `<div class="hl-chips ms-pick">${[["", T("Todos")], ...d.subs.map((s) => [s.name, s.name])].map(([v, l]) =>
-    `<button type="button" data-ms-sub="${esc(v)}" class="${v === MS.sub ? "on" : ""}" data-i18n-skip>${esc(l)}</button>`).join("")}</div>`;
   const place = (s, p, many) => `<button type="button" class="ms-place" data-ms-go="${esc(s.name)}" data-ms-q="${esc(p.name || "")}">
           <b data-i18n-skip>📍 ${esc(p.name || T("sem local"))}</b>
           ${many ? `<span class="muted" data-i18n-skip>${esc(tf("{0} hunts · {1} · {2}", p.hunts, msH(p.seconds), kk(p.gross)))}</span>` : ""}</button>`;
-  const cards = d.subs.filter((s) => d.subs.length < 2 || !MS.sub || s.name === MS.sub).map((s) => `<div class="card" data-k="ms:${esc(s.name)}">
+  const placesOf = (s) => (s.places || []).length ? `<div class="ms-places">${s.places.map((p) => place(s, p, s.places.length > 1)).join("")}</div>`
+    : `<p class="muted">${esc(T("Nenhum lootsplit com este personagem no período."))}</p>`;
+  // o cartão do main: os números dele e, à parte, quem jogou no lugar dele
+  const mainCard = m && (v === "all" || v === "main") ? `<div class="card ms-main-card" data-k="ms:main">
+      <div class="row"><b data-i18n-skip>⭐ ${esc(m.name)}</b><span class="muted">${esc(T("main"))}</span></div>
+      ${msExtra(m, false)}
+      ${(m.by_subs || []).length ? `<h2>↪️ ${esc(T("Jogaram no lugar dele"))}</h2><div class="ms-repl">${m.by_subs.map((b) => `<div class="ms-repl-row">
+          <b data-i18n-skip>🔁 ${esc(b.name)}</b>
+          <span class="muted" data-i18n-skip>${esc([huntsN(b.hunts), msH(b.seconds), b.xp ? tf("{0} XP (do {1})", kk(b.xp), b.name) : null, `${kk(b.gross)} gp`,
+            b.shared ? tf("{0} dividindo a vaga", b.shared) : null].filter(Boolean).join(" · "))}</span></div>`).join("")}</div>`
+        : `<p class="muted">${esc(T("Nenhum substituto jogou no lugar do main no período."))}</p>`}
+      <h2>🗺️ ${esc(T("Hunts"))}</h2>${placesOf(m)}</div>` : "";
+  const subsShown = v === "main" ? [] : d.subs.filter((s) => v === "all" || v === "subs" || s.name === v);
+  const cards = subsShown.map((s) => `<div class="card" data-k="ms:${esc(s.name)}">
       <div class="row"><b data-i18n-skip>🔁 ${esc(s.name)}</b>${s.shared ? `<span class="muted">${esc(s.shared === 1 ? T("🔗 1 hunt dividindo a vaga") : tf("🔗 {0} hunts dividindo a vaga", s.shared))}</span>` : ""}</div>
       ${account ? msExtra(s, hard) : msNumbers(s, hard)}${msNet(s, hard)}
       ${msReplaced(s)}
-      <h2>🗺️ ${esc(T("Hunts"))}</h2>
-      ${s.places.length ? `<div class="ms-places">${s.places.map((p) => place(s, p, s.places.length > 1)).join("")}</div>`
-        : `<p class="muted">${esc(T("Nenhum lootsplit com este personagem no período."))}</p>`}</div>`).join("");
-  return `${totals}<h2>👤 ${esc(T("Por personagem"))}</h2>${chips}${cards}
+      <h2>🗺️ ${esc(T("Hunts"))}</h2>${placesOf(s)}</div>`).join("");
+  return `${chips}${totals}<h2>👤 ${esc(T("Por personagem"))}</h2>${mainCard}${cards}
     <div class="hint">${esc(T("XP efetiva (24h): diferença de XP de um dia para o outro no highscore (só para quem aparece nele). Raw efetiva: estimada pela proporção raw/XP dos Hunt Analysers."))}</div>`;
 }
 document.addEventListener("change", async (e) => {
@@ -2923,8 +2953,8 @@ document.addEventListener("click", async (e) => {
     SHARE.set(id, { kind: "subs", obj: MS.data });
     return openShare(id);
   }
-  const pick = e.target.closest("[data-ms-sub]");
-  if (pick) { MS.sub = pick.dataset.msSub; $("#mySubsResult").innerHTML = msManage(MS.data) + msDashboard(MS.data); return; }
+  const pick = e.target.closest("[data-ms-view]");
+  if (pick) { MS.view = pick.dataset.msView; $("#mySubsResult").innerHTML = msManage(MS.data) + msDashboard(MS.data); return; }
   const goH = e.target.closest("[data-ms-go]");
   if (goH) {  // leva para 📜 Minhas hunts, já no personagem e filtrado pela hunt (lá dá para editar como sempre)
     await switchActiveChar(goH.dataset.msGo);
@@ -3734,7 +3764,6 @@ function bossHuntItem(h, own = []) {
   const bosses = [...new Set([...(h.boss_names || []), ...own.flatMap((s) => (s.bosses || []).map((b) => b.name))])];
   const rot = h.rotation ? tf("👑 Rotação {0}", h.rotation.name.replace(/^Rotação /, "")) : "";
   const head = rot || (bosses.length ? `👑 ${bosses.join(", ")}` : T("👑 Luta de boss"));
-  const mine = v.inParty && (v.totalPay || v.totalGet);
   const dup = h.dup_of ? ((S.boss && S.boss.hunts) || []).find((x) => x.id === h.dup_of) : null;
   return `<details class="card boss-split" data-k="bhunt:${h.id}"><summary>
       <div class="row"><b data-i18n-skip>${esc(head)}</b>${settleTag(v)}</div>
@@ -3746,8 +3775,7 @@ function bossHuntItem(h, own = []) {
     </summary>
     ${dup ? `<div class="banner warn">👯 ${esc(tf("Parece a mesma luta do lootsplit de {0} (mesma PT, mesmo horário).", new Date(dup.started_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })))}
       <div class="hint">${esc(T("Os lucros contam duas vezes. Quem enviou a repetida pode apagá-la em ⚙️ Ajustes, no fim do cartão."))}</div></div>` : ""}
-    ${claimBanner(h)}${rulesLine(h)}${actionBox(v, h)}
-    <h2>${mine ? "💸 Os outros acertos da PT" : "💸 Quem paga a quem"}</h2>${transfersBox(h, v.inParty ? S.nick : "")}
+    ${claimBanner(h)}${settleBoard(h, S.nick)}${rulesLine(h)}
     <h2>👥 Jogadores</h2>${partyTable(h, S.nick)}
     <div class="boss-tools">${chartToggle(h, S.nick)} ${shareMenuButton(h)}</div>
     ${bossShared(h, own)}
@@ -5809,8 +5837,8 @@ function gearBox(s, kind, ref) {
 const R = { kind: "all", days: 30, data: null, metric: "net", place: "", nick: "" };
 const R_KINDS = [["all", "🌐", "Tudo"], ["hunts", "🤝", "Party + Solo"], ["party", "👥", "Party"], ["solo", "🧍", "Solo"], ["boss", "👑", "Boss"], ["drops", "💎", "Drops"]];
 // 0.33.2: os mesmos botões em todas as abas (o servidor devolve os números de todos de uma vez)
-const R_PERIODS = [7, 15, 30, 45, 90, 180, 360, 0];
-const rShort = (n) => (n ? `${n}d` : T("Tudo"));
+const R_PERIODS = [1, 7, 15, 30, 45, 90, 180, 360, 0];  // 0.38.1: 1 = hoje
+const rShort = (n) => (n === 1 ? T("Hoje") : n ? `${n}d` : T("Tudo"));
 // 0.33.2: o aparelho lembra o último período escolhido
 const R_DAYS_KEY = "artemis.repDays";
 try { const v = localStorage.getItem(R_DAYS_KEY); if (v !== null && R_PERIODS.includes(+v)) R.days = +v; } catch {}
@@ -5831,7 +5859,7 @@ const R_TYPE_LABEL = { imbuement: "Imbuements", ring: "Anel", amulet: "Amuleto" 
 const shortDay = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const rSigned = (n) => (n < 0 ? "−" : "") + gpx(Math.abs(n));
 const rKind = () => R_KINDS.find((k) => k[0] === R.kind) || R_KINDS[0];
-const rPeriod = () => (R.sel.size ? daysMarked(R.sel.size) : R.month ? monthLabel(R.month, true) : R.days ? tf("{0} dias", R.days) : T("Tudo"));
+const rPeriod = () => (R.sel.size ? daysMarked(R.sel.size) : R.month ? monthLabel(R.month, true) : R.days === 1 ? T("Hoje") : R.days ? tf("{0} dias", R.days) : T("Tudo"));
 // 0.37.0: os dias marcados no calendário ou o mês escolhido aparecem no texto, no card e no Excel
 const rRange = (d) => (d.selection && d.selection.length === 1 ? tf("1 dia marcado ({0})", brData(d.selection[0]))
   : d.selection && d.selection.length ? tf("{0} dias marcados ({1} → {2})", d.selection.length, brData(d.selection[0]), brData(d.selection[d.selection.length - 1]))
@@ -5922,7 +5950,7 @@ function paintPlace(d) {
    O período (30, 90, 180, 360 dias ou um mês com dados) vira abas de mês. Cada dia mostra o que houve (🧍 👥 👑) e o
    líquido; tocar marca o dia. Sem dias marcados, os números são do período todo. */
 Object.assign(R, { month: "", sel: new Set(), calMonth: "", seq: 0, selTimer: null, monthsCache: [] });
-const R_MAIN_DAYS = [30, 90, 180, 360];
+const R_MAIN_DAYS = [1, 7, 30, 90, 180, 360];  // 0.38.1: hoje e 7 dias também na barra
 const R_PICK_MAX = 400;  // o servidor aceita até 400 dias marcados de uma vez
 const daysMarked = (n) => (n === 1 ? T("1 dia marcado") : tf("{0} dias marcados", fmt(n)));
 const calDate = (day) => new Date(`${day}T12:00:00Z`);
@@ -5963,7 +5991,7 @@ function periodBar(d) {
   const extra = !R.month && !R_MAIN_DAYS.includes(R.days) ? [R.days] : [];  // 7, 15, 45 ou Tudo, abertos pelo panorama
   const count = (n) => { const row = d && (d.periods || []).find((x) => x.days === n); return row ? fmt(row.n) : "·"; };
   return [...R_MAIN_DAYS, ...extra].map((n) => `<button type="button" data-rep-days="${n}" aria-pressed="${!R.month && n === R.days}" class="${!R.month && n === R.days ? "on" : ""}">
-      <b data-i18n-skip>${esc(n ? tf("{0} dias", n) : T("Tudo"))}</b><small data-i18n-skip>${count(n)}</small></button>`).join("")
+      <b data-i18n-skip>${esc(n === 1 ? T("Hoje") : n ? tf("{0} dias", n) : T("Tudo"))}</b><small data-i18n-skip>${count(n)}</small></button>`).join("")
     + `<label class="rep-month${R.month ? " on" : ""}"><span>📅 ${esc(T("Mês"))}</span>
       <select id="repMonth" aria-label="${esc(T("Escolher um mês"))}"><option value="">—</option>${months.map((m) => `<option value="${m}"${m === R.month ? " selected" : ""} data-i18n-skip>${esc(monthLabel(m, true))}</option>`).join("")}</select></label>`;
 }
@@ -6236,12 +6264,12 @@ function compareBlock(d) {
   const cur = (d.periods || []).find((x) => x.days === d.days), prev = cur && cur.prev;
   if (!prev) return "";
   const range = `${brData(prev.from)} → ${brData(prev.to)}`;
-  if (!prev.n) return `<div class="hint rep-cmp-note">${esc(tf("Sem registros nos {0} dias anteriores ({1}), então não há comparação.", d.days, range))}</div>`;
+  if (!prev.n) return `<div class="hint rep-cmp-note">${esc(d.days === 1 ? tf("Sem registros ontem ({0}), então não há comparação.", range) : tf("Sem registros nos {0} dias anteriores ({1}), então não há comparação.", d.days, range))}</div>`;
   const drops = d.kind === "drops", gp = (v) => rSigned(v);
   const items = [[drops ? "Valor do loot" : "Lucro líquido", cur.net, prev.net, gp], [drops ? "Loot por hora" : "Líquido por hora", cur.net_h, prev.net_h, gp]];
   if (!drops && cur.xp_n && prev.xp_n) items.push(["XP por hora", cur.xp_h, prev.xp_h, (v) => fmt(v)]);
   items.push(["Sessões", cur.n, prev.n, (v) => fmt(v)]);
-  return `<div class="rep-cmp-title">${esc(tf("Comparado com os {0} dias anteriores", d.days))} <span data-i18n-skip>(${esc(range)})</span></div>
+  return `<div class="rep-cmp-title">${esc(d.days === 1 ? T("Comparado com ontem") : tf("Comparado com os {0} dias anteriores", d.days))} <span data-i18n-skip>(${esc(range)})</span></div>
     <div class="rep-cmp">${items.map(([label, a, b, show]) => { const x = rDelta(a, b, show);
       return `<div class="rep-cmp-item"><span class="muted">${esc(T(label))}</span><b class="${x.cls}" data-i18n-skip>${esc(x.text)}</b><small class="muted" data-i18n-skip>${esc(show(b))} → ${esc(show(a))}</small></div>`; }).join("")}</div>
     ${prev.complete ? "" : `<div class="hint">${esc(T("Seu histórico começa no meio do período anterior: compare com cuidado."))}</div>`}`;
@@ -6780,17 +6808,17 @@ async function flowSubsStep(head) {
   if (!h || !h.can_delete) return nextFlowStep();
   Flow.hunt = h;
   const sug = h.replacements == null ? (h.repl_suggest || {}) : {};
-  const pre = { ...sug, ...(h.replacements || {}) };
-  // 0.36.3: o main ligado a cada substituto aparece sempre na lista; sem resposta ainda, já vem marcado
-  // 0.36.7: além dos substitutos cadastrados (reg), os personagens da sua conta também têm o "no lugar do main" (sem já vir marcado)
+  // 0.38.1: nada vem marcado sozinho (o "no lugar do main" vinha marcado e o substituto acabava lançado sem querer).
+  // O que já foi salvo aparece; os substitutos cadastrados só ganham o aviso e a opção ⭐ no topo da lista.
+  const pre = { ...(h.replacements || {}) };
+  // 0.36.3: o main ligado a cada substituto aparece sempre na lista. 0.36.7: os personagens da sua conta também
   const reg = h.sub_mains || {}, mains = { ...(h.alt_mains || {}), ...reg }, inParty = new Set(h.players.map((p) => p.name));
   h.players.forEach((p) => {
     if (pre[p.name]) return;
-    const t = (h.tags || {})[p.name] || {}, m = mains[p.name];
+    const t = (h.tags || {})[p.name] || {};
     if (t.sub_manual === "sub") pre[p.name] = t.sub && t.sub.for && !inParty.has(t.sub.for) ? `__for__:${t.sub.for}` : "__absent__";
-    else if (h.replacements == null && reg[p.name]) pre[p.name] = inParty.has(m) ? m : `__for__:${m}`;
   });
-  const open = Object.keys(pre).length > 0 || Flow.direct;
+  const open = Object.keys(pre).length > 0 || Flow.direct || (h.replacements == null && h.players.some((p) => reg[p.name] || sug[p.name]));
   const opt = (value, label, sel) => `<option value="${esc(value)}"${sel ? " selected" : ""} data-i18n-skip>${esc(label)}</option>`;
   const rows = h.players.map((p) => {
     const m = mains[p.name], v = pre[p.name];
@@ -6805,8 +6833,8 @@ async function flowSubsStep(head) {
       </select></label>`;
   }).join("");
   const sugNote = h.replacements != null ? [] : h.players.filter((p) => reg[p.name] || sug[p.name]).map((p) => (reg[p.name]
-    ? tf("🔗 {0} é substituto ligado ao main {1}: já deixei marcado.", p.name, reg[p.name])
-    : tf("🔗 {0} está em 🔁 Meus substitutos da mesma conta de {1}: já marquei.", p.name, sug[p.name])));
+    ? tf("🔗 {0} é substituto do main {1}. Se jogou no lugar dele nesta hunt, escolha ⭐ na linha de {0}.", p.name, reg[p.name])
+    : tf("🔗 {0} é da mesma conta de {1}. Se entrou no lugar dele, escolha na linha de {0}.", p.name, sug[p.name])));
   openModal(`${head}<div class="flow-step"><b>🔁 ${esc(T("Houve players que substituíram outros players na hunt?"))}</b>
     <p class="muted" style="margin:4px 0 0">${esc(T("Quem entrou no lugar de alguém deste lootsplit divide a mesma parte com ele: a divisão conta os dois como uma pessoa só."))}</p>
     ${sugNote.map((n) => `<div class="hint" data-i18n-skip>${esc(n)}</div>`).join("")}
@@ -6996,12 +7024,12 @@ function refreshAfterFlow(kind) {
 
 /** Linha "📍 local" + "Input Analyser" de uma sessão / lootsplit. */
 function placeTag(kind, x) {
-  const owner = x.can_delete;
+  const owner = x.can_delete || (kind === "hunt" && x.in_party);  // 0.38.1: na party, qualquer um da PT informa ou altera
   if (!x.place) return owner ? `<button class="tagbtn warn" data-add="${kind}:${x.id}:place" title="Toque para dizer em qual hunt foi">📍 hunt sem local</button>`
     : `<span class="muted">📍 hunt sem local</span>`;
   if (!owner) return `<span class="muted">📍 ${placeLink(x.place.name)}</span>`;
   if (x.place_edits >= 2) return `<span class="muted">📍 ${placeLink(x.place.name)}</span> <span class="hint" style="margin:0">${PLACE_LOCKED_MSG}</span>`;
-  return `<span>📍 ${placeLink(x.place.name)}</span> <button class="link" style="font-size:13px" data-add="${kind}:${x.id}:place">trocar</button>`;
+  return `<span>📍 ${placeLink(x.place.name)}</span> <button class="link" style="font-size:13px" data-add="${kind}:${x.id}:place">✏️ ${esc(T("Alterar local"))}</button>`;
 }
 function inputTag(kind, x) {
   if (!canShare() || x.input) return "";
@@ -7045,15 +7073,242 @@ function partyShared(h) {
       ${s.own && s.kills && s.kills.length ? `<details><summary class="link">Suas criaturas e itens (só você vê) ▾</summary>
         ${killChips(s.kills)}<div class="chips" style="margin-top:6px">${s.loot.map((l) => wikiLink((S.prices[l.key] || {}).name || l.key, `${fmt(l.count)}x ${esc(l.key)}`, 'class="chip wiki-link"')).join("")}</div></details>` : ""}</div>`).join("");
   const inputs = (h.inputs || []).map((i) => inputBlock(i, i.name)).join("");
-  const me = h.players.find((p) => p.name.toLowerCase() === (S.nick || "").toLowerCase() && isMine(p.name));
-  const t = ptype();
-  const hasMine = (list) => (list || []).some((x) => x.name.toLowerCase() === (S.nick || "").toLowerCase());
-  const btns = me && t !== "novato" ? [
-    !hasMine(h.member_sessions) ? `<button class="tagbtn" data-add="hunt:${h.id}:session">＋ Meu Hunt Analyser</button>` : "",
-    canShare(t) && !hasMine(h.inputs) ? `<button class="tagbtn" data-add="hunt:${h.id}:input" title="${INPUT_LOCK_TIP}">＋ Meu Input Analyser</button>` : "",
-  ].join("") : "";
-  if (!sessions && !inputs && !btns) return "";
-  return `<h2>📎 Compartilhado pela PT</h2>${sessions}${inputs}${btns ? `<div class="tagline-row">${btns}</div>` : ""}`;
+  // 0.38.1: juntar o seu Hunt/Input Analyser ficou no quadro "📎 Complete a sua parte" (completeBox), logo acima
+  if (!sessions && !inputs) return "";
+  return `<h2>📎 Compartilhado pela PT</h2>${sessions}${inputs}`;
+}
+
+/* ---------- 0.38.1: 📎 Complete a sua parte — hunt, Hunt Analyser, Input Analyser, pausa e set numa tela só ---------- */
+/** Que relatório do Tibia é este texto? Para avisar (e trocar de caixa) quando colam o relatório errado. */
+function analyserKind(t) {
+  const s = String(t || "");
+  if (!s.trim()) return "";
+  if (/Loot Type/i.test(s)) return "party";                              // Party Hunt Analyser (o lootsplit)
+  if (/XP Gain/i.test(s)) return "session";                              // Hunt Analyser (sessão individual)
+  if (/Received Damage|Damage Types|Max-DPS/i.test(s)) return "input";   // Input Analyser (dano recebido)
+  return "";
+}
+const CX_WRONG = {
+  party: "Isso é o Party Hunt Analyser (o lootsplit, que já foi enviado). Aqui vai o relatório só do seu personagem.",
+  session: "Isso parece o Hunt Analyser (XP, loot e supplies). Ele vai na caixa 📈 Hunt Analyser.",
+  input: "Isso parece o Input Analyser (dano recebido). Ele vai na caixa 🛡️ Input Analyser.",
+};
+/** Uma hunt pede o quadro quando você estava nela com um personagem seu (o ativo) e já compartilha relatórios. */
+function cxMine(h) {
+  if (!h || !h.id || !h.in_party || !canShare() || h.kind === "boss") return null;
+  return h.players.find((p) => p.name.toLowerCase() === (S.nick || "").toLowerCase() && isMine(p.name)) || null;
+}
+function completeBox(h) {
+  const me = cxMine(h);
+  if (!me) return "";
+  huntRef(h);  // findHunt acha esta hunt também no Início
+  const own = (list) => (list || []).some((x) => x.name.toLowerCase() === me.name.toLowerCase());
+  const hc = isHardcore();
+  const needPlace = !h.place;  // 0.38.1: qualquer um da PT informa; quem informar primeiro já vale para todos
+  const has = { session: own(h.member_sessions), input: own(h.inputs), set: !!h.my_set };
+  const mp = (h.my_pause || {})[me.name] || null, pp = h.party_pause || null;
+  const pause = mp ? mp.minutes : pp ? pp.minutes : 0;
+  const items = [["session", has.session], ["input", has.input], ...(hc ? [["set", has.set]] : []), ...(needPlace ? [["place", false]] : [])];
+  const done = items.filter(([, ok]) => ok).length, missing = done < items.length;
+  const doneLine = (txt) => `<div class="cx-done">${txt}</div>`;
+  const textBox = (kind, title, what, why, ph) => has[kind] ? doneLine(`${title} ✔ ${esc(T("compartilhado"))}`) : `
+    <section class="cx-sec" data-cx-sec="${kind}">
+      <div class="cx-title"><b>${title}</b></div>
+      <div class="cx-what"><span>${esc(T("O que é:"))}</span> ${what}</div>
+      <div class="cx-what"><span>${esc(T("Para que serve:"))}</span> ${why}</div>
+      <textarea id="cx${kind}${h.id}" data-cx="${kind}" spellcheck="false" placeholder="${ph}"></textarea>
+      <button class="btn2 paste-btn" data-paste-into="cx${kind}${h.id}" data-paste-err="cxErr${kind}${h.id}" type="button">📋 Colar da área de transferência</button>
+      <div class="err" id="cxErr${kind}${h.id}" data-cx-err="${kind}"></div></section>`;
+  const place = needPlace ? `<section class="cx-sec" data-cx-sec="place">
+      <div class="cx-title"><b>📍 ${esc(T("Em qual hunt foi?"))}</b></div>
+      <div class="cx-what">${esc(T("Qualquer um da PT pode informar, e vale para todos: depois ninguém mais precisa. Com o local, a hunt entra nas comparações do mesmo lugar e o set certo entra sozinho."))}</div>
+      <div data-cx-place>${pickerHTML()}</div>
+      <div class="err" data-cx-err="place"></div></section>` : "";
+  const session = textBox("session", "📈 Hunt Analyser",
+    esc(T("o relatório da SUA sessão (no Tibia: janela Hunt Analyser → botão de copiar). Traz XP, XP/h, loot, supplies, balance, dano e cura só do seu personagem. Não é o Party Hunt Analyser.")),
+    esc(T("entra no seu XP/h, nas metas e nas conquistas. A PT vê XP, balance, dano e cura; criaturas e itens ficam só com você.")),
+    "Session data: From ... to ...&#10;Session: 01:30h&#10;XP Gain: ...&#10;Loot: ...");
+  const input = textBox("input", "🛡️ Input Analyser",
+    esc(T("o relatório do dano que você RECEBEU (no Tibia: janela Input Analyser → botão de copiar). Traz o total de dano levado, o Max-DPS, os tipos de dano e as criaturas que mais bateram.")),
+    `${esc(T("mostra o que mais machuca você nesta hunt, para acertar o set e as proteções."))} <b>${esc(T(INPUT_LOCK_TIP))}</b>`,
+    "Received Damage&#10;Total: ...&#10;Max-DPS: ...&#10;Damage Types&#10;...");
+  // 0.38.1: com pausa já informada (sua ou da PT) ela aparece fixa; só muda tocando em ✏️ Alterar pausa
+  const who = mp && mp.own ? T("informada por você") : pp && pp.by ? tf("informada por {0}, vale para a PT", pp.by) : "";
+  const pauseInput = `<label class="cx-pause-in${pause ? " hidden" : ""}"><input type="number" data-cx="pause" min="0" max="1440" inputmode="numeric" value="${pause}" data-was="${pause}" aria-label="${esc(T("Pausa (min)"))}"> min</label>`;
+  const pauseSec = `<section class="cx-sec cx-inline" data-cx-sec="pause">
+      <div class="cx-title"><b>⏸️ ${esc(T("Pausa"))}</b>${pauseInput}
+        ${pause ? `<span class="cx-pause-show"><b data-i18n-skip>${esc(tf("{0} min", pause))}</b> <button class="link" type="button" data-cx-alter="pause">✏️ ${esc(T("Alterar pausa"))}</button></span>` : ""}</div>
+      ${who ? `<div class="cx-what" data-i18n-skip>${esc(who)}${mp && mp.own && pp && pp.minutes !== mp.minutes ? ` · ${esc(tf("a da PT: {0} min", pp.minutes))}` : ""}</div>` : ""}
+      <div class="cx-what">${esc(T("Tempo parado no meio da hunt (banco, AFK, esperando respawn). Fica guardado nesta hunt e aparece no card, no filtro de tempo sem pausa."))}
+        ${hc ? esc(T("Se houver um set, a pausa também sai das horas dos imbuements; sem set, ela fica só guardada.")) : ""}</div>
+      <div class="err" data-cx-err="pause"></div></section>`;
+  const setSec = hc ? `<section class="cx-sec" data-cx-sec="set">
+      <div class="cx-title"><b>⚔️ ${esc(T("Set de imbuements"))}</b></div>
+      <div class="cx-what">${esc(T("O set que você usou: o gasto dos imbuements aparece só para você e não muda o lucro da hunt."))}</div>
+      <div data-cx-set="${h.id}" data-cur="${h.my_set && h.my_set.set_id ? h.my_set.set_id : ""}" data-chosen="${h.my_set ? 1 : 0}"><p class="muted">${esc(T("Carregando…"))}</p></div>
+      <div class="err" data-cx-err="set"></div></section>` : "";
+  return `<details class="card cx" data-k="cx:${h.id}"${missing ? " open" : ""}><summary class="row">
+      <b>📎 ${esc(T("Complete a sua parte"))}</b><span class="muted" data-i18n-skip>${done}/${items.length} ✔</span></summary>
+    <div class="hint">${esc(T("Preencha o que quiser, em qualquer ordem: o botão Salvar aparece assim que você preencher algo. O que ficar em branco dá para completar depois."))}</div>
+    <div data-cx-box="${h.id}">${place}${session}${input}${pauseSec}${setSec}
+      <div class="cx-save hidden"><button class="btn" data-cx-save="${h.id}" type="button">💾 ${esc(T("Salvar"))}</button></div>
+      <div class="err" data-cx-err="all"></div></div></details>`;
+}
+/** Depois de desenhar a lista: liga o seletor de hunt e carrega os sets (uma vez por quadro). */
+async function cxHydrate(root = document) {
+  root.querySelectorAll("[data-cx-place]:not([data-ready])").forEach((box) => {
+    box.dataset.ready = "1";
+    ensurePlaces().then(() => initPicker(box.firstElementChild, {}));
+  });
+  const sets = [...root.querySelectorAll("[data-cx-set]:not([data-ready])")];
+  if (!sets.length || !isHardcore()) return;
+  sets.forEach((b) => (b.dataset.ready = "1"));
+  let d;
+  try { d = G.data && G.data.sets ? G.data : await api("GET", gearUrl()); G.data = d; } catch { return; }
+  for (const box of sets) {
+    const id = +box.dataset.cxSet, h = findHunt(id);
+    let pre = box.dataset.cur ? +box.dataset.cur : 0, sug = null;
+    if (box.dataset.chosen !== "1") {  // ainda não escolheu: sugere o set que ele usou nessa hunt
+      try { sug = await api("GET", gearUrl(`/suggest?place_id=${h && h.place ? h.place.id : 0}&kind=hunt&ref_id=${id}`)); } catch {}
+      if (sug && sug.set && d.sets.some((x) => x.id === sug.set.id)) pre = sug.set.id;
+    }
+    box.dataset.was = box.dataset.chosen === "1" ? String(pre || "") : "";
+    box.innerHTML = d.sets.length ? `<select data-cx="set" aria-label="${esc(T("Set usado"))}">
+        <option value="">${esc(T(box.dataset.chosen === "1" ? "Nenhum" : "— escolha o set —"))}</option>
+        ${d.sets.map((x) => `<option value="${x.id}"${x.id === pre ? " selected" : ""} data-i18n-skip>${esc(x.name)} · ${esc(gpx(x.hourly))}/h</option>`).join("")}</select>
+      <label class="check-row"><input type="checkbox" data-cx="pin"${sug && sug.confirmed ? " checked" : ""}> ${esc(T("Usar este set sozinho nas próximas vezes nesta hunt"))}</label>
+      ${box.dataset.chosen !== "1" && pre ? `<div class="hint">${esc(T("Sugestão: o set que você usou da última vez nesta hunt. Salve para confirmar."))}</div>` : ""}`
+      : `<p class="muted">${esc(T("Você ainda não tem um set. Crie um com as peças que usa para ver o gasto invisível dos imbuements."))}</p>
+        <button class="btn2" data-cx-newset type="button">${esc(T("➕ Criar um set"))}</button>`;
+    if (box.dataset.chosen !== "1" && pre) cxDirty(box.closest("[data-cx-box]"));
+  }
+}
+/** Mostra o Salvar quando há algo novo para guardar. */
+function cxDirty(box) {
+  if (!box) return;
+  const val = (k) => (box.querySelector(`[data-cx="${k}"]`) || {}).value;
+  const p = box.querySelector('[data-cx="pause"]'), s = box.querySelector('[data-cx="set"]');
+  const pk = box.querySelector("[data-cx-place] .picker");
+  const dirty = !!((val("session") || "").trim() || (val("input") || "").trim() || (pk && pk.dataset.placeId)
+    || (p && String(+p.value || 0) !== p.dataset.was)
+    || (s && s.value !== (s.closest("[data-cx-set]").dataset.was || "")));
+  box.querySelector(".cx-save").classList.toggle("hidden", !dirty);
+}
+document.addEventListener("input", (e) => {
+  const box = e.target.closest("[data-cx-box]");
+  if (!box) return;
+  const kind = e.target.dataset.cx;
+  if (kind === "session" || kind === "input") {  // relatório na caixa errada: avisa e, se der, troca de caixa
+    const got = analyserKind(e.target.value), err = box.querySelector(`[data-cx-err="${kind}"]`);
+    err.textContent = "";
+    if (got && got !== kind) {
+      const other = got === "party" ? null : box.querySelector(`[data-cx="${got}"]`);
+      if (other && !other.value.trim()) {
+        other.value = e.target.value; e.target.value = "";
+        (box.querySelector(`[data-cx-err="${got}"]`) || {}).textContent = "";
+        err.textContent = T(got === "input" ? "Isso era o Input Analyser: coloquei na caixa dele, logo abaixo ✔" : "Isso era o Hunt Analyser: coloquei na caixa dele, logo acima ✔");
+        err.classList.add("ok");
+      } else { err.textContent = T(CX_WRONG[got]); err.classList.remove("ok"); }
+    }
+  }
+  cxDirty(box);
+});
+document.addEventListener("change", (e) => { const box = e.target.closest("[data-cx-box]"); if (box) cxDirty(box); });
+document.addEventListener("click", (e) => {
+  const pk = e.target.closest("[data-cx-place]");
+  if (pk) setTimeout(() => cxDirty(pk.closest("[data-cx-box]")), 0);  // escolheu a hunt na lista
+  if (e.target.closest("[data-cx-newset]")) { G.back = { page: S.page }; openGear("sets"); }
+  const alt = e.target.closest('[data-cx-alter="pause"]');  // 0.38.1: só muda a pausa quem pedir para alterar
+  if (alt) {
+    const sec = alt.closest("[data-cx-sec]");
+    sec.querySelector(".cx-pause-in").classList.remove("hidden");
+    alt.closest(".cx-pause-show").classList.add("hidden");
+    sec.querySelector('[data-cx="pause"]').focus();
+  }
+});
+/** Salva cada parte preenchida, na ordem: hunt → Hunt Analyser → Input Analyser → set/pausa. O que falhar fica na
+ *  tela com o motivo (o resto já fica salvo). */
+async function cxSave(btn, confirmLow = false) {
+  const id = +btn.dataset.cxSave, box = btn.closest("[data-cx-box]");
+  const h = findHunt(id) || { id, place: null };
+  const q = (k) => box.querySelector(`[data-cx="${k}"]`);
+  const errOf = (k) => box.querySelector(`[data-cx-err="${k}"]`);
+  box.querySelectorAll("[data-cx-err]").forEach((x) => { if (!x.classList.contains("ok")) x.innerHTML = ""; });
+  btn.disabled = true;
+  const saved = [], failed = [];
+  const run = async (k, fn) => {
+    try { await fn(); saved.push(k); }
+    catch (ex) {
+      if (ex.status === 401) throw ex;
+      failed.push(k);
+      const low = ex.reason === "low_input";
+      errOf(k).innerHTML = `${esc(ex.message)}${ex.hint ? `<div class="hint">${esc(ex.hint)}</div>` : ""}`
+        + (low ? `<div class="row2"><button class="btn2" data-cx-save="${id}" data-cx-sure="1" type="button">${esc(T("Os valores estão certos, salvar assim"))}</button></div>` : "");
+    }
+  };
+  try {
+    const pk = box.querySelector("[data-cx-place] .picker");
+    let placeId = h.place ? h.place.id : 0;
+    if (pk && +pk.dataset.placeId) {
+      await run("place", async () => {
+        const r = await api("POST", `/api/hunt/${id}/place`, { place_id: +pk.dataset.placeId });
+        placeId = +pk.dataset.placeId; kv.set("last_place", String(placeId));
+        return r;
+      });
+    }
+    const sess = q("session"), inp = q("input");
+    if (sess && sess.value.trim()) await run("session", () => api("POST", `/api/hunt/${id}/session`, { raw_text: sess.value.trim(), nickname: S.nick }));
+    if (inp && inp.value.trim()) await run("input", () => api("POST", `/api/hunt/${id}/input`, { raw_text: inp.value.trim(), nickname: S.nick, confirm: confirmLow }));
+    const p = q("pause"), s = q("set");
+    const pause = p ? Math.max(0, Math.min(1440, parseInt(p.value, 10) || 0)) : 0;
+    const pauseChanged = p && String(pause) !== p.dataset.was;
+    const setWas = s ? (s.closest("[data-cx-set]").dataset.was || "") : "";
+    if (s && s.value !== setWas) {  // trocou o set: o set leva a pausa junto
+      await run("set", () => api("POST", gearUrl("/assign"), { kind: "hunt", ref_id: id, set_id: +s.value || null, pause_minutes: pause,
+        confirm: !!(q("pin") || {}).checked }));
+    } else if (pauseChanged) {  // só a pausa: vale com ou sem set
+      await run("pause", () => api("POST", `/api/pause/${encodeURIComponent(S.nick)}`, { kind: "hunt", ref_id: id, pause_minutes: pause }));
+    }
+  } catch (ex) { btn.disabled = false; return; }  // 401: a tela de entrada já abriu
+  btn.disabled = false;
+  if (!saved.length) return;
+  const names = { place: T("hunt"), session: "Hunt Analyser", input: "Input Analyser", set: T("set"), pause: T("pausa") };
+  const msg = tf("Salvo ✔ {0}", saved.map((k) => names[k]).join(", "));
+  if (failed.length) {  // o que deu certo sai da tela; o que falhou fica com o motivo
+    saved.forEach((k) => { const sec = box.querySelector(`[data-cx-sec="${k}"]`); if (sec && (k === "session" || k === "input" || k === "place")) sec.outerHTML = `<div class="cx-done">✔ ${esc(names[k])}</div>`; });
+    errOf("all").innerHTML = `<span class="pos">${esc(msg)}</span>`;
+    cxDirty(box);
+    return;
+  }
+  // tudo salvo: redesenha a hunt (a tela fica no lugar: Keep) e o aviso fica em cima
+  if (inHistory()) return loadHistory({ quiet: true });
+  if (S.page === "home") return loadHome();
+  if (S.page === "loot") {
+    await loadLootList();
+    const top = $("#lootResult");
+    if (top) top.innerHTML = `<div class="banner ok">${esc(msg)}</div>`;
+  }
+}
+// os quadros entram na tela por várias listas (Lootsplit, Início, histórico): liga o seletor e os sets quando aparecem
+new MutationObserver(() => {
+  if (document.querySelector("[data-cx-place]:not([data-ready]),[data-cx-set]:not([data-ready])")) cxHydrate();
+}).observe(document.body, { childList: true, subtree: true });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cx-save]");
+  if (!b) return;
+  e.preventDefault();
+  if (b.dataset.cxSure) {  // "os valores estão certos": salva de novo pelo botão principal, já confirmando
+    const main = b.closest("[data-cx-box]").querySelector(".cx-save [data-cx-save]");
+    return cxSave(main, true);
+  }
+  cxSave(b);
+});
+/** 0.38.1: substituto cadastrado de alguém da PT e ninguém informou ainda: aviso curto embaixo do acerto (muda a divisão). */
+function replHint(h) {
+  if (!h.id || !h.can_delete || h.replacements != null || h.kind === "boss") return "";
+  const sug = Object.keys(h.repl_suggest || {}).length || Object.keys(h.sub_mains || {}).length;
+  return sug ? `<div class="banner" style="margin-top:8px">🔗 ${esc(T("Há um substituto cadastrado de alguém da PT: confira antes de pagar, porque muda a divisão."))}
+    <button class="btn2" style="margin-top:6px" type="button" data-add="hunt:${h.id}:subs">🔁 ${esc(T("Conferir substituições"))}</button></div>` : "";
 }
 
 /* ---------- gráfico (mostrar/esconder, trocar métrica) e apagar ---------- */
@@ -8051,7 +8306,7 @@ const CARD_OPTS = {
       why: (h) => (v) => (v === "xp" && !myHuntXp(h) ? "Junte o seu Hunt Analyser a esta hunt para ter o seu XP." : v === "mine" && !cardMe(h) ? "Nenhum personagem seu nesta PT." : "") },
     { g: "👤 Personagem", k: "name", label: "Meu personagem em destaque", def: true, need: (h) => !!cardMe(h) },
     { g: "⏱️ Tempo", k: "time", label: "Tempo", def: "total", ch: TIME_CH,
-      why: (h) => (v) => (v === "active" && !cardGear(h).pause_minutes ? "Sem pausa informada no seu set desta hunt." : "") },
+      why: (h) => (v) => (v === "active" && !cardGear(h).pause_minutes ? "Sem pausa informada nesta hunt (informe em 📎 Complete a sua parte)." : "") },
     { g: "✨ Experiência", k: "xp", label: "Meu XP", def: "both", ch: XP_CH, need: (h) => !!myHuntXp(h) },
     { g: "✨ Experiência", k: "xpRate", label: "Por hora", def: true, need: (h) => !!myHuntXp(h) },
     { g: "💰 Lucro", k: "profit", label: "Minha parte", def: "full", ch: PROFIT_CH, need: (h) => !!cardMe(h), why: (h) => noGearWhy(cardGear(h).cost) },
@@ -8732,6 +8987,7 @@ document.addEventListener("click", async (e) => {
       const t = await navigator.clipboard.readText();
       if (!t.trim()) { err.textContent = "A área de transferência está vazia. Copie o texto no Tibia primeiro."; return; }
       box.value = t; err.textContent = "";
+      box.dispatchEvent(new Event("input", { bubbles: true }));  // 0.38.1: o quadro "Complete a sua parte" mostra o Salvar
     } catch { err.textContent = "O navegador não deixou ler a área de transferência. Toque e segure na caixa e escolha Colar."; box.focus(); }
   }
 });

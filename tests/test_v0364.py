@@ -67,7 +67,7 @@ class FrontTests(unittest.TestCase):
         self.assertNotIn("Ritmo da conta", APP)
         self.assertIn("function msExtra", APP)
         self.assertIn('if (!list.some((r) => r.name)) return "";', APP)  # só a vaga própria: sem a lista
-        self.assertIn("d.subs.length < 2 ? \"\"", APP)                   # um substituto: sem os botões
+        self.assertIn("data-ms-view", APP)  # 0.38.1: o filtro virou Todos / main / substitutos (aparece sempre)
 
     def test_new_strings_are_translated(self):
         keys = ["Lucro líquido est.",

@@ -952,6 +952,13 @@ class Store:
             self._conn.execute("ALTER TABLE gear_items ADD COLUMN elements TEXT NOT NULL DEFAULT '[]'")
         if "auto" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(session_gear)")}:  # 0.32.2
             self._conn.execute("ALTER TABLE session_gear ADD COLUMN auto INTEGER NOT NULL DEFAULT 0")
+        # 0.38.1: pausa informada pelo próprio jogador (1) ou herdada da PT (0); e a pausa da PT, de quem informou primeiro
+        if "pause_own" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(session_gear)")}:
+            self._conn.execute("ALTER TABLE session_gear ADD COLUMN pause_own INTEGER NOT NULL DEFAULT 0")
+            self._conn.execute("UPDATE session_gear SET pause_own = 1 WHERE pause_minutes > 0")  # antes, toda pausa era própria
+        self._conn.execute("""CREATE TABLE IF NOT EXISTS hunt_pause (
+            kind TEXT NOT NULL, hunt_id INTEGER NOT NULL, minutes INTEGER NOT NULL, set_by TEXT, updated_at TEXT NOT NULL,
+            PRIMARY KEY (kind, hunt_id))""")
         for table in ("solo_sessions", "boss_sessions"):
             self._conn.execute(f"CREATE INDEX IF NOT EXISTS ix_{table}_content ON {table}(content_hash)")
             todo = self._conn.execute(f"SELECT * FROM {table} WHERE content_hash IS NULL").fetchall()
@@ -3277,12 +3284,24 @@ class Store:
             self._conn.commit()
 
     def session_gear_save(self, name: str, kind: str, ref_id: int, set_id: int | None, set_name: str | None,
-                          pause: int, hours: float, cost: int, auto: bool = False) -> None:
+                          pause: int, hours: float, cost: int, auto: bool = False, pause_own: bool = False) -> None:
         with self._lock:
             self._conn.execute(
-                "INSERT OR REPLACE INTO session_gear (kind, ref_id, name_key, set_id, set_name, pause_minutes, hours, cost, assigned_at, auto) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (kind, ref_id, name_key(name), set_id, set_name, pause, hours, cost, _iso(utcnow()), 1 if auto else 0))
+                "INSERT OR REPLACE INTO session_gear (kind, ref_id, name_key, set_id, set_name, pause_minutes, hours, cost, "
+                "assigned_at, auto, pause_own) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (kind, ref_id, name_key(name), set_id, set_name, pause, hours, cost, _iso(utcnow()), 1 if auto else 0,
+                 1 if pause_own else 0))
+            self._conn.commit()
+
+    # 0.38.1: pausa da PT — quem informa primeiro vale para quem ainda não informou a própria
+    def hunt_pause_get(self, kind: str, hunt_id: int) -> dict | None:
+        row = self._conn.execute("SELECT * FROM hunt_pause WHERE kind = ? AND hunt_id = ?", (kind, hunt_id)).fetchone()
+        return dict(row) if row else None
+
+    def hunt_pause_set(self, kind: str, hunt_id: int, minutes: int, by: str) -> None:
+        with self._lock:
+            self._conn.execute("INSERT OR REPLACE INTO hunt_pause (kind, hunt_id, minutes, set_by, updated_at) VALUES (?, ?, ?, ?, ?)",
+                               (kind, hunt_id, minutes, by, _iso(utcnow())))
             self._conn.commit()
 
     def session_gear_one(self, name: str, kind: str, ref_id: int) -> dict | None:
@@ -3300,6 +3319,7 @@ class Store:
                     self._life_add(u["charge_id"], -u["hours"])
             self._conn.execute("DELETE FROM gear_usage WHERE kind = ? AND ref_id = ?", (kind, ref_id))
             self._conn.execute("DELETE FROM session_gear WHERE kind = ? AND ref_id = ?", (kind, ref_id))
+            self._conn.execute("DELETE FROM hunt_pause WHERE kind = ? AND hunt_id = ?", (kind, ref_id))  # 0.38.1
             self._conn.commit()
 
     def usage_since(self, name: str, kind: str, since_day: str) -> list[dict]:

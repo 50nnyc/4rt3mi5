@@ -25,7 +25,7 @@ class PeriodosTests(unittest.TestCase):
         return {r["days"]: r for r in server._periods(entries)}
 
     def test_botoes_pedidos(self):
-        self.assertEqual(server.REPORT_DAYS, (7, 15, 30, 45, 90, 180, 360, 0))
+        self.assertEqual(server.REPORT_DAYS, (1, 7, 15, 30, 45, 90, 180, 360, 0))  # 0.38.1: 1 = hoje
 
     def test_cada_periodo_tem_exatamente_n_dias(self):
         for days in server.REPORT_DAYS[:-1]:
